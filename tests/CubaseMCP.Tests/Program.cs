@@ -19,7 +19,7 @@ internal static partial class Program
    internal static readonly string[] Names = [.. ReadOnlyNames[..5], "transport_state", "transport_play", "transport_stop",
       "transport_record", "transport_set_cycle", "transport_set_metronome", "transport_set_tempo", "project_locate",
       "tracks_list", "tracks_bank", "track_select", "track_create", "track_create_verify", "mixconsole_channels", "mixconsole_bank", "mixconsole_select",
-      "mixconsole_read", "mixconsole_set", "mixconsole_meters"];
+      "mixconsole_read", "mixconsole_set", "mixconsole_meters", "vst_slots", "vst_parameters", "vst_parameter_read", "vst_parameter_set"];
    private const string Legacy = "2025-11-25";
    private const string Modern = "2026-07-28";
    private static int checks;
@@ -65,7 +65,7 @@ internal static partial class Program
    {
       Check((bool?)status["connectionVerified"] == true && (string?)status["connection"] == "verified"
          && (string?)status["hostApplication"] == "Cubase" && ((string?)status["hostVersion"])?.StartsWith("16.") == true
-         && (int?)status["wireVersion"] == 1 && (string?)status["bridgeVersion"] == "0.4.0"
+         && (int?)status["wireVersion"] == 1 && (string?)status["bridgeVersion"] == "0.5.0"
          && (bool?)status["capabilities"]?["mappingActive"] == true, "Correlated bridge handshake with active Cubase 16 mapping");
       Console.WriteLine(status.ToJsonString());
    }
@@ -103,7 +103,8 @@ internal static partial class Program
       var list = (await Rpc("tools/list"))["result"]!["tools"]!.AsArray();
       Check(list.Select(t => (string?)t!["name"]).SequenceEqual(Names), "Expected tool catalog in deterministic order");
       Check(list.All(t => (bool?)t!["inputSchema"]!["additionalProperties"] == false &&
-         (bool?)t["annotations"]!["readOnlyHint"] == (ReadOnlyNames.Contains((string?)t["name"]) || (string?)t["name"] is "track_create_verify" or "mixconsole_read" or "mixconsole_meters")),
+         (bool?)t["annotations"]!["readOnlyHint"] == (ReadOnlyNames.Contains((string?)t["name"]) || (string?)t["name"] is
+            "track_create_verify" or "mixconsole_read" or "mixconsole_meters" or "vst_slots" or "vst_parameters" or "vst_parameter_read")),
          "Closed schemas and accurate write annotations");
       foreach (var name in Names)
       {
@@ -132,6 +133,40 @@ internal static partial class Program
                   observed["controls"] is JsonArray { Count: > 0 } controls &&
                   controls.All(p => p?["available"] is JsonValue && ((bool?)p["available"] != true || p["value"] is JsonValue)),
                   "Live MixConsole host feedback for " + section);
+            }
+            async Task<JsonNode> VstRead(string tool, JsonObject args)
+            {
+               args["context"] = (string?)bank["context"];
+               args["channelId"] = channelId;
+               var result = await Rpc("tools/call", new JsonObject { ["name"] = tool, ["arguments"] = args });
+               return result["result"]!["structuredContent"]!["observed"]!;
+            }
+            int offset = 0;
+            var slots = new List<JsonNode>();
+            do
+            {
+               var page = await VstRead("vst_slots", new() { ["offset"] = offset });
+               slots.AddRange(page["slots"]!.AsArray().OfType<JsonNode>());
+               int? next = (int?)page["nextOffset"];
+               Check(next is null ? slots.Count == (int?)page["total"] : next > offset && next == slots.Count,
+                  "Contiguous VST slot pages");
+               if (next is null) break;
+               offset = next.Value;
+            } while (true);
+            Check(slots.Select(s => (string?)s["slot"]).Distinct().Count() == slots.Count, "Unique VST slots");
+            foreach (var slot in slots.Where(s => (int?)s["parameterCount"] > 0))
+            {
+               JsonObject Target() => new() { ["slot"] = (string?)slot["slot"], ["instance"] = (string?)slot["instance"] };
+               var args = Target();
+               args["offset"] = 0;
+               var page = await VstRead("vst_parameters", args);
+               Check((int?)page["total"] == (int?)slot["parameterCount"], "VST instance parameter count");
+               if (page["parameters"]!.AsArray().FirstOrDefault(p => (bool?)p?["available"] == true) is not { } parameter) continue;
+               args = Target();
+               args["index"] = (int?)parameter["index"];
+               var detail = await VstRead("vst_parameter_read", args);
+               Check((string?)detail["parameter"]?["binding"] == (string?)parameter["binding"] &&
+                  (string?)detail["instance"] == (string?)slot["instance"], "Independent VST parameter read");
             }
          }
       }
@@ -194,7 +229,7 @@ internal static partial class Program
       switch (name)
       {
          case "server_info":
-            Check((string?)data["version"] == "0.4.0" && (string?)data["architecture"] == "X64"
+            Check((string?)data["version"] == "0.5.0" && (string?)data["architecture"] == "X64"
                && (!expectAot || (string?)data["compilation"] == "NativeAOT"), "Version, architecture and compilation");
             break;
          case "system_info":

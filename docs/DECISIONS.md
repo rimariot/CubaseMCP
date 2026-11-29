@@ -36,3 +36,8 @@ La correzione Microsoft riguarda il compilatore/runtime incluso nel prodotto. [A
 - Usare i binding MIDI Remote del canale selezionato per fader, pan, interruttori, EQ, moduli strip e mandate. Esporre i nomi, i valori normalizzati e le unità ricevuti dai callback host. Usare il banco parametri del modulo strip per ottenere i controlli del processore effettivamente caricato.
 - Indirizzare ogni richiesta al canale osservato tramite ID e contesto. Per le scritture verificare anche l’identità del parametro letto e confrontare il valore con un callback successivo della DAW. Conservare la scala normalizzata della DAW per evitare conversioni arbitrarie di dB, Hz e Q.
 - Leggere i meter dai callback di Cubase e riportare data del campione e unità disponibili. Un valore assente e un campione di silenzio devono restare distinguibili. [API MIDI Remote](https://steinbergmedia.github.io/midiremote_api_doc/)
+
+## Plugin VST 0.5
+
+- Rilevare gli slot del canale selezionato e identificare le istanze caricate tramite MIDI Remote. Usare DirectAccess per enumerare dinamicamente i parametri e rileggere valori, unità e testo formattato da Cubase. Suddividere le letture in pagine compatibili con la dimensione dei frame SysEx.
+- Per ogni modifica risolvere nuovamente canale, slot, istanza e parametro. Dopo l’invio, leggere la stessa istanza in un ciclo successivo della DAW e riportare il valore effettivo anche in caso di mancata corrispondenza. [DirectAccess Steinberg](https://steinbergmedia.github.io/midiremote_api_doc/advanced-topics/direct-access/)

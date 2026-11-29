@@ -2,7 +2,7 @@
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
 // Last-Modified: 2026-11-29
-// Definisce contratti e validazione degli strumenti di trasporto, navigazione e tracce.
+// Definisce e valida i contratti MCP di progetto, trasporto, MixConsole e plugin VST.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
@@ -33,7 +33,11 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
       new("mixconsole_select", "Select a visible MixConsole channel by ID and read back the selection.", true, "channelId"),
       new("mixconsole_read", "Read controls on the selected channel in one section. Use mixconsole_channels and mixconsole_select to identify the channel. Return normalized values, the host display and binding identities.", false, "context", "channelId", "section"),
       new("mixconsole_set", "Set one observed control on the selected channel and verify host feedback. Copy parameter and binding from mixconsole_read. Use 0 or 1 for switches.", true, "channelId", "parameter", "binding", "value"),
-      new("mixconsole_meters", "Read the selected channel's latest host meter samples, including sample times and display units where exposed.", false, "context", "channelId")
+      new("mixconsole_meters", "Read the selected channel's latest host meter samples, including sample times and display units where exposed.", false, "context", "channelId"),
+      new("vst_slots", "Discover insert effects, strip modules and the instrument slot on the selected channel. Start at offset zero and follow nextOffset.", false, "context", "channelId", "offset"),
+      new("vst_parameters", "Read a page of parameters for a discovered plugin instance. Start at offset zero and follow nextOffset.", false, "context", "channelId", "slot", "instance", "offset"),
+      new("vst_parameter_read", "Read one parameter by index and return its binding, normalized and display values.", false, "context", "channelId", "slot", "instance", "index"),
+      new("vst_parameter_set", "Set one observed plugin parameter in the normalized range 0 to 1 and read it back from Cubase. Copy the binding from a parameter read.", true, "channelId", "slot", "instance", "index", "binding", "value")
    ];
 
    private IEnumerable<string> Required => Writes ? Fields.Prepend("context") : Fields;
@@ -54,6 +58,7 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
             "value" => new JsonObject { ["type"] = "number", ["minimum"] = 0, ["maximum"] = 1 },
             "binding" => new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 512 },
             "section" => EnumSchema(Sections),
+            "offset" or "index" => new JsonObject { ["type"] = "integer", ["minimum"] = 0, ["maximum"] = int.MaxValue },
             "kind" => EnumSchema("midi", "audio_mono"),
             "target" => EnumSchema("cursor", "left", "right"),
             "direction" => EnumSchema("previous", "next", "first"),
@@ -84,6 +89,10 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
          if (field is "confirmed" or "enabled")
          {
             if (!value.TryGetValue<bool>(out var flag) || (field == "confirmed" && !flag)) return false;
+         }
+         else if (field is "offset" or "index")
+         {
+            if (!value.TryGetValue<int>(out int index) || index < 0) return false;
          }
          else if (field == "bpm")
          {

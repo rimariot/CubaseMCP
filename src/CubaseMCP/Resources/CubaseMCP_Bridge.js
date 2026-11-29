@@ -2,7 +2,7 @@
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
 // Last-Modified: 2026-11-29
-// Interroga il contesto MIDI Remote attivo e restituisce una risposta SysEx correlata.
+// Controlla progetto, mixer e plugin tramite MIDI Remote e verifica le risposte SysEx.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
@@ -60,7 +60,7 @@ function appendText(bytes, value) {
 function reply(device, challenge, flags) {
    var bytes = [240, 125, 67, 77, 80, 2]
    for (var i = 0; i < 4; i++) bytes.push(Number(challenge[i]))
-   bytes.push(1, 0, 4, 0, flags)
+   bytes.push(1, 0, 5, 0, flags)
    var name = '', version = ''
    try { name = api.mDefaults.getAppName() } catch (unavailable) {}
    try { version = api.mDefaults.mAppVersion.getVersionString() } catch (unavailable) {}
@@ -260,6 +260,165 @@ function registerMix() {
 
 registerMix()
 
+var vstSlots = []
+function addVstSlot(key, object) {
+   if (!object) return
+   vstSlots.push({ key: key, host: object })
+   feedbackKeys.push(key + 'identity', key + 'write')
+   object.mOnChangePluginIdentity = function (device, mapping, name, vendor, version, format) {
+      mixField(device, mapping, key, 'identity', JSON.stringify([name, vendor, version, format]))
+   }
+   page.makeValueBinding(driver.mSurface.makeCustomValueVariable('write_' + key), object.mAutomationWrite)
+   object.mAutomationWrite.mOnProcessValueChange = function (device, mapping, value) {
+      mixField(device, mapping, key, 'write', value)
+   }
+}
+var inserts = mixChannel.mInsertAndStripEffects
+for (var insertIndex = 0; insertIndex < api.mDefaults.getNumberOfInsertEffectSlots(); insertIndex++) {
+   var insertKey = 'insert.' + (insertIndex + 1)
+   addVstSlot(insertKey, inserts.makeInsertEffectViewer(insertKey).accessSlotAtIndex(insertIndex))
+}
+addVstSlot('instrument', mixChannel.mInstrumentPluginSlot)
+var stripNames = ['Gate', 'Compressor', 'Tools', 'Saturator', 'Limiter']
+stripNames.forEach(function (name) {
+   addVstSlot('strip.' + name.toLowerCase(), inserts.mStripEffects['m' + name])
+})
+
+// Il runtime ID zero indica la radice del canale, anche per slot strumento assenti.
+function resolveVstSlot(device, mapping, id, slot) {
+   var identity = JSON.parse(readMixField(device, id, slot.key, 'identity') || 'null')
+   var info = { slot: slot.key, state: 'unavailable', name: null, vendor: null, version: null,
+      format: null, instance: null, parameterCount: null }
+   if (identity && identity[0]) {
+      info.state = 'loaded'
+      info.name = identity[0].slice(0, 128)
+      info.vendor = (identity[1] || '').slice(0, 128) || null
+      info.version = (identity[2] || '').slice(0, 64) || null
+      info.format = (identity[3] || '').slice(0, 64) || null
+   }
+   var resolved = { info: info }
+   if (device.getState('direct') !== '1') return resolved
+   var slotId = slot.host.getRuntimeID(mapping)
+   if (!(slotId > 0) || slotId === access.getBaseObjectID(mapping)) return resolved
+   if (access.getObjectTypeName(mapping, slotId) !== 'Slot') return resolved
+   var count = access.getNumberOfChildObjects(mapping, slotId)
+   if (identity && !identity[0] && count === 0) info.state = 'empty'
+   if (count !== 1) return resolved
+   var object = access.getChildObjectID(mapping, slotId, 0)
+   if (!identity || !identity[0] || !(object > 0) || access.getObjectTitle(mapping, object) !== identity[0]) return resolved
+   var uid = access.getObjectUniqueIDString(mapping, object)
+   var total = access.getNumberOfParameters(mapping, object)
+   if (!uid || /^[{}0-]+$/.test(uid) || !(total >= 0)) return resolved
+   info.instance = slot.key + ':' + object + ':' + uid
+   info.parameterCount = total
+   resolved.object = object
+   return resolved
+}
+
+function validIndex(number) {
+   return typeof number === 'number' && number >= 0 && number <= 2147483647 && Math.floor(number) === number
+}
+
+function readVstParameter(mapping, object, index) {
+   var tag = access.getParameterTagByIndex(mapping, object, index)
+   var param = { index: index, available: false }
+   if (typeof tag !== 'number' || tag === -1) return param
+   var title = access.getParameterTitle(mapping, object, tag, 96)
+   var value = access.getParameterProcessValue(mapping, object, tag)
+   if (!title || typeof value !== 'number' || !isFinite(value)) return param
+   var type = access.getParameterProcessValueType(mapping, object, tag)
+   param.available = true
+   param.tag = tag
+   param.title = title.slice(0, 96)
+   param.type = type
+   param.value = value
+   param.display = (access.getParameterDisplayValue(mapping, object, tag) || '').slice(0, 128) || null
+   param.units = (access.getParameterDisplayUnits(mapping, object, tag) || '').slice(0, 32) || null
+   param.defaultValue = access.getParameterDefaultProcessValue(mapping, object, tag)
+   param.plain = access.convertParameterProcessValueToPlain(mapping, object, tag, value)
+   param.automatable = access.isParameterAutomatable(mapping, object, tag)
+   param.editLocked = access.getParameterEditLockState(mapping, object, tag)
+   param.writable = param.automatable && !param.editLocked && value >= 0 && value <= 1 &&
+      (type === 'continuous' || type === 'discrete')
+   param.binding = JSON.stringify([tag, param.title, type])
+   return param
+}
+
+// Il limite riguarda i byte ASCII sul filo, inclusi gli escape dei caratteri Unicode.
+function vstPage(total, offset, read) {
+   var items = [], length = 0
+   for (var i = offset; i < Math.min(total, offset + 8); i++) {
+      var item = read(i)
+      var size = wireText(item).length + 1
+      if (items.length && length + size > 7300) break
+      length += size
+      items.push(item)
+   }
+   var next = offset + items.length
+   return { total: total, nextOffset: next < total ? next : null, items: items }
+}
+
+function serviceVst(device, mapping, job) {
+   var a = job.args, id = channelId(mixChannel, mapping)
+   function fail(reason) { return { status: job.sent ? 'unknown' : 'failed', reason: reason } }
+   if (!a || a.context !== device.getState('context')) return fail('stale_context')
+   if (!id || a.channelId !== id) return fail('channel_selection_changed')
+   var observed = { channelId: id }
+   if (job.tool === 'vst_slots') {
+      if (!validIndex(a.offset) || a.offset > vstSlots.length) return fail('offset_out_of_range')
+      var slotsPage = vstPage(vstSlots.length, a.offset, function (i) {
+         return resolveVstSlot(device, mapping, id, vstSlots[i]).info
+      })
+      observed.slots = slotsPage.items
+      observed.total = slotsPage.total
+      observed.nextOffset = slotsPage.nextOffset
+      return { status: 'verified', observed: observed }
+   }
+   var slot
+   for (var i = 0; i < vstSlots.length; i++) if (vstSlots[i].key === a.slot) { slot = vstSlots[i]; break }
+   if (!slot) return fail('unknown_slot')
+   var target = resolveVstSlot(device, mapping, id, slot)
+   if (!target.object) return fail(target.info.state === 'empty' ? 'empty_slot' : 'instance_unavailable')
+   if (target.info.instance !== a.instance) return fail('instance_changed')
+   observed.slot = a.slot
+   observed.instance = a.instance
+   if (job.tool === 'vst_parameters') {
+      if (!validIndex(a.offset) || a.offset > target.info.parameterCount) return fail('offset_out_of_range')
+      var params = vstPage(target.info.parameterCount, a.offset, function (i) {
+         return readVstParameter(mapping, target.object, i)
+      })
+      observed.parameters = params.items
+      observed.total = params.total
+      observed.nextOffset = params.nextOffset
+      return { status: 'verified', observed: observed }
+   }
+   if (!validIndex(a.index) || a.index >= target.info.parameterCount) return fail('index_out_of_range')
+   var param = readVstParameter(mapping, target.object, a.index)
+   observed.parameter = param
+   if (!param.available) return fail('parameter_unavailable')
+   if (job.tool === 'vst_parameter_read') return { status: 'verified', observed: observed }
+   if (job.tool !== 'vst_parameter_set') return fail('unknown_tool')
+   if (param.binding !== a.binding) return fail('binding_changed')
+   if (typeof a.value !== 'number' || !(a.value >= 0 && a.value <= 1)) return fail('invalid_value')
+   if (job.sent) {
+      if (Math.abs(param.value - a.value) < 0.0001) return { status: 'verified', observed: observed }
+      if (Date.now() - job.sent < 1400) return null
+      return { status: 'unknown', reason: 'readback_mismatch', observed: observed }
+   }
+   if (!param.writable) return fail('parameter_read_only_or_locked')
+   if (Date.now() - job.received > 1200) return fail('expired_before_send')
+   if (api.mDefaults.getAppName() !== 'Cubase') return fail('unverified_host')
+   if (flag(device, 'recording') !== false) return fail('recording_or_unknown')
+   var channelWrite = readMixField(device, id, 'channel.automationWrite', 'value')
+   var slotWrite = readMixField(device, id, slot.key, 'write')
+   if (channelWrite !== '0' || slotWrite !== '0') return fail('automation_write_active_or_unknown')
+   if (Math.abs(param.value - a.value) < 0.0001) return { status: 'verified', observed: observed }
+   job.sent = Date.now()
+   device.setState('projectWork', JSON.stringify(job))
+   access.setParameterProcessValue(mapping, target.object, param.tag, a.value)
+   return null
+}
+
 function mixObservation(device, mapping, id, param) {
    var key = param.key
    var sample = readMixField(device, id, key, 'value')
@@ -353,11 +512,15 @@ function trackState(device, mapping, members) {
    return { bankSize: members.length, tracks: tracks, selectedId: channelId(host.mTrackSelection.mMixerChannel, mapping) }
 }
 
-function projectReply(device, nonce, result) {
-   result.context = device.getState('context') || null
-   var text = JSON.stringify(result).replace(/[^\x20-\x7e]/g, function (c) {
+function wireText(result) {
+   return JSON.stringify(result).replace(/[^\x20-\x7e]/g, function (c) {
       return '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4)
    })
+}
+
+function projectReply(device, nonce, result) {
+   result.context = device.getState('context') || null
+   var text = wireText(result)
    if (text.length > 8180) text = '{"status":"unknown","reason":"response_too_large"}'
    var bytes = [240, 125, 67, 77, 80, 4].concat(nonce, [1])
    for (var i = 0; i < text.length; i++) bytes.push(text.charCodeAt(i))
@@ -535,7 +698,8 @@ function serviceProject(device, mapping) {
    var job = JSON.parse(work)
    var result
    try {
-      if (job.tool === 'mixconsole_read' || job.tool === 'mixconsole_set' || job.tool === 'mixconsole_meters')
+      if (job.tool.indexOf('vst_') === 0) result = serviceVst(device, mapping, job)
+      else if (job.tool === 'mixconsole_read' || job.tool === 'mixconsole_set' || job.tool === 'mixconsole_meters')
          result = serviceMix(device, mapping, job)
       else result = serviceNavigation(device, mapping, job)
       if (!result) return

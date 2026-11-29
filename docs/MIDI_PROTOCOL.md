@@ -1,5 +1,11 @@
 # Protocollo MIDI Remote
 
+## Plugin VST 0.5
+
+Le quattro operazioni usano i frame di progetto esistenti. Ogni richiesta identifica contesto e canale. `vst_slots` e `vst_parameters` restituiscono `total` e `nextOffset`. La pagina contiene fino a otto elementi e può essere più corta per contenere gli escape Unicode nel limite SysEx. L’offset è un indice a base zero. Un offset uguale al totale restituisce una pagina vuota.
+
+`vst_parameter_set` risolve lo slot, verifica l’istanza e il binding prima di inviare la modifica. Al ciclo successivo DirectAccess rilegge il valore normalizzato. Una differenza inferiore a 0,0001 produce `verified`. Se il plugin mantiene un valore diverso per 1,4 secondi, la risposta è `unknown / readback_mismatch` e contiene il valore osservato. Quando il valore coincide già, basta la lettura corrente. [Esempi dal collaudo](VERIFICA_0.5.md)
+
 ## Controlli MixConsole 0.4
 
 Le richieste del mixer usano gli opcode di progetto 03/04. Il banco del mixer comprende fino a otto canali visibili per volta e include i bus esposti da Cubase. Letture e scritture sul dettaglio del canale richiedono `context` e `channelId`. La scrittura richiede anche l’identità `binding` ottenuta leggendo il parametro disponibile. Un cambio di selezione o di binding invalida la richiesta. La registrazione o la scrittura dell’automazione attiva sul canale bloccano le modifiche ai parametri.

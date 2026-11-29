@@ -4,7 +4,7 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 
 | Capacità | Via o stato | Risultato e limite della verifica |
 | --- | --- | --- |
-| server_info | Implementata, collaudata in Codex | Identità 0.4.0, architettura x64, NativeAOT e revisione MCP della richiesta |
+| server_info | Implementata, collaudata in Codex | Identità 0.5.0, architettura x64, NativeAOT e revisione MCP della richiesta |
 | system_info | Implementata, collaudata in Codex | 24 processori logici visibili. CPUID espone SSE4.2, AVX2 e AVX-512F. Il profilo di compilazione AOT espone SSE4.2 al codice gestito |
 | diagnostics | Implementata, collaudata in Codex | Scansione WinMM e handshake. La scansione parziale è coperta da test controllato |
 | midi_list_devices | API native, collaudata in Codex | 6 ingressi e 7 uscite con le due porte virtuali del bridge, conteggi verificati da un secondo processo |
@@ -26,7 +26,8 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 | Send FX | Slot di mandata MIDI Remote, collaudati su Artist 16.0.5 | Attivazione, livello e pre/post verificati sulla mandata 1 verso il canale FX. Destinazione configurata in Cubase |
 | Meter canale | Callback MIDI Remote, collaudati su Artist 16.0.5 | Valori normalizzati, testo della DAW e tempo di campionamento. Osservati silenzio, segnale e clip disattivato. [Misure e limiti](VERIFICA_0.4.md) |
 | Armamento e monitor | Oggetti MIDI Remote documentati | Controllo fuori dal catalogo MixConsole della 0.4 |
-| Plugin, slot, parametri e unità | DirectAccess documentata | Discovery per singolo slot e istanza, preset e GUI da verificare |
+| Identità dei plugin | MIDI Remote e DirectAccess, collaudati su Artist 16.0.5 | MonoDelay in insert, cinque istanze strip e HALion Sonic nello slot strumento. Distinzione tra posizione vuota e indisponibile |
+| Parametri VST | DirectAccess, collaudata su Artist 16.0.5 | Paginazione, valori normalizzati e formattati, modifica e ripristino. Riletti Mix, Threshold e S1 Pan. [Misure e limiti](VERIFICA_0.5.md) |
 | Note, CC, pitch bend, pattern e composizione multitraccia | Implementabile tramite MIDI, registrazione da verificare | Misurare timing e rilascio note, verificare il contenuto registrato |
 | Scale, accordi, voice leading, ritmo, arrangiamento algoritmico | Implementabile in C# | Fase 0.6, destinazione del risultato nel progetto Cubase |
 | Lettura/modifica note esistenti, punti di automazione e timeline | Sperimentale | Nessuna garanzia di accesso arbitrario ai dati delle parti |

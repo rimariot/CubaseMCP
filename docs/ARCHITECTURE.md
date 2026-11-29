@@ -1,4 +1,4 @@
-# Architettura 0.4
+# Architettura 0.5
 
 Codex avvia CubaseMCP come processo figlio. Una pipe trasporta le richieste, una seconda le risposte e STDERR i log. L’EXE comprende la sessione MCP, il catalogo e il trasporto MIDI WinMM, la sonda di stato e la risorsa ES5 che Cubase carica tramite MIDI Remote.
 
@@ -32,3 +32,5 @@ Il registro MCP valida gli argomenti e serializza le operazioni di progetto sull
 La 0.4 usa due banchi MIDI Remote distinti. Il banco di progetto segue le tracce accessibili. Il banco del mixer include anche i bus di ingresso, uscita e i VCA esposti da Cubase. Il canale selezionato alimenta i callback dei parametri e dei meter. Per le mutazioni il bridge controlla contesto, ID canale, identità del binding e valore restituito dall’host. Le sezioni strip seguono i processori caricati. [Prova su Artist](VERIFICA_0.4.md)
 
 Le fasi successive estenderanno il controllo a VST e automazioni.
+
+La 0.5 collega ciascuno slot MIDI Remote al nodo `Slot` di DirectAccess sul canale selezionato. Verifica il nome dell’unico figlio rispetto all’identità del plugin annunciata da Cubase. L’ID runtime e l’ID univoco di quel figlio identificano l’istanza nel contesto corrente. La lettura diretta restituisce i parametri del plugin. Per abilitare una scrittura occorrono un parametro automatizzabile continuo o discreto, il blocco di modifica disattivato, registrazione inattiva e Write disattivato sia sul canale sia sullo slot. [DirectAccess](https://steinbergmedia.github.io/midiremote_api_doc/advanced-topics/direct-access/)
