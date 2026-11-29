@@ -1,6 +1,6 @@
-# CubaseMCP 0.2
+# CubaseMCP 0.3
 
-Server MCP locale per Codex su Windows x64. La versione 0.2 interroga il bridge MIDI Remote in Cubase Artist e restituisce l’identità dell’host, lo stato del collegamento e le capacità osservate nel progetto aperto. Il collaudo è stato eseguito con Cubase Artist 16.0.5.
+Server MCP locale per Codex su Windows x64. La versione 0.3 controlla trasporto, cursore, locatori e tracce accessibili in Cubase Artist. Ogni scrittura restituisce l’esito della lettura di ritorno oppure la causa per cui la verifica è ancora aperta. [Collaudo su Cubase Artist 16.0.5](docs/VERIFICA_0.3.md)
 
 ## Avvio rapido con Codex
 
@@ -12,7 +12,7 @@ dotnet publish src/CubaseMCP -c Release -r win-x64
 $server = (Resolve-Path '.\src\CubaseMCP\bin\Release\net10.0\win-x64\publish\CubaseMCP.exe').Path
 ```
 
-È possibile copiare il solo `CubaseMCP.exe` in una posizione stabile. Il runtime .NET e lo script del bridge sono incorporati nell’eseguibile. Il PDB generato dal linker serve per il debug. La cartella di consegna è `artifacts\0.2.0\win-x64`. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
+È possibile copiare il solo `CubaseMCP.exe` in una posizione stabile. Il runtime .NET e lo script del bridge sono incorporati nell’eseguibile. Il PDB generato dal linker serve per il debug. La cartella di consegna è `artifacts\0.3.0\win-x64`. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
 Per registrare **in modo persistente** il server nel proprio profilo Codex, impostare `$server` sul percorso definitivo dell'EXE ed eseguire i seguenti comandi. Il primo scrive la configurazione del profilo. La forma con il doppio trattino è stata verificata con `codex mcp add --help` e con una registrazione temporanea sulla CLI installata.
 
@@ -25,7 +25,7 @@ Aprire una nuova sessione Codex e chiedere «Usa midi_list_devices di cubase-loc
 
 ## Strumenti
 
-Tutti accettano un oggetto vuoto o l'omissione di `arguments`.
+Gli strumenti diagnostici e le letture di trasporto e banco accettano un oggetto vuoto. Prima di una scrittura leggere `transport_state` o `tracks_list` e passare il `context` restituito. Gli schemi completi si ottengono con `tools/list`.
 
 | Nome | Informazioni restituite |
 | --- | --- |
@@ -34,11 +34,18 @@ Tutti accettano un oggetto vuoto o l'omissione di `arguments`.
 | `diagnostics` | Stato del protocollo, trasporto, verifica WinMM, conteggi leggibili ed eventuali errori, stato del bridge |
 | `midi_list_devices` | Ingressi e uscite WinMM, con nomi Unicode, indici di scansione ed eventuali codici di errore per indice |
 | `cubase_status` | Esito di un nuovo handshake, applicazione e versione, porte MIDI, capacità della mapping page e leggibilità del canale selezionato |
+| `transport_state` | Play, stop, registrazione, ciclo, metronomo, BPM e tre posizioni nel formato temporale primario di Cubase |
+| `transport_play`, `transport_stop`, `transport_record` | Avvio e arresto verificati con i valori del trasporto. Per registrare occorre la conferma esplicita dell’utente e `confirmed: true` |
+| `transport_set_cycle`, `transport_set_metronome`, `transport_set_tempo` | Impostazione e rilettura di `enabled` o `bpm` |
+| `project_locate` | Imposta `cursor`, `left` o `right` a trasporto fermo. Richiede `time` e il `format` ricevuto dalla DAW |
+| `tracks_list`, `tracks_bank` | Finestra di otto canali visibili con nomi, ID e selezione. Spostamenti con `next`, `previous` e `first` |
+| `track_select` | Seleziona per `channelId` e verifica l’ID attivo in Cubase |
+| `track_create`, `track_create_verify` | Richiede una traccia MIDI o audio mono. Dopo l’eventuale dialogo di Cubase, la ricevuta permette di verificare il nuovo ID senza ripetere la creazione |
 
 ## Collegare Cubase Artist
 
 1. Avviare loopMIDI e creare le due porte virtuali `CubaseMCP Control In` e `CubaseMCP Control Out`.
-2. Eseguire `& $server --install-bridge` nel profilo Windows usato da Cubase.
+2. Eseguire `& $server --install-bridge` nel profilo Windows usato da Cubase. L’installer aggiorna la copia ufficiale 0.2 verificata tramite SHA-256. Se Cubase è aperto, usare **Ricarica** in **Impostazioni → Periferiche esterne → Script MIDI Remote**.
 3. Avviare Cubase Artist e aprire un progetto di prova. Nella zona MIDI Remote controllare che compaiano il controller **CubaseMCP – Bridge** e la pagina **Bridge**.
 4. Eseguire `& $server --probe`, oppure invocare `cubase_status` da Codex. Una risposta con `connectionVerified: true` include le capacità rilevate durante quella richiesta. Selezionando una traccia audio si può verificare l’accesso al canale. [Installazione e collaudo](docs/CUBASE_INTEGRATION.md)
 
@@ -69,7 +76,7 @@ CubaseMCP è distribuito con licenza MIT. Copyright © 2026 Riccardo Mariotti. [
 - [Architettura](docs/ARCHITECTURE.md) e [decisioni](docs/DECISIONS.md)
 - [Requisiti e rilievo della workstation](docs/REQUIREMENTS.md)
 - [Protocollo e messaggi di esempio](docs/MCP_PROTOCOL.md)
-- [Protocollo MIDI](docs/MIDI_PROTOCOL.md) e [collaudo su Cubase Artist 16.0.5](docs/CUBASE_INTEGRATION.md)
+- [Protocollo MIDI](docs/MIDI_PROTOCOL.md), [collaudo del bridge 0.2](docs/CUBASE_INTEGRATION.md) e [collaudo dei comandi 0.3](docs/VERIFICA_0.3.md)
 - [Matrice delle capacità](docs/CAPABILITIES.md) e [roadmap](docs/ROADMAP.md)
 - [Esiti delle fasi A–F](docs/VERIFICA_0.1.md)
 - [Regole del progetto](AGENTS.md)

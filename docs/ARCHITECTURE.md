@@ -1,4 +1,4 @@
-# Architettura 0.2
+# Architettura 0.3
 
 Codex avvia CubaseMCP come processo figlio. Una pipe trasporta le richieste, una seconda le risposte e STDERR i log. L’EXE comprende la sessione MCP, il catalogo e il trasporto MIDI WinMM, la sonda di stato e la risorsa ES5 che Cubase carica tramite MIDI Remote.
 
@@ -23,6 +23,10 @@ La diagnostica deriva le capacità CPU dalla macchina in esecuzione, verifica la
 
 Il bridge collega DirectAccess al canale selezionato. Attiva l’accesso con la mapping page e legge la radice e il conteggio dei parametri nel callback di idle. Il server riceve una fotografia di ciò che il bridge ha potuto osservare durante la singola richiesta. L’identità persistente del progetto resta sconosciuta. [DirectAccess](https://steinbergmedia.github.io/midiremote_api_doc/advanced-topics/direct-access/)
 
+## Operazioni di progetto
+
+Il registro MCP valida gli argomenti e serializza le operazioni di progetto sulle porte condivise. Il callback MIDI accoda il comando. La mapping page controlla il contesto e lo esegue nel callback di idle. Un callback successivo confronta lo stato aggiornato dall’host con la condizione richiesta. Per creare una traccia con dialogo nativo il bridge conserva la ricevuta e gli ID precedenti per la verifica successiva. [Protocollo di progetto](MIDI_PROTOCOL.md#operazioni-di-progetto-03)
+
 ## Evoluzione
 
-I futuri controller Project, Transport, MixConsole, VST, MIDI, Music, Automation, Recording, Snapshot e Workflow utilizzeranno le capacità scoperte. Gli snapshot copriranno i soli parametri leggibili e ripristinabili. La misurazione del segnale audio richiede una sorgente di campioni o misure verificata.
+Le fasi successive estenderanno il controllo a MixConsole, VST e automazioni. Gli snapshot copriranno i parametri leggibili e ripristinabili.

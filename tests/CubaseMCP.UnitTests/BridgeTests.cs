@@ -27,6 +27,8 @@ public sealed class BridgeTests
       private readonly Queue<BridgeReply?> pending = new(replies);
 
       public BridgeReply? Exchange(byte[] hello, TimeSpan timeout, CancellationToken token) => pending.Dequeue();
+      public System.Text.Json.Nodes.JsonObject? ExchangeProject(byte[] request, TimeSpan timeout, CancellationToken token) =>
+         throw new NotSupportedException();
    }
 
    /// <summary>A known challenge uses four ordered seven-bit bytes and round trips with host metadata.</summary>

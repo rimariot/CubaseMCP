@@ -4,7 +4,7 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 
 | Capacità | Via o stato | Risultato e limite della verifica |
 | --- | --- | --- |
-| server_info | Implementata, collaudata in Codex | Identità 0.2.0, architettura x64, NativeAOT e revisione MCP della richiesta |
+| server_info | Implementata, collaudata in Codex | Identità 0.3.0, architettura x64, NativeAOT e revisione MCP della richiesta |
 | system_info | Implementata, collaudata in Codex | 24 processori logici visibili. CPUID espone SSE4.2, AVX2 e AVX-512F. Il profilo di compilazione AOT espone SSE4.2 al codice gestito |
 | diagnostics | Implementata, collaudata in Codex | Scansione WinMM e handshake. La scansione parziale è coperta da test controllato |
 | midi_list_devices | API native, collaudata in Codex | 6 ingressi e 7 uscite con le due porte virtuali del bridge, conteggi verificati da un secondo processo |
@@ -13,8 +13,13 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 | DirectAccess sul canale selezionato | API native, collaudata su Artist 16.0.5 | Nel progetto vuoto la radice risulta illeggibile. Con Audio 01 selezionata riescono lettura della radice e query sul conteggio dei parametri |
 | Handshake SysEx e recupero | MIDI, collaudata su Artist 16.0.5 | Due porte, sfida correlata, versione wire e host. La chiusura del progetto causa timeout. La riapertura ripristina la verifica nella stessa sessione MCP |
 | Heartbeat periodico e frammentazione | Da valutare per messaggi futuri | La 0.2 usa sonde su richiesta e un frame per direzione |
-| Stato trasporto, play, stop, record, cycle, BPM, locator, punch, marker e tempo track | Binding nativi o comandi candidati | Verificare separatamente ogni comando, scrittura e read-back |
-| Identità progetto, tracce, colori, cartelle, routing, template e salvataggio | Sperimentale, comandi e oggetti host | L'installazione del programma non identifica progetto, edizione o selezione attiva |
+| Play, stop e registrazione | Binding dei valori di trasporto, collaudati su Artist 16.0.5 | Confermati riproduzione, avanzamento del cursore, registrazione su «MIDI 01» e arresto |
+| Ciclo, metronomo e BPM | Valori del trasporto e display del tempo, collaudati su Artist 16.0.5 | Ciclo e metronomo attivati e disattivati. Tempo fisso riletto a 124 e 120 BPM. Il server accetta 20–360 BPM |
+| Cursore e locatori | Display temporale primario, collaudato su Artist 16.0.5 | Tre posizioni impostate e rilette a trasporto fermo nel formato «Misure e movimenti» |
+| Elenco, navigazione e selezione tracce | Banco MixConsole e selezione canale, collaudati su Artist 16.0.5 | Finestra di otto canali visibili. Selezione per ID, cambio e ripristino del banco con controllo degli ID |
+| Creazione MIDI e audio mono | Command binding e rilettura del banco, collaudati su Artist 16.0.5 | «Audio 02» verificata direttamente. «MIDI 02» verificata con ricevuta dopo conferma nel dialogo nativo. Richiede uno slot libero |
+| Punch, marker, tempo track e metrica | Binding o comandi candidati | Da verificare per singola operazione |
+| Identità persistente del progetto, colori, cartelle, routing, template e salvataggio via MCP | Sperimentale, comandi e oggetti host | La 0.3 identifica l’attivazione della pagina MIDI Remote e il canale selezionato. L’identità persistente del progetto resta sconosciuta |
 | Volume, pan, mute, solo, armamento, monitor, EQ, strip, send e meter | Accesso MIDI Remote documentato per gli oggetti esposti | Validare per tipo di canale, unità, range, pre/post fader e visibilità |
 | Plugin, slot, parametri e unità | DirectAccess documentata | Discovery per singolo slot e istanza, preset e GUI da verificare |
 | Note, CC, pitch bend, pattern e composizione multitraccia | Implementabile tramite MIDI, registrazione da verificare | Misurare timing e rilascio note, verificare il contenuto registrato |
@@ -27,4 +32,4 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 | UI Automation | Ultima via da valutare | Nessuna azione qualificata per questa via nella 0.1 |
 | Accesso CPR, audio offline, esportazione MIDI intermedia | Non supportata | Esclusioni del progetto |
 
-Il verbale riporta ambiente, condizioni, tempi e percorso completo attraverso il client MCP. [Collaudo 0.2](CUBASE_INTEGRATION.md) · [WinMM input](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-midiingetdevcapsw) · [WinMM output](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-midioutgetdevcapsw) · [DirectAccess](https://steinbergmedia.github.io/midiremote_api_doc/advanced-topics/direct-access/)
+I verbali riportano ambiente, operazioni e osservazioni lette dalla DAW. [Collaudo 0.3](VERIFICA_0.3.md) · [Collaudo 0.2](CUBASE_INTEGRATION.md) · [Command binding](https://steinbergmedia.github.io/midiremote_api_doc/examples/commandbindings/) · [DirectAccess](https://steinbergmedia.github.io/midiremote_api_doc/advanced-topics/direct-access/) · [WinMM input](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-midiingetdevcapsw) · [WinMM output](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-midioutgetdevcapsw)

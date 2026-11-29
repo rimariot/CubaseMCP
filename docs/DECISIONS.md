@@ -24,3 +24,9 @@ La correzione Microsoft riguarda il compilatore/runtime incluso nel prodotto. [A
 - Usare SysEx con identificatore non commerciale 0x7D per questo protocollo locale. Le dichiarazioni installate in Cubase 16.0.5 espongono mOnSysex e sendMidi. Il payload rimane entro un buffer WinMM e la versione 0.2 richiede un solo scambio per leggere identità e capacità.
 - Usare MIDIHDR in memoria nativa stabile con il packing del Windows SDK. Il driver possiede il buffer fino al completamento. Attendere a intervalli cancellabili durante la breve sonda e liberare il buffer dopo unprepare. Questa è la motivazione per i puntatori confinati al backend WinMM.
 - Installare il driver ES5 dalla risorsa incorporata soltanto attraverso un comando esplicito. Il bridge interroga la mapping page in un callback valido e distingue superficie API esposta e lettura DirectAccess effettivamente riuscita.
+
+## Trasporto e progetto 0.3
+
+- Conservare l’handshake 0.2. Due nuovi opcode SysEx trasportano richieste e risposte JSON ASCII con identificatore correlato. Lo stesso lock serializza diagnostica e comandi sulle porte di controllo. Una mutazione scaduta ha esito sconosciuto e non viene ritrasmessa.
+- Leggere trasporto e posizione dai callback dell’host. Per le scritture, confrontare l’osservazione della DAW in un callback successivo con il valore richiesto. Associare ogni mutazione al contesto di attivazione della pagina e proteggere l’avvio della registrazione con conferma esplicita.
+- Enumerare i canali per banco, conservando gli identificatori restituiti da Cubase anche in presenza di nomi duplicati. Verificare la selezione con l’identità del canale selezionato e la creazione con il confronto degli identificatori prima e dopo il comando nativo.

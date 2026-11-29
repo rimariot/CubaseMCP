@@ -28,6 +28,8 @@ Per `2026-07-28` il client indica la revisione e le proprie capability in `param
 
 ## Errori e terminazione
 
+Per i comandi 0.3, `structuredContent.status` rappresenta l’esito applicativo. `verified` e `sent` restituiscono `isError: false`. `failed` e `unknown` restituiscono `isError: true`. Dopo `sent` leggere la ricevuta, completare il dialogo di Cubase e invocare `track_create_verify` con `context` e `receipt`. [Comandi disponibili](../README.md#strumenti)
+
 | Risposta | Condizione |
 | --- | --- |
 | -32700, ID null | JSON o UTF-8 non valido, chiave duplicata, limite di frame |

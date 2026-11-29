@@ -13,6 +13,8 @@
 
 Per la 0.2 il criterio di accettazione del bridge è una risposta SysEx correlata da Cubase Artist 16, osservabile tramite `cubase_status` sul binario Native AOT. Le capacità devono riflettere la selezione corrente. Chiudere e riaprire il progetto deve aggiornare lo stato nella stessa sessione MCP. [Riscontri della 0.2](CUBASE_INTEGRATION.md)
 
+Per la 0.3 verificare su Cubase Artist il trasporto, il posizionamento del cursore e dei locatori, la navigazione del banco e la selezione e creazione di tracce tramite i dati restituiti dalla DAW. Per la registrazione acquisire il consenso esplicito e rileggere lo stato durante la prova e dopo Stop. Per la creazione tramite dialogo confrontare gli identificatori prima e dopo la conferma nativa. [Riscontri della 0.3](VERIFICA_0.3.md)
+
 ## Requisiti non funzionali
 
 - Documentare i tipi e i loro contratti con i commenti XML standard di C# (`///`). Usare `<summary>`, `<param>`, `<returns>`, `<exception>` e `<inheritdoc/>` secondo il contratto del membro. Generare la documentazione XML durante la build. Usare l'inglese per i tipi `public` e l'italiano per quelli `internal`. La documentazione dei membri segue la lingua del tipo che li dichiara. I nomi nel codice restano in inglese.

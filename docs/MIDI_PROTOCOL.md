@@ -1,4 +1,21 @@
-# Handshake MIDI Remote 0.2
+# Protocollo MIDI Remote
+
+## Operazioni di progetto 0.3
+
+L’handshake originale continua a usare gli opcode 01/02. Le operazioni di progetto usano lo stesso prefisso, opcode 03 per la richiesta e 04 per la risposta, sfida a quattro byte, versione wire 01, payload JSON ASCII e terminatore F7. Il server mantiene un buffer WinMM di 8192 byte. I caratteri Unicode nei valori JSON viaggiano come escape. Il timeout di risposta ai comandi è quattro secondi. Un frame di scrittura privo di risposta non viene ritrasmesso.
+
+Il payload della richiesta contiene `tool` e `args`. La risposta contiene `status`, `context` e, quando disponibile, `observed`. Il contesto identifica una specifica attivazione della mapping page. Occorre acquisirlo di nuovo dopo la riapertura del progetto o la ricarica del driver. `activeProject` resta sconosciuto.
+
+| Stato | Significato operativo |
+| --- | --- |
+| `verified` | La lettura di ritorno soddisfa la condizione richiesta |
+| `sent` | Comando di creazione inviato. Dopo il dialogo nativo usare la ricevuta con `track_create_verify` |
+| `failed` | Argomento, contesto, porta o prerequisito mancante, oppure banco rimasto invariato dopo lo spostamento |
+| `unknown` | Il comando potrebbe essere stato eseguito. Consultare nuovamente lo stato prima di decidere come proseguire |
+
+La ricevuta della creazione è valida per cinque minuti nella stessa attivazione e viene sostituita dalla creazione successiva. La verifica richiede una sola nuova traccia visibile e selezionata, con i precedenti canali ancora presenti nel banco. Il banco deve avere uno slot libero. La verifica sulla medesima ricevuta può essere ripetuta.
+
+## Sonda di collegamento
 
 Il server invia una sfida SysEx sulla porta `CubaseMCP Control In`. Il driver ES5 di Cubase restituisce la sfida e lo stato osservato su `CubaseMCP Control Out`. I nomi indicano la direzione vista da Cubase. Le porte sono dedicate al controllo e la versione wire è indipendente dalle versioni dell’applicazione e di MCP.
 

@@ -13,7 +13,7 @@ namespace CubaseMCP.Cubase;
 /// <summary>Installa solo il driver CubaseMCP nella directory degli script personali.</summary>
 internal static class BridgeInstaller
 {
-   /// <summary>Estrae la risorsa e accetta un file già installato solo se ha contenuto identico.</summary>
+   /// <summary>Installa il driver o aggiorna atomicamente una copia ufficiale della versione precedente.</summary>
    /// <param name="scriptsRoot">Directory Driver Scripts nel profilo personale di Cubase.</param>
    /// <returns>Percorso completo del driver installato.</returns>
    internal static string Install(string scriptsRoot)
@@ -32,10 +32,16 @@ internal static class BridgeInstaller
          try { File.Move(temporary, target); }
          catch (IOException) when (File.Exists(target))
          {
-            using var existing = File.OpenRead(target);
+            using var existing = new FileStream(target, FileMode.Open, FileAccess.Read, FileShare.Read | FileShare.Delete);
             using var candidate = File.OpenRead(temporary);
-            if (!SHA256.HashData(existing).AsSpan().SequenceEqual(SHA256.HashData(candidate)))
+            var installed = Convert.ToHexString(SHA256.HashData(existing));
+            if (installed == Convert.ToHexString(SHA256.HashData(candidate))) return target;
+            const string version020 = "B36C9FD9156BBA2DF219772B498F139F1BC89D3C55646C960A963B1A66994EC4";
+            if (installed != version020)
                throw new IOException($"A different bridge already exists: {target}");
+            candidate.Close();
+            existing.Close();
+            File.Replace(temporary, target, null);
          }
          return target;
       }

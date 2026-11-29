@@ -18,7 +18,16 @@ namespace CubaseMCP.Midi;
 internal sealed class WinMmBridgeTransport(IMidiDeviceCatalog catalog) : IBridgeTransport
 {
    /// <inheritdoc/>
-   public BridgeReply? Exchange(byte[] hello, TimeSpan timeout, CancellationToken token)
+   public BridgeReply? Exchange(byte[] hello, TimeSpan timeout, CancellationToken token) =>
+      Exchange<BridgeReply>(hello, timeout, token, BridgeProtocol.Decode);
+
+   /// <inheritdoc/>
+   public JsonObject? ExchangeProject(byte[] request, TimeSpan timeout, CancellationToken token) =>
+      Exchange<JsonObject>(request, timeout, token, ProjectProtocol.Decode);
+
+   private delegate T? Decoder<T>(ReadOnlySpan<byte> frame, ReadOnlySpan<byte> request) where T : class;
+
+   private T? Exchange<T>(byte[] request, TimeSpan timeout, CancellationToken token, Decoder<T> decode) where T : class
    {
       var ports = catalog.Scan(token);
       uint receiveId = Find(ports.Inputs, BridgeProbe.FromCubase);
@@ -30,14 +39,14 @@ internal sealed class WinMmBridgeTransport(IMidiDeviceCatalog catalog) : IBridge
       input.QueueInput();
       Check(WinMm.MidiInStart(input.Handle), "midiInStart");
       token.ThrowIfCancellationRequested();
-      output.Send(hello);
+      output.Send(request);
       long start = Stopwatch.GetTimestamp();
       while (Stopwatch.GetElapsedTime(start) < timeout)
       {
          token.ThrowIfCancellationRequested();
          if (input.Done)
          {
-            var response = BridgeProtocol.Decode(input.Received, hello);
+            var response = decode(input.Received, request);
             if (response is not null) return response;
             input.QueueInput();
          }
@@ -66,7 +75,7 @@ internal sealed class WinMmBridgeTransport(IMidiDeviceCatalog catalog) : IBridge
    /// <summary>Possiede un handle WinMM e un buffer stabile fino alla restituzione dal driver.</summary>
    private sealed unsafe class Port(bool input) : IDisposable
    {
-      private const int Capacity = 256;
+      private const int Capacity = ProjectProtocol.Capacity;
       private WinMm.MidiHeader* header;
       private nint handle;
       private bool prepared, queued;

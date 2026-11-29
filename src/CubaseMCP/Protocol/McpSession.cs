@@ -199,11 +199,7 @@ internal sealed class McpSession(ToolRegistry tools, TextWriter output)
       var arguments = Field(parameters, "arguments");
       if (arguments.ValueKind is not (JsonValueKind.Undefined or JsonValueKind.Object))
          throw InvalidParams("Expected an arguments object.");
-      if (arguments.ValueKind == JsonValueKind.Object && arguments.EnumerateObject().MoveNext())
-      {
-         WriteResult(id, version, ToolRegistry.Wrap(new JsonObject { ["message"] = "This tool accepts no arguments." }, true));
-         return;
-      }
+      var args = arguments.ValueKind == JsonValueKind.Object ? JsonNode.Parse(arguments.GetRawText())!.AsObject() : null;
 
       lock (gate)
       {
@@ -211,12 +207,12 @@ internal sealed class McpSession(ToolRegistry tools, TextWriter output)
             throw new RpcFault(-31000, "Too many active tool calls. Retry after a response.");
          var cancellation = new CancellationTokenSource();
          pending.Add(key, cancellation);
-         _ = Task.Run(() => RunTool(id, key, name, version, cancellation));
+         _ = Task.Run(() => RunTool(id, key, name, version, cancellation, args));
       }
    }
 
    /// <summary>Esegue lo strumento e rilascia lo slot pendente anche in caso di errore o cancellazione.</summary>
-   private void RunTool(JsonNode id, string key, string name, string version, CancellationTokenSource cancellation)
+   private void RunTool(JsonNode id, string key, string name, string version, CancellationTokenSource cancellation, JsonObject? arguments)
    {
       try
       {
@@ -224,7 +220,7 @@ internal sealed class McpSession(ToolRegistry tools, TextWriter output)
          try
          {
             cancellation.Token.ThrowIfCancellationRequested();
-            result = tools.Call(name, version, cancellation.Token);
+            result = tools.Call(name, version, cancellation.Token, arguments);
          }
          catch (Exception ex) when (ex is not OperationCanceledException)
          {

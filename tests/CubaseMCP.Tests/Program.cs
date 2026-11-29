@@ -15,7 +15,10 @@ namespace CubaseMCP.Tests;
 internal static partial class Program
 {
    /// <summary>Nomi attesi degli strumenti nell’ordine esposto dal registro MCP.</summary>
-   internal static readonly string[] Names = ["server_info", "system_info", "diagnostics", "midi_list_devices", "cubase_status"];
+   internal static readonly string[] ReadOnlyNames = ["server_info", "system_info", "diagnostics", "midi_list_devices", "cubase_status", "transport_state", "tracks_list"];
+   internal static readonly string[] Names = [.. ReadOnlyNames[..5], "transport_state", "transport_play", "transport_stop",
+      "transport_record", "transport_set_cycle", "transport_set_metronome", "transport_set_tempo", "project_locate",
+      "tracks_list", "tracks_bank", "track_select", "track_create", "track_create_verify"];
    private const string Legacy = "2025-11-25";
    private const string Modern = "2026-07-28";
    private static int checks;
@@ -61,7 +64,7 @@ internal static partial class Program
    {
       Check((bool?)status["connectionVerified"] == true && (string?)status["connection"] == "verified"
          && (string?)status["hostApplication"] == "Cubase" && ((string?)status["hostVersion"])?.StartsWith("16.") == true
-         && (int?)status["wireVersion"] == 1 && (string?)status["bridgeVersion"] == "0.2.0"
+         && (int?)status["wireVersion"] == 1 && (string?)status["bridgeVersion"] == "0.3.0"
          && (bool?)status["capabilities"]?["mappingActive"] == true, "Correlated bridge handshake with active Cubase 16 mapping");
       Console.WriteLine(status.ToJsonString());
    }
@@ -97,13 +100,16 @@ internal static partial class Program
       Check(Code(await Rpc("initialize")) == -32600, "Repeated handshake rejected");
       Check(Code(await Rpc("missing")) == -32601, "Unknown method");
       var list = (await Rpc("tools/list"))["result"]!["tools"]!.AsArray();
-      Check(list.Select(t => (string?)t!["name"]).SequenceEqual(Names), "Exactly five tools in deterministic order");
-      Check(list.All(t => (bool?)t!["inputSchema"]!["additionalProperties"] == false && (bool?)t["annotations"]!["readOnlyHint"] == true),
-         "Closed input schemas and read-only annotations");
+      Check(list.Select(t => (string?)t!["name"]).SequenceEqual(Names), "Expected tool catalog in deterministic order");
+      Check(list.All(t => (bool?)t!["inputSchema"]!["additionalProperties"] == false &&
+         (bool?)t["annotations"]!["readOnlyHint"] == (ReadOnlyNames.Contains((string?)t["name"]) || (string?)t["name"] == "track_create_verify")),
+         "Closed schemas and accurate write annotations");
       foreach (var name in Names)
       {
          var call = (await Rpc("tools/call", new JsonObject { ["name"] = name, ["arguments"] = new JsonObject() }))["result"]!.AsObject();
-         Check((bool?)call["isError"] == false && JsonNode.DeepEquals(call["structuredContent"],
+         bool expectedError = !ReadOnlyNames.Contains(name) || (!requireBridge && name is "transport_state" or "tracks_list"
+            && (string?)call["structuredContent"]?["status"] != "verified");
+         Check((bool?)call["isError"] == expectedError && JsonNode.DeepEquals(call["structuredContent"],
             JsonNode.Parse((string)call["content"]![0]!["text"]!)), name + " content matches structuredContent");
          CheckTool(name, call["structuredContent"]!.AsObject(), expectAot);
          if (requireBridge && name == "cubase_status") CheckLiveBridge(call["structuredContent"]!.AsObject());
@@ -167,7 +173,7 @@ internal static partial class Program
       switch (name)
       {
          case "server_info":
-            Check((string?)data["version"] == "0.2.0" && (string?)data["architecture"] == "X64"
+            Check((string?)data["version"] == "0.3.0" && (string?)data["architecture"] == "X64"
                && (!expectAot || (string?)data["compilation"] == "NativeAOT"), "Version, architecture and compilation");
             break;
          case "system_info":

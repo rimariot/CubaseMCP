@@ -54,7 +54,7 @@ internal static class CodexIntegration
 
          await Call("initialize", new JsonObject
          {
-            ["clientInfo"] = new JsonObject { ["name"] = "cubasemcp_test", ["version"] = "0.2.0" },
+            ["clientInfo"] = new JsonObject { ["name"] = "cubasemcp_test", ["version"] = "0.3.0" },
             ["capabilities"] = new JsonObject { ["experimentalApi"] = true }
          });
          await peer.Send("""{"method":"initialized"}""");
@@ -68,7 +68,7 @@ internal static class CodexIntegration
          var server = inventory["data"]!.AsArray().Single(x => (string?)x!["name"] == "cubase-local")!;
          if (server["tools"] is not JsonObject tools || tools.Count != Program.Names.Length)
             throw new InvalidDataException("Codex did not discover the expected tools: " + server);
-         Program.Check(Program.Names.All(tools.ContainsKey), "Codex discovers all five tool names");
+         Program.Check(Program.Names.All(tools.ContainsKey), "Codex discovers all tool names");
          foreach (string name in Program.Names)
          {
             var result = await Call("mcpServer/tool/call", new JsonObject
@@ -76,7 +76,9 @@ internal static class CodexIntegration
                ["threadId"] = thread, ["server"] = "cubase-local", ["tool"] = name, ["arguments"] = new JsonObject()
             });
             var data = JsonNode.Parse((string)result["content"]![0]!["text"]!);
-            Program.Check((bool?)result["isError"] != true && data is JsonObject, "Codex invokes " + name);
+            bool expectedError = !Program.ReadOnlyNames.Contains(name) || (!requireBridge && name is "transport_state" or "tracks_list"
+               && (string?)data?["status"] != "verified");
+            Program.Check(((bool?)result["isError"] == true) == expectedError && data is JsonObject, "Codex invokes " + name);
             if (requireBridge && name == "cubase_status") Program.CheckLiveBridge(data!.AsObject());
             if (name == "server_info")
                Console.WriteLine($"Codex negotiated {data!["protocolVersion"]} with {data["compilation"]}.");

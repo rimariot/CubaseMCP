@@ -53,19 +53,35 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
          };
          list.Add(definition);
       }
+      foreach (var tool in ProjectTool.All)
+      {
+         list.Add((JsonNode)new JsonObject
+         {
+            ["name"] = tool.Name, ["description"] = tool.Description, ["inputSchema"] = tool.Schema(),
+            ["annotations"] = new JsonObject { ["readOnlyHint"] = !tool.Writes,
+               ["destructiveHint"] = tool.Name == "transport_record", ["openWorldHint"] = false }
+         });
+      }
       return new JsonObject { ["tools"] = list };
    }
 
    /// <summary>Verifica se il nome identifica uno strumento del catalogo.</summary>
-   internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name);
+   internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name) || Array.Exists(ProjectTool.All, t => t.Name == name);
 
    /// <summary>Esegue uno strumento già validato e prepara il risultato MCP.</summary>
    /// <param name="name">Nome dello strumento presente nel registro.</param>
    /// <param name="version">Revisione MCP selezionata per la richiesta.</param>
    /// <param name="cancellation">Token propagato alla scansione MIDI.</param>
+   /// <param name="arguments">Argomenti forniti dal client per questa operazione.</param>
    /// <returns>Contenuto testuale e strutturato, con l’eventuale indicazione di errore.</returns>
-   internal JsonObject Call(string name, string version, CancellationToken cancellation)
+   internal JsonObject Call(string name, string version, CancellationToken cancellation, JsonObject? arguments = null)
    {
+      if (Array.Find(ProjectTool.All, t => t.Name == name) is { } operation)
+      {
+         var observation = bridge.Execute(operation, arguments ?? new(), cancellation);
+         return Wrap(observation, (string?)observation["status"] is not ("verified" or "sent"));
+      }
+      if (arguments?.Count > 0) return Wrap(new JsonObject { ["message"] = "This tool accepts no arguments." }, true);
       var tool = Array.Find(tools, t => t.Name == name)!;
       JsonObject data = tool.Run(version, cancellation);
       bool partial = data["errors"] is JsonArray { Count: > 0 };

@@ -17,6 +17,8 @@ internal interface IBridgeTransport
 {
    /// <summary>Invia la sfida e attende una risposta correlata fino al timeout o alla cancellazione.</summary>
    BridgeReply? Exchange(byte[] hello, TimeSpan timeout, CancellationToken token);
+   /// <summary>Attende la risposta correlata di un comando di progetto.</summary>
+   JsonObject? ExchangeProject(byte[] request, TimeSpan timeout, CancellationToken token);
 }
 
 /// <summary>Riporta la causa osservabile di un errore del percorso MIDI.</summary>
@@ -32,6 +34,30 @@ internal sealed class BridgeProbe(IBridgeTransport transport)
    internal const string ToCubase = "CubaseMCP Control In";
    internal const string FromCubase = "CubaseMCP Control Out";
    private readonly SemaphoreSlim gate = new(1, 1);
+
+   /// <summary>Esegue una singola transazione senza ripetere una scrittura priva di riscontro.</summary>
+   internal JsonObject Execute(ProjectTool tool, JsonObject arguments, CancellationToken token)
+   {
+      if (!tool.Accepts(arguments)) return Failure("failed", "invalid_arguments");
+      if (!gate.Wait(TimeSpan.FromSeconds(3), token)) return Failure("failed", "busy");
+      try
+      {
+         var request = ProjectProtocol.Request(RandomNumberGenerator.GetInt32(1 << 28), tool.Name, arguments);
+         return transport.ExchangeProject(request, TimeSpan.FromSeconds(4), token)
+            ?? Failure(tool.Writes ? "unknown" : "failed", "timeout");
+      }
+      catch (BridgeException ex)
+      {
+         return Failure(tool.Writes && ex.State == "midi_error" ? "unknown" : "failed", ex.State);
+      }
+      catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
+      {
+         return Failure("failed", "winmm_unavailable");
+      }
+      finally { gate.Release(); }
+   }
+
+   private static JsonObject Failure(string status, string reason) => new() { ["status"] = status, ["reason"] = reason };
 
    /// <summary>Apre una nuova sessione MIDI e restituisce lo stato osservato in questa richiesta.</summary>
    internal JsonObject Read(CancellationToken token)
