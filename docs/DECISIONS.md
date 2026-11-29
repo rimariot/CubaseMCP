@@ -41,3 +41,9 @@ La correzione Microsoft riguarda il compilatore/runtime incluso nel prodotto. [A
 
 - Rilevare gli slot del canale selezionato e identificare le istanze caricate tramite MIDI Remote. Usare DirectAccess per enumerare dinamicamente i parametri e rileggere valori, unità e testo formattato da Cubase. Suddividere le letture in pagine compatibili con la dimensione dei frame SysEx.
 - Per ogni modifica risolvere nuovamente canale, slot, istanza e parametro. Dopo l’invio, leggere la stessa istanza in un ciclo successivo della DAW e riportare il valore effettivo anche in caso di mancata corrispondenza. [DirectAccess Steinberg](https://steinbergmedia.github.io/midiremote_api_doc/advanced-topics/direct-access/)
+
+## Composizione MIDI 0.6
+
+Il sequencer C# genera uno spartito in memoria a 480 tick per quarto e pianifica le note di tutte le tracce sullo stesso orologio monotono. Ogni canale musicale dispone di un ingresso virtuale dedicato per consentire la registrazione simultanea su tracce distinte in Cubase. La composizione descrive scala, gradi della progressione e sedicesimi attivi di ciascuna voce.
+
+Per la rilettura si riproducono le parti da Cubase su un’altra porta MIDI. Durante la riproduzione il server apre esclusivamente l’ingresso musicale di ritorno e osserva Note On, Note Off, velocity e timestamp. Gli esiti della trasmissione e del confronto con le note riprodotte sono distinti. [Timestamp WinMM](https://learn.microsoft.com/en-us/windows/win32/multimedia/mim-data)

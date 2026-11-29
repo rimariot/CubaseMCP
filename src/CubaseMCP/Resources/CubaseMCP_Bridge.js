@@ -60,7 +60,7 @@ function appendText(bytes, value) {
 function reply(device, challenge, flags) {
    var bytes = [240, 125, 67, 77, 80, 2]
    for (var i = 0; i < 4; i++) bytes.push(Number(challenge[i]))
-   bytes.push(1, 0, 5, 0, flags)
+   bytes.push(1, 0, 6, 0, flags)
    var name = '', version = ''
    try { name = api.mDefaults.getAppName() } catch (unavailable) {}
    try { version = api.mDefaults.mAppVersion.getVersionString() } catch (unavailable) {}
@@ -135,6 +135,7 @@ function observeTime(key, locator) {
    locator.mOnChange = function (device, mapping, value, format) {
       device.setState(key, value)
       device.setState(key + 'Format', format)
+      if (key === 'cursor') device.setState('cursorSampleMs', String(Date.now()))
    }
 }
 
@@ -174,6 +175,84 @@ for (var slot = 0; slot < 8; slot++) {
 }
 addCommand('midi', 'MIDI')
 addCommand('audio_mono', 'Audio Mono')
+
+// Banchi fissi indipendenti dalla selezione e dalla visibilità della MixConsole.
+var recordBank = host.mMixConsole.makeMixerBankZone('Composer record enable')
+recordBank.includeAudioChannels().includeMIDIChannels().includeInstrumentChannels().includeSamplerChannels().setFollowVisibility(false)
+var midiBank = host.mMixConsole.makeMixerBankZone('Composer MIDI tracks')
+midiBank.includeMIDIChannels().setFollowVisibility(false)
+var recordSlots = [], midiSlots = []
+function addRecordSlot(index) {
+   var channel = recordBank.makeMixerBankChannel(), key = 'composerArm' + index
+   var arm = channel.mValue.mRecordEnable
+   page.makeValueBinding(driver.mSurface.makeCustomValueVariable(key), arm)
+   feedbackKeys.push(key, key + 'Name')
+   arm.mOnProcessValueChange = function (device, mapping, value) {
+      device.setState(key, channelId(channel, mapping) + '|' + (value >= 0.5 ? '1' : '0'))
+   }
+   channel.mOnTitleChange = function (device, mapping, title) { device.setState(key + 'Name', title) }
+   recordSlots.push(channel)
+   midiSlots.push(midiBank.makeMixerBankChannel())
+}
+for (var ri = 0; ri < 17; ri++) addRecordSlot(ri)
+
+function recordTargets(device, mapping) {
+   var midi = midiSlots.map(function (c) { return channelId(c, mapping) })
+   var tracks = []
+   for (var i = 0; i < 16; i++) {
+      var id = channelId(recordSlots[i], mapping)
+      if (!id) continue
+      var key = 'composerArm' + i, arm = device.getState(key)
+      var isMidi = midi.indexOf(id) >= 0
+      var track = { channelId: id, name: device.getState(key + 'Name'), midi: isMidi,
+         armed: arm === id + '|1' ? true : (arm === id + '|0' ? false : null) }
+      if (isMidi && device.getState('direct') === '1') {
+         var object = recordSlots[i].getRuntimeID(mapping)
+         if (object > 0 && access.getObjectUniqueIDString(mapping, object) === id)
+            track.routing = midiRouting(mapping, object)
+      }
+      tracks.push(track)
+   }
+   return { tracks: tracks, complete: !channelId(recordSlots[16], mapping) }
+}
+
+// Questi tag sono stati osservati in Artist 16. Verificare anche classe e titolo del parametro.
+var routes = { input: [4007, 'Ingresso', 'Input', 'Input Routing'], output: [4008, 'Uscita', 'Output', 'Output Routing'],
+   channel: [4006, 'Canale', 'Channel', 'MIDI Channel'] }
+function midiRouting(mapping, object) {
+   if (access.getObjectTypeName(mapping, object) !== 'MidiChannel') return null
+   var routing = {}
+   Object.keys(routes).forEach(function (key) {
+      var r = routes[key], title = access.getParameterTitle(mapping, object, r[0], 48)
+      routing[key] = r.indexOf(title) > 0 ? access.getParameterDisplayValue(mapping, object, r[0]) : null
+   })
+   return routing
+}
+
+function serviceRoute(device, mapping, job) {
+   var a = job.args, id = channelId(mixChannel, mapping), fail = job.sent ? 'unknown' : 'failed'
+   if (!a || a.context !== device.getState('context') || !id || a.channelId !== id) return {status: fail, reason: 'stale_target'}
+   if (device.getState('direct') !== '1') return {status: fail, reason: 'direct_unavailable'}
+   var object = access.getBaseObjectID(mapping)
+   if (access.getObjectUniqueIDString(mapping, object) !== id) return {status: fail, reason: 'channel_changed'}
+   var routing = midiRouting(mapping, object)
+   if (!routing || !Object.prototype.hasOwnProperty.call(routes, a.field) || !routing[a.field] ||
+      !validIndex(a.channel) || a.channel < 1 || a.channel > 16) return {status: fail, reason: 'routing_unavailable'}
+   var port = 'CubaseMCP Notes ' + a.channel
+   var expected = a.field === 'input' ? port : (a.field === 'output' ? 'CubaseMCP Playback' : String(a.channel))
+   if (routing[a.field] === expected) return {status: 'verified', observed: routing}
+   if (job.sent) {
+      if (Date.now() - job.sent < 900) return null
+      return {status: 'unknown', reason: 'routing_mismatch', observed: routing}
+   }
+   if (flag(device, 'stopped') !== true || flag(device, 'recording') !== false) return {status:'failed', reason:'transport_moving'}
+   if (a.field === 'output' && routing.input !== port) return {status:'failed', reason:'configure_input_first'}
+   if (Date.now() - job.received > 1200) return {status:'failed', reason:'expired_before_send'}
+   job.sent = Date.now()
+   device.setState('projectWork', JSON.stringify(job))
+   access.setParameterDisplayValue(mapping, object, routes[a.field][0], expected)
+   return null
+}
 
 // I binding seguono la selezione della DAW. Ogni callback conserva anche l'ID del canale sorgente.
 var mixChannel = host.mTrackSelection.mMixerChannel
@@ -494,6 +573,7 @@ function timeValue(device, key) {
 function transportState(device) {
    var bpm = device.getState('tempo')
    return { playing: flag(device, 'playing'), stopped: flag(device, 'stopped'), recording: flag(device, 'recording'),
+      cursorSampleMs: Number(device.getState('cursorSampleMs')) || null,
       cycle: flag(device, 'cycle'), metronome: flag(device, 'metronome'), bpm: bpm ? Number(bpm) : null,
       cursor: timeValue(device, 'cursor'), left: timeValue(device, 'left'), right: timeValue(device, 'right') }
 }
@@ -579,6 +659,7 @@ function matches(job, state) {
    switch (job.tool) {
       case 'transport_play': return state.playing === true && state.stopped === false
       case 'transport_stop': return state.playing === false && state.stopped === true && state.recording === false
+      case 'composer_begin':
       case 'transport_record': return state.recording === true && state.playing === true && state.stopped === false
       case 'transport_set_cycle': return state.cycle === a.enabled
       case 'transport_set_metronome': return state.metronome === a.enabled
@@ -606,6 +687,20 @@ function dispatchProject(device, mapping, job, state) {
    switch (job.tool) {
       case 'transport_play': controls.playing.setProcessValue(device, 1); break
       case 'transport_stop': controls.stopped.setProcessValue(device, 1); break
+      case 'composer_begin':
+         if (!state.stopped || state.cycle !== false || Math.abs(state.bpm - a.bpm) > 0.0001 ||
+            !state.cursor || state.cursor.format !== a.format || state.cursor.time.replace(/\s/g, '') !== a.time) return 'transport_changed'
+         var bank = recordTargets(device, mapping)
+         var armed = bank.tracks.filter(function (t) { return t.armed })
+         if (!bank.complete || !Array.isArray(a.targets) || !a.targets.length || armed.length !== a.targets.length ||
+            !Array.isArray(a.channels) || a.channels.length !== a.targets.length ||
+            bank.tracks.some(function (t) { return t.armed === null }) ||
+            !armed.every(function (t) {
+               var index = a.targets.indexOf(t.channelId), channel = a.channels[index]
+               return t.midi && index >= 0 && t.routing && t.routing.input === 'CubaseMCP Notes ' + channel &&
+                  t.routing.output === 'CubaseMCP Playback' && t.routing.channel === String(channel)
+            })) return 'armed_tracks_or_routing_changed'
+         // La registrazione usa lo stesso attuatore e la stessa verifica del trasporto.
       case 'transport_record':
          if (a.confirmed !== true) return 'confirmation_required'
          controls.recording.setProcessValue(device, 1)
@@ -665,7 +760,8 @@ function serviceNavigation(device, mapping, job) {
    var mixer = job.tool === 'mixconsole_channels' || job.tool === 'mixconsole_bank' || job.tool === 'mixconsole_select'
    var isTrack = mixer || job.tool.indexOf('track') === 0
    var state = isTrack ? trackState(device, mapping, mixer ? mixerSlots : slots) : transportState(device)
-   if (job.tool === 'transport_state' || job.tool === 'tracks_list' || job.tool === 'mixconsole_channels') result = { status: 'verified', observed: state }
+   if (job.tool === 'midi_record_targets') result = { status: 'verified', observed: recordTargets(device, mapping) }
+   else if (job.tool === 'transport_state' || job.tool === 'tracks_list' || job.tool === 'mixconsole_channels') result = { status: 'verified', observed: state }
    else if (job.tool === 'track_create_verify') result = verifyCreation(device, job, state)
    else if (!job.sent) {
       if (isTrack) job.beforeIds = trackIds(state)
@@ -698,7 +794,8 @@ function serviceProject(device, mapping) {
    var job = JSON.parse(work)
    var result
    try {
-      if (job.tool.indexOf('vst_') === 0) result = serviceVst(device, mapping, job)
+      if (job.tool === 'midi_track_route') result = serviceRoute(device, mapping, job)
+      else if (job.tool.indexOf('vst_') === 0) result = serviceVst(device, mapping, job)
       else if (job.tool === 'mixconsole_read' || job.tool === 'mixconsole_set' || job.tool === 'mixconsole_meters')
          result = serviceMix(device, mapping, job)
       else result = serviceNavigation(device, mapping, job)

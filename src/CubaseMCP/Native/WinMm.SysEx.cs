@@ -41,6 +41,11 @@ internal static unsafe partial class WinMm
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
    internal static partial uint MidiOutOpen(out nint handle, uint index, nuint callback, nuint instance, uint flags);
 
+   /// <summary>Invia un singolo messaggio MIDI corto sulla porta musicale.</summary>
+   [LibraryImport("winmm.dll", EntryPoint = "midiOutShortMsg")]
+   [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]
+   internal static partial uint MidiOutShortMsg(nint handle, uint message);
+
    /// <summary>Prepara l’intestazione del buffer di ricezione SysEx.</summary>
    [LibraryImport("winmm.dll", EntryPoint = "midiInPrepareHeader")]
    [DefaultDllImportSearchPaths(DllImportSearchPath.System32)]

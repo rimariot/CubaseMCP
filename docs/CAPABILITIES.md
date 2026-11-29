@@ -4,10 +4,10 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 
 | Capacità | Via o stato | Risultato e limite della verifica |
 | --- | --- | --- |
-| server_info | Implementata, collaudata in Codex | Identità 0.5.0, architettura x64, NativeAOT e revisione MCP della richiesta |
+| server_info | Implementata, collaudata in Codex | Identità e versione, architettura x64, NativeAOT e revisione MCP della richiesta |
 | system_info | Implementata, collaudata in Codex | 24 processori logici visibili. CPUID espone SSE4.2, AVX2 e AVX-512F. Il profilo di compilazione AOT espone SSE4.2 al codice gestito |
 | diagnostics | Implementata, collaudata in Codex | Scansione WinMM e handshake. La scansione parziale è coperta da test controllato |
-| midi_list_devices | API native, collaudata in Codex | 6 ingressi e 7 uscite con le due porte virtuali del bridge, conteggi verificati da un secondo processo |
+| midi_list_devices | API native, collaudata in Codex | Nel collaudo 0.6 Windows ha esposto 9 ingressi e 10 uscite, comprese le due porte del bridge e le tre porte musicali. Conteggi verificati da un secondo processo |
 | cubase_status | Implementata, collaudata da Codex su Artist 16.0.5 | Identità dell’host e capacità aggiornate a ogni sonda. Identità del progetto sconosciuta |
 | MIDI Remote ES5 e disponibilità delle API | API native, collaudata su Artist 16.0.5 | Pagina Bridge attiva. Oggetti di trasporto e MixConsole, metodi per i command binding e DirectAccess presenti |
 | DirectAccess sul canale selezionato | API native, collaudata su Artist 16.0.5 | Nel progetto vuoto la radice risulta illeggibile. Con Audio 01 selezionata riescono lettura della radice e query sul conteggio dei parametri |
@@ -28,8 +28,10 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 | Armamento e monitor | Oggetti MIDI Remote documentati | Controllo fuori dal catalogo MixConsole della 0.4 |
 | Identità dei plugin | MIDI Remote e DirectAccess, collaudati su Artist 16.0.5 | MonoDelay in insert, cinque istanze strip e HALion Sonic nello slot strumento. Distinzione tra posizione vuota e indisponibile |
 | Parametri VST | DirectAccess, collaudata su Artist 16.0.5 | Paginazione, valori normalizzati e formattati, modifica e ripristino. Riletti Mix, Threshold e S1 Pan. [Misure e limiti](VERIFICA_0.5.md) |
-| Note, CC, pitch bend, pattern e composizione multitraccia | Implementabile tramite MIDI, registrazione da verificare | Misurare timing e rilascio note, verificare il contenuto registrato |
-| Scale, accordi, voice leading, ritmo, arrangiamento algoritmico | Implementabile in C# | Fase 0.6, destinazione del risultato nel progetto Cubase |
+| Note e composizione multitraccia | WinMM e trasporto MIDI Remote, collaudati su Artist 16.0.5 | Due parti registrate simultaneamente. La riproduzione a tracce disarmate ha restituito tutte le 40 note attese. [Misure e limiti](VERIFICA_0.6.md) |
+| Scale, progressioni e pattern | Sequencer C# | Quattro scale diatoniche, triadi per grado, basso, arpeggio, melodia e batteria su griglia di sedicesimi. Accordi e basso collaudati in Artist |
+| Routing e armamento delle tracce MIDI | Banco MIDI Remote e DirectAccess, collaudati su Artist 16.0.5 | Riletti i due ingressi, l’uscita comune, i canali 1 e 2 e lo stato di armamento. Impostazione individuale del routing sulla traccia selezionata |
+| CC, pitch bend e voice leading | Da valutare | Il formato dello spartito 0.6 descrive eventi di nota |
 | Lettura/modifica note esistenti, punti di automazione e timeline | Sperimentale | Nessuna garanzia di accesso arbitrario ai dati delle parti |
 | Chord Track/Pads, Scale Assistant, Arranger, editing audio, take e comping | Sperimentale, comandi candidati | Verificare la singola funzione in Artist e la possibilità di osservare l'esito |
 | Automation Read/Write, curve e registrazione multi/loop | Sperimentale, MIDI e comandi candidati | Conferma per registrare e protezione delle automazioni esistenti |

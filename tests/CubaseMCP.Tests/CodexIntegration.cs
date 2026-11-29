@@ -54,7 +54,7 @@ internal static class CodexIntegration
 
          await Call("initialize", new JsonObject
          {
-            ["clientInfo"] = new JsonObject { ["name"] = "cubasemcp_test", ["version"] = "0.5.0" },
+            ["clientInfo"] = new JsonObject { ["name"] = "cubasemcp_test", ["version"] = "0.6.0" },
             ["capabilities"] = new JsonObject { ["experimentalApi"] = true }
          });
          await peer.Send("""{"method":"initialized"}""");
@@ -76,17 +76,37 @@ internal static class CodexIntegration
                ["threadId"] = thread, ["server"] = "cubase-local", ["tool"] = name, ["arguments"] = new JsonObject()
             });
             var data = JsonNode.Parse((string)result["content"]![0]!["text"]!);
-            bool expectedError = !Program.ReadOnlyNames.Contains(name) || (!requireBridge && name is "transport_state" or "tracks_list" or "mixconsole_channels"
+            bool expectedError = !Program.ReadOnlyNames.Contains(name) || (!requireBridge && name is "transport_state" or "tracks_list" or "mixconsole_channels" or "midi_record_targets"
                && (string?)data?["status"] != "verified");
             Program.Check(((bool?)result["isError"] == true) == expectedError && data is JsonObject, "Codex invokes " + name);
             if (requireBridge && name == "cubase_status") Program.CheckLiveBridge(data!.AsObject());
             if (name == "server_info")
                Console.WriteLine($"Codex negotiated {data!["protocolVersion"]} with {data["compilation"]}.");
          }
+         var preview = await Call("mcpServer/tool/call", new JsonObject
+         {
+            ["threadId"] = thread, ["server"] = "cubase-local", ["tool"] = "midi_compose",
+            ["arguments"] = JsonNode.Parse("""
+               {"score":{"root":60,"scale":"major","progression":[1,4,5,1],"tracks":[
+                  {"channel":1,"role":"chords","pattern":"X.......x......."},
+                  {"channel":2,"role":"bass","pattern":"X...x.....x.x..."}]}}
+               """)
+         });
+         var music = JsonNode.Parse((string)preview["content"]![0]!["text"]!);
+         Program.Check((string?)music?["status"] == "verified" && (int?)music["noteCount"] == 40 &&
+            (int?)music["ppq"] == 480, "Codex composes four bars on two MIDI channels");
       }
       finally
       {
-         Directory.Delete(profile, recursive: true);
+         // Un processo figlio può rilasciare il log SQLite subito dopo la terminazione del peer.
+         for (int attempt = 0; ; attempt++)
+         {
+            try { Directory.Delete(profile, recursive: true); break; }
+            catch (IOException ex) when (attempt < 20 && (ex.HResult & 0xffff) is 32 or 33 or 145)
+            {
+               await Task.Delay(100);
+            }
+         }
       }
    }
 }

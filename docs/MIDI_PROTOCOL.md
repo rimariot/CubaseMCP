@@ -1,5 +1,13 @@
 # Protocollo MIDI Remote
 
+## Porte musicali 0.6
+
+Il sequencer invia messaggi brevi Note On e Note Off con WinMM sulla porta `CubaseMCP Notes N` per il canale N. La porta `CubaseMCP Playback` riceve le uscite delle tracce durante una successiva riproduzione. Comandi e conferme del trasporto continuano a viaggiare sulle due porte SysEx del bridge.
+
+`midi_record_targets` osserva i canali registrabili anche se nascosti nel mixer. La presenza di un diciassettesimo canale rende incompleto il banco. Per le tracce MIDI identificate il bridge controlla classe e titolo dei parametri DirectAccess e legge ingresso, uscita e canale. Il comando interno `composer_begin` ricontrolla immediatamente prima di Record il contesto, il cursore, il tempo, il ciclo, l’armamento e il routing delle destinazioni.
+
+La riproduzione acquisisce i messaggi sulla porta di ritorno con timestamp WinMM in millisecondi. Un Note On a velocity zero equivale a un rilascio. Il confronto richiede esatta corrispondenza di canale, nota e velocity e accetta uno scarto su posizione e durata fino al minore tra 60 ms e mezzo sedicesimo. Il risultato include il numero di attacchi o rilasci spaiati. La risposta espone fino a 2048 note di dettaglio con conteggio totale e indicatore di troncamento. Un errore o un overflow di acquisizione invalida la lettura. [Timestamp WinMM](https://learn.microsoft.com/en-us/windows/win32/multimedia/mim-data) · [Risultati in Artist](VERIFICA_0.6.md)
+
 ## Plugin VST 0.5
 
 Le quattro operazioni usano i frame di progetto esistenti. Ogni richiesta identifica contesto e canale. `vst_slots` e `vst_parameters` restituiscono `total` e `nextOffset`. La pagina contiene fino a otto elementi e può essere più corta per contenere gli escape Unicode nel limite SysEx. L’offset è un indice a base zero. Un offset uguale al totale restituisce una pagina vuota.

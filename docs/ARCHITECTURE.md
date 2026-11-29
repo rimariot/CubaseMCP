@@ -31,6 +31,10 @@ Il registro MCP valida gli argomenti e serializza le operazioni di progetto sull
 
 La 0.4 usa due banchi MIDI Remote distinti. Il banco di progetto segue le tracce accessibili. Il banco del mixer include anche i bus di ingresso, uscita e i VCA esposti da Cubase. Il canale selezionato alimenta i callback dei parametri e dei meter. Per le mutazioni il bridge controlla contesto, ID canale, identità del binding e valore restituito dall’host. Le sezioni strip seguono i processori caricati. [Prova su Artist](VERIFICA_0.4.md)
 
-Le fasi successive estenderanno il controllo a VST e automazioni.
-
 La 0.5 collega ciascuno slot MIDI Remote al nodo `Slot` di DirectAccess sul canale selezionato. Verifica il nome dell’unico figlio rispetto all’identità del plugin annunciata da Cubase. L’ID runtime e l’ID univoco di quel figlio identificano l’istanza nel contesto corrente. La lettura diretta restituisce i parametri del plugin. Per abilitare una scrittura occorrono un parametro automatizzabile continuo o discreto, il blocco di modifica disattivato, registrazione inattiva e Write disattivato sia sul canale sia sullo slot. [DirectAccess](https://steinbergmedia.github.io/midiremote_api_doc/advanced-topics/direct-access/)
+
+## Sequencer MIDI
+
+`Composition` compila la partitura prima di aprire le porte. `ComposerSession` riserva il trasporto fra istanze locali del sequencer, individua le tracce per ID e sincronizza gli eventi al cursore letto durante una misura di pre-roll. Un controllo periodico rileva cambiamenti di stato, ciclo o tempo. Il rilascio dei tasti precede la richiesta di Stop anche in caso di cancellazione.
+
+La registrazione apre le uscite dedicate ai canali dello spartito. La verifica apre l’ingresso dedicato alla riproduzione e ricostruisce ogni nota accoppiando attacco e rilascio. I timestamp del driver vengono confrontati con il clock musicale di Cubase. Gli scarti conservano l’origine temporale del trasporto. [Protocollo musicale](MIDI_PROTOCOL.md#porte-musicali-06)

@@ -21,6 +21,7 @@ namespace CubaseMCP.Protocol;
 /// <param name="bridge">Sonda condivisa dalle letture di stato e dalla diagnostica.</param>
 internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
 {
+   private readonly ComposerSession composer = new(midi, bridge);
    internal ToolRegistry(IMidiDeviceCatalog midi) : this(midi, new BridgeProbe(new WinMmBridgeTransport(midi))) { }
    /// <summary>Associa nome e descrizione pubblicati all’operazione da eseguire.</summary>
    private sealed record Tool(string Name, string Description, Func<string, CancellationToken, JsonObject> Run);
@@ -62,11 +63,13 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
                ["destructiveHint"] = tool.Name == "transport_record", ["openWorldHint"] = false }
          });
       }
+      foreach (var name in ComposerSession.Names) list.Add((JsonNode)ComposerSchema.Definition(name));
       return new JsonObject { ["tools"] = list };
    }
 
    /// <summary>Verifica se il nome identifica uno strumento del catalogo.</summary>
-   internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name) || Array.Exists(ProjectTool.All, t => t.Name == name);
+   internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name) ||
+      Array.Exists(ProjectTool.All, t => t.Name == name) || ComposerSession.Names.Contains(name);
 
    /// <summary>Esegue uno strumento già validato e prepara il risultato MCP.</summary>
    /// <param name="name">Nome dello strumento presente nel registro.</param>
@@ -76,6 +79,11 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
    /// <returns>Contenuto testuale e strutturato, con l’eventuale indicazione di errore.</returns>
    internal JsonObject Call(string name, string version, CancellationToken cancellation, JsonObject? arguments = null)
    {
+      if (ComposerSession.Names.Contains(name))
+      {
+         var result = composer.Run(name, arguments ?? new(), cancellation);
+         return Wrap(result, (string?)result["status"] is not ("verified" or "sent"));
+      }
       if (Array.Find(ProjectTool.All, t => t.Name == name) is { } operation)
       {
          var observation = bridge.Execute(operation, arguments ?? new(), cancellation);

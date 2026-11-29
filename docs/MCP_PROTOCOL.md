@@ -30,6 +30,8 @@ Per `2026-07-28` il client indica la revisione e le proprie capability in `param
 
 Per i comandi 0.3, `structuredContent.status` rappresenta l’esito applicativo. `verified` e `sent` restituiscono `isError: false`. `failed` e `unknown` restituiscono `isError: true`. Dopo `sent` leggere la ricevuta, completare il dialogo di Cubase e invocare `track_create_verify` con `context` e `receipt`. [Comandi disponibili](../README.md#strumenti)
 
+In 0.6 `midi_record_composition` restituisce `sent` dopo l’invio delle note e indica se il trasporto si è arrestato. Per ottenere `verified` sulle note registrate serve una successiva chiamata a `midi_readback` con la stessa partitura. Una discordanza restituisce `failed / playback_mismatch` con le note osservate. Tenere aperto STDIN durante l’intera registrazione o riproduzione. Dopo la cancellazione su EOF, il server attende fino a dodici secondi per il rilascio dei tasti e l’arresto del trasporto. [Esempio su Artist](VERIFICA_0.6.md)
+
 | Risposta | Condizione |
 | --- | --- |
 | -32700, ID null | JSON o UTF-8 non valido, chiave duplicata, limite di frame |

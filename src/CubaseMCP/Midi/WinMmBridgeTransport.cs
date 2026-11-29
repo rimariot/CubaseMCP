@@ -55,7 +55,8 @@ internal sealed class WinMmBridgeTransport(IMidiDeviceCatalog catalog) : IBridge
       return null;
    }
 
-   private static uint Find(JsonArray devices, string name)
+   /// <summary>Risolve un nome WinMM univoco nella direzione richiesta.</summary>
+   internal static uint Find(JsonArray devices, string name)
    {
       uint? found = null;
       foreach (var device in devices)
@@ -67,7 +68,8 @@ internal sealed class WinMmBridgeTransport(IMidiDeviceCatalog catalog) : IBridge
       return found ?? throw new BridgeException("missing_port", name);
    }
 
-   private static void Check(uint result, string operation)
+   /// <summary>Converte un codice MMRESULT in un errore di trasporto.</summary>
+   internal static void Check(uint result, string operation)
    {
       if (result != 0) throw new BridgeException("midi_error", $"{operation}: MMRESULT {result}");
    }

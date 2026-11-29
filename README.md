@@ -1,6 +1,6 @@
-# CubaseMCP 0.5
+# CubaseMCP 0.6
 
-Server MCP locale per Codex su Windows x64. La versione 0.5 rileva i plugin caricati negli insert, nel channel strip e nello slot strumento del canale selezionato. Espone i parametri per istanza, permette di modificarli uno alla volta e rilegge il valore da Cubase. [Collaudo su Cubase Artist 16.0.5](docs/VERIFICA_0.5.md)
+Server MCP locale per Codex su Windows x64. La versione 0.6 genera parti MIDI da scale, progressioni e pattern ritmici, le registra su tracce distinte di Cubase e confronta la partitura con le note riprodotte dalla DAW. Il collaudo su Cubase Artist 16.0.5 ha verificato 24 note di accordi e 16 di basso. [Partitura, procedura e misure](docs/VERIFICA_0.6.md)
 
 ## Avvio rapido con Codex
 
@@ -12,7 +12,7 @@ dotnet publish src/CubaseMCP -c Release -r win-x64
 $server = (Resolve-Path '.\src\CubaseMCP\bin\Release\net10.0\win-x64\publish\CubaseMCP.exe').Path
 ```
 
-È possibile copiare il solo `CubaseMCP.exe` in una posizione stabile. Il runtime .NET e lo script del bridge sono incorporati nell’eseguibile. Il PDB generato dal linker serve per il debug. La cartella di consegna è `artifacts\0.5.0\win-x64`. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
+È possibile copiare il solo `CubaseMCP.exe` in una posizione stabile. Il runtime .NET e lo script del bridge sono incorporati nell’eseguibile. Il PDB generato dal linker serve per il debug. La cartella di consegna è `artifacts\0.6.0\win-x64`. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
 Per registrare **in modo persistente** il server nel proprio profilo Codex, impostare `$server` sul percorso definitivo dell'EXE ed eseguire i seguenti comandi. Il primo scrive la configurazione del profilo. La forma con il doppio trattino è stata verificata con `codex mcp add --help` e con una registrazione temporanea sulla CLI installata.
 
@@ -48,6 +48,12 @@ Gli strumenti diagnostici e le letture di trasporto e banco accettano un oggetto
 | `vst_slots` | Scopre gli slot sul canale selezionato e riporta stato, nome, produttore, versione, formato e identificatore di istanza |
 | `vst_parameters`, `vst_parameter_read` | Elenca i parametri per pagina o legge un indice. Restituisce titolo, valore normalizzato, valore nella scala del plugin, display, unità disponibili e binding |
 | `vst_parameter_set` | Imposta un parametro scrivibile usando gli identificatori osservati e verifica il valore effettivo in Cubase |
+| `midi_compose` | Genera un’anteprima in memoria e restituisce canale, altezza, velocity, posizione e durata di ogni nota a 480 tick per quarto |
+| `midi_record_targets`, `midi_track_route` | Rileva ID, armamento e routing delle tracce. Imposta e rilegge ingresso, uscita o canale della traccia MIDI selezionata |
+| `midi_record_composition` | Registra simultaneamente le voci sulle tracce armate dopo conferma esplicita e arresta il trasporto |
+| `midi_readback` | Riproduce le parti su una porta di ritorno dedicata. Restituisce note ricevute, differenze temporali e stato del confronto |
+
+Per comporre, scegliere la tonica MIDI e una scala tra maggiore, minore naturale, dorica e misolidia. Assegnare un grado della scala a ciascuna misura e un pattern di 16 sedicesimi a ogni voce. Sono disponibili accordi, basso, arpeggio, melodia e batteria. Il sequencer usa misure in 4/4 a tempo fisso. [Esempio completo utilizzato in Artist](docs/VERIFICA_0.6.md#partitura)
 
 Per modificare un plugin, leggere `context` e `selectedId` da `mixconsole_channels`. Passarli come `context` e `channelId` a `vst_slots` con `offset` uguale a 0. Usare `nextOffset` fino a `null`. Copiare `slot` e `instance` dal plugin scelto in `vst_parameters`, quindi passare `index`, `binding` e il valore normalizzato desiderato a `vst_parameter_set`. Una successiva chiamata a `vst_parameter_read` interroga nuovamente il plugin. [Procedura e valori osservati](docs/VERIFICA_0.5.md)
 
@@ -56,7 +62,7 @@ Per cambiare il volume, usare `mixconsole_channels`, selezionare il canale con `
 ## Collegare Cubase Artist
 
 1. Avviare loopMIDI e creare le due porte virtuali `CubaseMCP Control In` e `CubaseMCP Control Out`.
-2. Eseguire `& $server --install-bridge` nel profilo Windows usato da Cubase. L’installer riconosce le copie ufficiali 0.2, 0.3 e 0.4 tramite SHA-256. Se Cubase è aperto, usare **Ricarica** in **Impostazioni → Periferiche esterne → Script MIDI Remote**.
+2. Eseguire `& $server --install-bridge` nel profilo Windows usato da Cubase. L’installer riconosce le copie ufficiali dalla 0.2 alla 0.5 tramite SHA-256. Se Cubase è aperto, usare **Ricarica** in **Impostazioni → Periferiche esterne → Script MIDI Remote**.
 3. Avviare Cubase Artist e aprire un progetto di prova. Nella zona MIDI Remote controllare che compaiano il controller **CubaseMCP – Bridge** e la pagina **Bridge**.
 4. Eseguire `& $server --probe`, oppure invocare `cubase_status` da Codex. Una risposta con `connectionVerified: true` include le capacità rilevate durante quella richiesta. Selezionando una traccia audio si può verificare l’accesso al canale. [Installazione e collaudo](docs/CUBASE_INTEGRATION.md)
 

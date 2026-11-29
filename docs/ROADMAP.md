@@ -7,7 +7,7 @@
 | 0.3 Transport & Project | Trasporto, navigazione e tracce accessibili | Verificati su Artist 16.0.5 registrazione autorizzata e arresto, stato del trasporto, tempo, cursore, locatori, banco e creazione audio mono e MIDI. [Collaudo](VERIFICA_0.3.md) |
 | 0.4 MixConsole | Canali, fader, pan, mute, solo, EQ, strip, send e meter | Verificati su Artist 16.0.5 con cinque moduli strip, mandata FX e riproduzione di un segnale audio. [Collaudo](VERIFICA_0.4.md) |
 | 0.5 VST Intelligence | Plugin degli slot accessibili e relativi parametri | Collaudati insert, strip e strumento su Artist 16.0.5 con modifica e rilettura per istanza. [Collaudo](VERIFICA_0.5.md) |
-| 0.6 MIDI & Composer | Sequencer C#, generazione e registrazione MIDI interna a Cubase | Timing misurato, verifica della registrazione, rilascio delle note su interruzione |
+| 0.6 MIDI & Composer | Sequencer C#, scale, progressioni e pattern per traccia | Due parti registrate in Artist 16.0.5, 40 note rilette con verifica di canale, altezza, velocity, attacco e durata. Rilascio su cancellazione coperto da xUnit. [Collaudo](VERIFICA_0.6.md) |
 | 0.7 Automation & Arrangement | Automazione, arrangiamento, editing e Recording Assistant | Protezione delle automazioni esistenti e prove per comando/edizione |
 | 0.8 Snapshot & Workflow | Snapshot selettivi, differenze, ripristino e workflow | Read-back dopo ripristino e recupero di un errore parziale |
 | 0.9 Audio Intelligence | Valutazione di Audio Probe VST3, mixing e mastering assistiti | Approvazione separata del plugin, misure verificabili e vincoli realtime |

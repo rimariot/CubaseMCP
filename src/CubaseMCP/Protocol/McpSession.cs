@@ -259,6 +259,10 @@ internal sealed class McpSession(ToolRegistry tools, TextWriter output)
             {
                foreach (var cancellation in pending.Values)
                   cancellation.Cancel();
+               // Lascia concludere i Note Off e lo Stop prima di chiudere il processo.
+               long cleanup = Environment.TickCount64 + 12000;
+               while (pending.Count != 0 && cleanup > Environment.TickCount64)
+                  Monitor.Wait(gate, (int)Math.Max(1, cleanup - Environment.TickCount64));
                return;
             }
             Monitor.Wait(gate, (int)remaining);
