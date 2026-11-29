@@ -44,8 +44,22 @@ internal sealed class BridgeProbe(IBridgeTransport transport)
       {
          var request = ProjectProtocol.Request(RandomNumberGenerator.GetInt32(1 << 28), tool.Name, arguments);
          if (request.Length > ProjectProtocol.RequestCapacity) return Failure("failed", "request_too_large");
-         return transport.ExchangeProject(request, TimeSpan.FromSeconds(4), token)
-            ?? Failure(tool.Writes ? "unknown" : "failed", "timeout");
+         var timeout = TimeSpan.FromSeconds(4);
+         var retryWindow = TimeSpan.FromMilliseconds(tool.Name == "transport_stop" ? 3500 : 1200);
+         var clock = Stopwatch.StartNew();
+         while (true)
+         {
+            var remaining = timeout - clock.Elapsed;
+            if (remaining <= TimeSpan.Zero) return Failure("failed", "busy");
+            var reply = transport.ExchangeProject(request, remaining, token);
+            if (reply is null) return Failure(tool.Writes ? "unknown" : "failed", "timeout");
+            // Il bridge invia failed/busy prima di accettare il comando. Una risposta persa resta ambigua.
+            if ((string?)reply["status"] != "failed" || (string?)reply["reason"] != "busy" ||
+               (!string.IsNullOrEmpty((string?)arguments["context"]) && !JsonNode.DeepEquals(arguments["context"], reply["context"])))
+               return reply;
+            if (clock.Elapsed >= retryWindow) return reply;
+            if (token.WaitHandle.WaitOne(50)) token.ThrowIfCancellationRequested();
+         }
       }
       catch (BridgeException ex)
       {

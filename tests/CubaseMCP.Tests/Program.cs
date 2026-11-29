@@ -36,22 +36,40 @@ internal static partial class Program
    }
 
    /// <summary>Avvia i test su pipe e, su richiesta, quelli attraverso Codex.</summary>
-   /// <param name="args">Percorso del server ed eventuali opzioni --expect-aot, --require-bridge e --codex.</param>
+   /// <param name="args">Percorso del server e opzioni del collaudo, incluso --stability per le misure ripetute.</param>
    /// <returns>Zero per un collaudo riuscito, uno per un errore e due per argomenti non validi.</returns>
    internal static async Task<int> Main(string[] args)
    {
       if (args.Length < 1 || !File.Exists(args[0]))
       {
-         Console.Error.WriteLine("Usage: CubaseMCP.Tests <server.exe> [--expect-aot] [--require-bridge] [--codex]");
+         Console.Error.WriteLine("Usage: CubaseMCP.Tests <server.exe> [--expect-aot] [--require-bridge] [--codex] [--stability]");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --production-take <free-start-bar> --confirmed");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --interrupt-master <insert> --confirmed");
          return 2;
       }
       try
       {
          string exe = Path.GetFullPath(args[0]);
+         if (args.Contains("--interrupt-master"))
+         {
+            if (args is not [_, "--interrupt-master", var index, "--confirmed"] || !int.TryParse(index, out int insert) || insert is < 1 or > 16)
+               throw new ArgumentException("Use <server.exe> --interrupt-master <insert> --confirmed on the dedicated test bus.");
+            await MasteringInterruption.Run(exe, insert);
+            return 0;
+         }
+         if (args.Contains("--production-take"))
+         {
+            if (args is not [_, "--production-take", var position, "--confirmed"] || !int.TryParse(position, out int bar) || bar is < 2 or > 9990)
+               throw new ArgumentException("Use <server.exe> --production-take <free-start-bar> --confirmed on the dedicated test project.");
+            await ProductionTake.Run(exe, bar);
+            return 0;
+         }
          bool requireBridge = args.Contains("--require-bridge");
          await RunProtocol(exe, args.Contains("--expect-aot"), requireBridge);
          if (args.Contains("--codex"))
             await CodexIntegration.Run(exe, requireBridge);
+         if (args.Contains("--stability"))
+            await Stability.Run(exe, requireBridge);
          Console.WriteLine($"{checks} checks passed.");
          return 0;
       }
@@ -231,7 +249,7 @@ internal static partial class Program
       switch (name)
       {
          case "server_info":
-            Check((string?)data["version"] == "0.9.0" && (string?)data["architecture"] == "X64"
+            Check((string?)data["version"] == typeof(Program).Assembly.GetName().Version!.ToString(3) && (string?)data["architecture"] == "X64"
                && (!expectAot || (string?)data["compilation"] == "NativeAOT"), "Version, architecture and compilation");
             break;
          case "system_info":

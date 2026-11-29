@@ -120,6 +120,12 @@ public sealed class ComposerTests
       other["armed"] = true;
       Assert.False(Accepted());
       other["armed"] = false;
+      var lead = bank["tracks"]![0]!;
+      Assert.False(Accepted(false));
+      lead["armed"] = false;
+      lead["monitor"] = true;
+      Assert.False(Accepted(false));
+      lead["monitor"] = false;
       other["midi"] = true;
       Assert.False(Accepted(false));
       other["routing"] = new JsonObject { ["output"] = NotePorts.Playback };

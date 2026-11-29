@@ -1,16 +1,18 @@
-# Architettura 0.5
+# Architettura 1.0
 
 Codex avvia CubaseMCP come processo figlio. Una pipe trasporta le richieste, una seconda le risposte e STDERR i log. L’EXE comprende la sessione MCP, il catalogo e il trasporto MIDI WinMM, la sonda di stato e la risorsa ES5 che Cubase carica tramite MIDI Remote.
 
 ```text
-Codex ── STDIN ──> lettore di righe UTF-8 ──> sessione JSON-RPC/MCP
-                                                  │
-                                            registro strumenti
-                                             │            │
-                                         diagnostica   catalogo MIDI
-                                                           │
-                                                       winmm.dll
-Codex <── STDOUT ── risposta JSON + LF
+Codex ⇄ STDIO ⇄ sessione JSON-RPC/MCP ⇄ registro strumenti
+                                         ├─ diagnostica e inventario WinMM
+                                         ├─ progetto, trasporto, mixer e VST
+                                         ├─ composizione e lettura MIDI
+                                         └─ snapshot, workflow, mixing e mastering
+                                                    └─ archivio studio locale
+
+Comandi e riscontri ⇄ WinMM ⇄ Control In/Out ⇄ MIDI Remote e DirectAccess ⇄ Cubase
+Note della partitura → WinMM → Notes N → tracce MIDI di Cubase
+Note riprodotte      ← WinMM ← Playback ← tracce MIDI di Cubase
 ```
 
 Il lettore impone un limite in byte prima del parsing. La sessione interpreta envelope, ID, notifiche, revisione e parametri. Il registro associa ogni nome allo schema e al comportamento. La scansione delle periferiche può proseguire mentre il lettore riceve ping e cancellazioni. Un solo writer serializza le risposte, che possono arrivare in ordine diverso dalle richieste. Il processo chiude il lavoro pendente su EOF.
@@ -25,9 +27,15 @@ Il bridge collega DirectAccess al canale selezionato. Attiva l’accesso con la 
 
 ## Operazioni di progetto
 
+Le richieste MCP di modifica entrano in una sezione esclusiva per la DAW condivisa dai processi 1.0 nella sessione Windows. La riserva copre anche i passaggi temporizzati e le selezioni temporanee dello Studio. Le letture e il comando esplicito di Stop restano disponibili. Un secondo client ottiene `daw_operation_busy` se un altro processo sta modificando il progetto. [Regole di coordinamento](DECISIONS.md#coordinamento-della-daw-nella-10)
+
 Il registro MCP valida gli argomenti e serializza le operazioni di progetto sulle porte condivise. Il callback MIDI accoda il comando. La mapping page controlla il contesto e lo esegue nel callback di idle. Un callback successivo confronta lo stato aggiornato dall’host con la condizione richiesta. Per creare una traccia con dialogo nativo il bridge conserva la ricevuta e gli ID precedenti per la verifica successiva. [Protocollo di progetto](MIDI_PROTOCOL.md#operazioni-di-progetto-03)
 
 ## Evoluzione
+
+L’automazione usa i binding MIDI Remote e, per i parametri VST, l’identità dello slot e le informazioni di DirectAccess. Gli interventi di editing e arrangiamento usano comandi nativi e confermano posizioni o estensione tramite il ritorno del trasporto. [Automazione e limiti di editing](VERIFICA_0.7.md)
+
+`StudioSession` acquisisce snapshot, controlla le precondizioni e registra su disco lo stato dei passi prima e dopo ogni scrittura. `StudioHost` gestisce binding, selezione e rilettura. `AudioSession` usa questi workflow per i piani di mixing e mastering. `SuperVision` risolve i parametri del modulo Loudness e preleva i display della stessa istanza. La cattura richiede variazioni osservate durante il passaggio. [Snapshot e recupero](VERIFICA_0.8.md) · [Misure audio](VERIFICA_0.9.md)
 
 La 0.4 usa due banchi MIDI Remote distinti. Il banco di progetto segue le tracce accessibili. Il banco del mixer include anche i bus di ingresso, uscita e i VCA esposti da Cubase. Il canale selezionato alimenta i callback dei parametri e dei meter. Per le mutazioni il bridge controlla contesto, ID canale, identità del binding e valore restituito dall’host. Le sezioni strip seguono i processori caricati. [Prova su Artist](VERIFICA_0.4.md)
 

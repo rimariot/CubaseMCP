@@ -1,5 +1,11 @@
 # Decisioni architetturali
 
+## Coordinamento della DAW nella 1.0
+
+Un mutex nominato nella sessione Windows protegge per tutta la chiamata i comandi di modifica, le acquisizioni che cambiano temporaneamente selezione, le prese MIDI e i passaggi di mastering. Due istanze 1.0, anche con archivi diversi, ottengono così un esito esplicito se tentano di pilotare contemporaneamente la DAW. Le consultazioni, lo stop, il lock dell’archivio e il controllo dei binding mantengono i rispettivi compiti. La mappatura 0.8.0 e il formato dei dati salvati restano compatibili.
+
+Il bridge può rifiutare un nuovo frame con `failed/busy` mentre serve una lettura precedente. Il rifiuto precede l’accodamento. Il server può ripresentare lo stesso frame entro il timeout, verificandone il contesto quando fornito. Una scrittura priva di risposta continua a produrre `unknown`, così il chiamante può rileggere lo stato prima di agire. [Verbale ed evidenze](VERIFICA_1.0.md)
+
 ## Misure audio e Audio Probe nella 0.9
 
 Il server 0.9 riusa il bridge 0.8.0. Le pagine VST di DirectAccess portano già al server i risultati del modulo Loudness. Il nome del parametro, il modulo, l’istanza e l’unità di display identificano la misura. Il valore plain di Integrated può essere relativo al riferimento del modulo. La lettura assoluta usa il display LUFS. Il valore normalizzato zero sugli indicatori di loudness e true peak coincide con il fondo scala osservato al reset.

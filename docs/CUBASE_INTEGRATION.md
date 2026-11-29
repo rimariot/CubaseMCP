@@ -2,6 +2,8 @@
 
 ## Installazione
 
+Per installare la distribuzione 1.0, configurare le porte e registrare l’eseguibile del pacchetto in Codex, seguire la [guida operativa](GUIDA_1.0.md). Il bridge incorporato si identifica come 0.8.0.
+
 Il server 0.9.0 usa lo stesso script 0.8.0. Un handshake che riporta entrambe queste versioni è atteso. Per le misure di mastering aprire l’editor SuperVision sull’insert del bus selezionato, scegliere il modulo Loudness in LUFS e attivare il reset all’avvio e il mantenimento allo stop. [Procedura e prove](VERIFICA_0.9.md)
 
 L’eseguibile 0.8 aggiorna il bridge ufficiale 0.7.0. Dopo la ricarica, verificare `bridgeVersion` uguale a `0.8.0`. Gli snapshot usano le due porte MIDI Remote di controllo. Per il confronto fra due acquisizioni salvate, la DAW può essere chiusa. [Collaudo 0.8](VERIFICA_0.8.md)

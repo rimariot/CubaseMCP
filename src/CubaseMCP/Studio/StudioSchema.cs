@@ -53,10 +53,13 @@ internal static class StudioSchema
          _ => ("Resume a partial plan after resolving its conflict, or roll back only its own changes in reverse order. Requires confirmation.",
             Obj(new() { ["id"] = Str(32), ["confirmed"] = Yes(), ["action"] = Choice("resume","rollback") }, "id","confirmed","action"))
       };
-      bool offline = name is "snapshot_list" or "workflow_list" or "snapshot_get" or "snapshot_compare" or "workflow_status";
+      bool offline = IsOffline(name);
       return new() { ["name"] = name, ["description"] = description, ["inputSchema"] = schema, ["annotations"] = new JsonObject
          { ["readOnlyHint"] = offline, ["destructiveHint"] = name is "workflow_run" or "workflow_recover" or "snapshot_restore", ["openWorldHint"] = false } };
    }
+
+   /// <summary>Individua i comandi che leggono esclusivamente l’archivio locale.</summary>
+   internal static bool IsOffline(string name) => name is "snapshot_list" or "workflow_list" or "snapshot_get" or "snapshot_compare" or "workflow_status";
 
    /// <summary>Valida i dati contro gli stessi vincoli pubblicati al client MCP.</summary>
    internal static bool Accepts(JsonNode schema, JsonNode? data)

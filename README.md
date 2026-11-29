@@ -1,18 +1,18 @@
-# CubaseMCP 0.9
+# CubaseMCP 1.0
 
-Server MCP locale per Codex su Windows x64. La 0.9 campiona i meter di MixConsole, prepara bilanciamenti reversibili e legge loudness e true peak dal modulo Loudness di SuperVision. Permette di fissare un obiettivo LUFS e un tetto dBTP, modificare la catena in Cubase e confrontare due passaggi misurati. [Collaudo su Cubase Artist 16.0.5](docs/VERIFICA_0.9.md)
+Server MCP locale per Codex su Windows x64. I suoi 66 strumenti coprono trasporto, progetto, MixConsole, VST, composizione e registrazione MIDI, automazione, editing, snapshot, workflow e mastering misurato con SuperVision. Il motore musicale è Cubase. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato su Artist 16.0.5](docs/VERIFICA_1.0.md)
 
 ## Avvio rapido con Codex
 
-Dalla radice del progetto, in PowerShell, la pubblicazione produce il server nativo.
+Estrarre `CubaseMCP-1.0.0-win-x64.zip` in una cartella stabile e seguire `LEGGIMI.md`. Per produrre lo stesso tipo di pacchetto dai sorgenti usare PowerShell dalla radice del progetto.
 
 ```powershell
 dotnet build -c Release
-dotnet publish src/CubaseMCP -c Release -r win-x64
-$server = (Resolve-Path '.\src\CubaseMCP\bin\Release\net10.0\win-x64\publish\CubaseMCP.exe').Path
+.\eng\Publish-Release.ps1
+$server = (Resolve-Path '.\artifacts\1.0.0\win-x64\CubaseMCP.exe').Path
 ```
 
-È possibile copiare il solo `CubaseMCP.exe` in una posizione stabile. Il runtime .NET e il bridge 0.8.0 sono incorporati nell’eseguibile. Il PDB generato dal linker serve per il debug. La cartella di consegna è `artifacts\0.9.0\win-x64`. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
+La cartella `artifacts\1.0.0` contiene ZIP e checksum SHA-256. Il runtime .NET e il bridge 0.8.0 sono incorporati nell’EXE. Il PDB generato dal linker resta nella cartella di pubblicazione per il debug. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
 Per registrare **in modo persistente** il server nel proprio profilo Codex, impostare `$server` sul percorso definitivo dell'EXE ed eseguire i seguenti comandi. Il primo scrive la configurazione del profilo. La forma con il doppio trattino è stata verificata con `codex mcp add --help` e con una registrazione temporanea sulla CLI installata.
 
@@ -91,14 +91,19 @@ Occorrono l'SDK .NET 10.0.302 o una patch della stessa feature band, MSVC x64 co
 ```powershell
 dotnet build -c Release
 dotnet test -c Release --no-build
-dotnet publish src/CubaseMCP -c Release -r win-x64
-$server = (Resolve-Path '.\src\CubaseMCP\bin\Release\net10.0\win-x64\publish\CubaseMCP.exe').Path
-dotnet run --project tests/CubaseMCP.Tests -c Release --no-build -- "$server" --expect-aot --require-bridge --codex
+.\eng\Publish-Release.ps1
+$zip = '.\artifacts\1.0.0\CubaseMCP-1.0.0-win-x64.zip'
+Expand-Archive -LiteralPath $zip -DestinationPath '.\artifacts\1.0.0\estratto' -Force
+$server = (Resolve-Path '.\artifacts\1.0.0\estratto\CubaseMCP.exe').Path
+$env:CUBASEMCP_STATE_DIR = Join-Path $PWD 'artifacts\1.0.0\integration-studio'
+dotnet run --project tests/CubaseMCP.Tests -c Release --no-build -- "$server" --expect-aot --require-bridge --codex --stability
 ```
 
 `dotnet test` individua gli unit test xUnit in `tests/CubaseMCP.UnitTests`. Coprono anche il formato SysEx, le risposte obsolete o incompatibili, la perdita e il ripristino della connessione e l’installazione del driver. La suite di integrazione accetta `--require-bridge` per richiedere una risposta da un progetto aperto in Cubase 16. Omettere il flag per verificare il comportamento del server anche offline.
 
 Il runner in `tests/CubaseMCP.Tests` esegue i test di integrazione su pipe reali e confronta i conteggi con chiamate WinMM indipendenti. Con `--codex` registra il server in una directory temporanea e lo invoca tramite l'app-server in una sessione effimera. [Interfaccia app-server](https://developers.openai.com/codex/app-server/)
+
+Per la prova di stabilità lasciare fermo il trasporto. Per ripetere la presa o la prova di interruzione, usare separatamente le modalità `--production-take` e `--interrupt-master` sulla copia predisposta. Il verbale descrive routing, conferme e criteri di lettura per entrambe. [Riprodurre le prove su Artist](docs/VERIFICA_1.0.md#ripetere-le-prove)
 
 ## Sorgenti e licenza
 

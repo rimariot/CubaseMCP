@@ -85,6 +85,21 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
    /// <returns>Contenuto testuale e strutturato, con l’eventuale indicazione di errore.</returns>
    internal JsonObject Call(string name, string version, CancellationToken cancellation, JsonObject? arguments = null)
    {
+      var operation = Array.Find(ProjectTool.All, t => t.Name == name);
+      bool writes = (operation?.Writes == true && name != "transport_stop") ||
+         name is ComposerSession.Record or ComposerSession.Readback or "mastering_capture" or "mixing_balance_plan" or "mastering_chain_plan" ||
+         (StudioSchema.Names.Contains(name) && !StudioSchema.IsOffline(name));
+      if (!writes) return Dispatch(name, version, cancellation, arguments, operation);
+      // I client MCP possono avviare più processi per la stessa DAW. Le letture e lo Stop restano accessibili.
+      using var lease = new Mutex(false, @"Local\CubaseMCP-DawOperation");
+      try { if (!lease.WaitOne(0)) return Wrap(new JsonObject { ["status"] = "failed", ["reason"] = "daw_operation_busy" }, true); }
+      catch (AbandonedMutexException) { /* Il sistema ha assegnato il mutex al chiamante. */ }
+      try { return Dispatch(name, version, cancellation, arguments, operation); }
+      finally { lease.ReleaseMutex(); }
+   }
+
+   private JsonObject Dispatch(string name, string version, CancellationToken cancellation, JsonObject? arguments, ProjectTool? operation)
+   {
       if (AudioSchema.Names.Contains(name))
       {
          var result = audio.Run(name, arguments ?? new(), cancellation);
@@ -100,7 +115,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
          var result = composer.Run(name, arguments ?? new(), cancellation);
          return Wrap(result, (string?)result["status"] is not ("verified" or "sent"));
       }
-      if (Array.Find(ProjectTool.All, t => t.Name == name) is { } operation)
+      if (operation is not null)
       {
          var observation = bridge.Execute(operation, arguments ?? new(), cancellation);
          return Wrap(observation, (string?)observation["status"] is not ("verified" or "sent"));

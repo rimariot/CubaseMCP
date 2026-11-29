@@ -11,4 +11,4 @@
 | 0.7 Automation & Arrangement | Automazione, arrangiamento, editing e Recording Assistant | Curve rilette con Write spento, marker di ciclo, salto della catena Arranger, duplicazione, spostamento, divisione e presa in ciclo su Artist 16.0.5. [Collaudo e capacità per comando](VERIFICA_0.7.md) |
 | 0.8 Snapshot & Workflow | Snapshot selettivi, confronto A/B, ripristino e workflow persistenti | Dodici valori acquisiti su Artist 16.0.5. Ripristino selettivo e completo con rilettura, checkpoint e recupero dopo un conflitto tra due passi. [Collaudo](VERIFICA_0.8.md) |
 | 0.9 Audio Intelligence | Mixing e mastering assistiti, valutazione di Audio Probe VST3 | Livelli MixConsole, piani reversibili e confronto A/B di loudness integrato e true peak misurati da SuperVision su Artist 16.0.5. [Collaudo](VERIFICA_0.9.md) |
-| 1.0 AI Production Assistant | Consolidamento e distribuzione | Test di integrazione, stabilità, misure prestazionali e documentazione |
+| 1.0 AI Production Assistant | Consolidamento e distribuzione Native AOT | Collaudo di produzione, stabilità e prestazioni sul binario estratto. [Guida](GUIDA_1.0.md) e [verbale](VERIFICA_1.0.md) |

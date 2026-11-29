@@ -4,6 +4,7 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 
 | Capacità | Via o stato | Risultato e limite della verifica |
 | --- | --- | --- |
+| Distribuzione e sessione di produzione 1.0 | Native AOT Windows x64, MCP STDIO, WinMM e Cubase Artist 16.0.5 | Binario estratto dallo ZIP, presa e ritorno MIDI, editing reversibile, automazione, conflitto e recupero del workflow, confronto di mastering, interruzioni del client e prova di carico. [Misure e perimetro](VERIFICA_1.0.md) |
 | server_info | Implementata, collaudata in Codex | Identità e versione, architettura x64, NativeAOT e revisione MCP della richiesta |
 | system_info | Implementata, collaudata in Codex | 24 processori logici visibili. CPUID espone SSE4.2, AVX2 e AVX-512F. Il profilo di compilazione AOT espone SSE4.2 al codice gestito |
 | diagnostics | Implementata, collaudata in Codex | Scansione WinMM e handshake. La scansione parziale è coperta da test controllato |

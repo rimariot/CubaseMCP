@@ -19,6 +19,13 @@ internal sealed class JsonProcess : IAsyncDisposable
    private readonly Task<string> stderr;
    private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(30);
 
+   /// <summary>Legge i contatori del processo server dopo aver aggiornato la vista di Windows.</summary>
+   internal (long PrivateBytes, int Handles, double CpuMs) Counters()
+   {
+      process.Refresh();
+      return (process.PrivateMemorySize64, process.HandleCount, process.TotalProcessorTime.TotalMilliseconds);
+   }
+
    /// <summary>Avvia il processo con i tre flussi standard reindirizzati.</summary>
    /// <param name="file">Eseguibile da avviare.</param>
    /// <param name="arguments">Argomenti passati singolarmente al processo.</param>

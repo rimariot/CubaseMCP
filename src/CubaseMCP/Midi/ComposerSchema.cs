@@ -37,7 +37,7 @@ internal static class ComposerSchema
       {
          ComposerSession.Preview => "Generate a multitrack 4/4 score at 480 PPQ. Use one scale degree per bar and a unique MIDI channel per voice. Preview all notes without opening ports.",
          ComposerSession.Record => "Record the score after explicit confirmation into the supplied armed MIDI track IDs in score order. Use fixed tempo, a clear recording range starting one bar before startBar and dedicated Notes N ports. Stops afterwards. Run midi_readback separately.",
-         _ => "Play the recorded range from Cubase, capture notes on CubaseMCP Playback and compare them with the score. Moves and stops transport. Supply track IDs in score order."
+         _ => "Play the recorded range from Cubase, capture notes on CubaseMCP Playback and compare them with the score. Disarm the target tracks and switch their input monitoring off first. Moves and stops transport. Supply track IDs in score order."
       };
       return new() { ["name"] = name, ["description"] = description, ["inputSchema"] = Object(fields, fields.Select(p => p.Key)),
          ["annotations"] = new JsonObject { ["readOnlyHint"] = name == ComposerSession.Preview,

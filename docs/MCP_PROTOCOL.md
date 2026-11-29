@@ -28,6 +28,8 @@ Per `2026-07-28` il client indica la revisione e le proprie capability in `param
 
 ## Errori e terminazione
 
+La 1.0 espone 66 strumenti. Una chiamata di modifica può restituire `failed / daw_operation_busy` mentre un altro client 1.0 possiede la riserva della DAW. Un `failed / busy` ricevuto sul filo MIDI indica invece che la mapping page ha rifiutato il comando prima di accodarlo; il server effettua un ritentativo limitato al medesimo contesto. Una perdita del riscontro dopo l’invio di una scrittura resta un esito sconosciuto. [Concorrenza e gestione dei rifiuti](DECISIONS.md#coordinamento-della-daw-nella-10)
+
 Per i comandi 0.3, `structuredContent.status` rappresenta l’esito applicativo. `verified` e `sent` restituiscono `isError: false`. `failed` e `unknown` restituiscono `isError: true`. Dopo `sent` leggere la ricevuta, completare il dialogo di Cubase e invocare `track_create_verify` con `context` e `receipt`. [Comandi disponibili](../README.md#strumenti)
 
 In 0.6 `midi_record_composition` restituisce `sent` dopo l’invio delle note e indica se il trasporto si è arrestato. Per ottenere `verified` sulle note registrate serve una successiva chiamata a `midi_readback` con la stessa partitura. Una discordanza restituisce `failed / playback_mismatch` con le note osservate. Tenere aperto STDIN durante l’intera registrazione o riproduzione. Dopo la cancellazione su EOF, il server attende fino a dodici secondi per il rilascio dei tasti e l’arresto del trasporto. [Esempio su Artist](VERIFICA_0.6.md)

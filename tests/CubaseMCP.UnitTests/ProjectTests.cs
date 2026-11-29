@@ -16,6 +16,30 @@ namespace CubaseMCP.UnitTests;
 /// <summary>Checks the safety and correlation rules shared by Cubase project operations.</summary>
 public sealed class ProjectTests
 {
+   private sealed class BusyOnce : IBridgeTransport
+   {
+      internal List<byte[]> Requests { get; } = [];
+      public BridgeReply? Exchange(byte[] hello, TimeSpan timeout, CancellationToken token) => throw new NotSupportedException();
+      public JsonObject? ExchangeProject(byte[] request, TimeSpan timeout, CancellationToken token)
+      {
+         Requests.Add(request);
+         return Requests.Count == 1 ? new() { ["status"] = "failed", ["reason"] = "busy", ["context"] = "project" }
+            : new() { ["status"] = "verified", ["context"] = "project", ["observed"] = new JsonObject { ["stopped"] = true } };
+      }
+   }
+
+   /// <summary>Retries the identical stop frame after the bridge explicitly refuses to enqueue it.</summary>
+   [Fact]
+   public void StopsAfterAnExplicitBusyRejection()
+   {
+      var transport = new BusyOnce();
+      var reply = new BridgeProbe(transport).Execute(ProjectTool.All.Single(t => t.Name == "transport_stop"),
+         new JsonObject { ["context"] = "project" }, TestContext.Current.CancellationToken);
+      Assert.True((bool?)reply["observed"]?["stopped"]);
+      Assert.Equal(2, transport.Requests.Count);
+      Assert.Equal(transport.Requests[0], transport.Requests[1]);
+   }
+
    private sealed class LostReply : IBridgeTransport
    {
       internal int Transmissions { get; private set; }

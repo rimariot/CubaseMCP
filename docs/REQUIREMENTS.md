@@ -2,6 +2,8 @@
 
 ## Criteri di accettazione
 
+Per la versione 1.0 la consegna comprende il pacchetto Windows x64, la licenza MIT, la guida e le impronte SHA-256. La verifica usa il binario estratto, il client Codex e una copia del progetto Artist con materiale audio/MIDI. Include interruzioni, lettura indipendente, ripristino e misure end-to-end. [Perimetro, risultati e limiti della workstation](VERIFICA_1.0.md)
+
 | Area | Evidenza richiesta per la 0.1 |
 | --- | --- |
 | Distribuzione | Build Release e publish Native AOT Windows x64 con .NET 10. Esecuzione del solo CubaseMCP.exe sulla workstation. |

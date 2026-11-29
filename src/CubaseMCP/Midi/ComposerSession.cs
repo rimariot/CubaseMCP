@@ -136,7 +136,7 @@ internal sealed class ComposerSession(IMidiDeviceCatalog catalog, BridgeProbe br
       for (int i = 0; i < targets.Length; i++)
       {
          var track = tracks.FirstOrDefault(t => (string?)t?["channelId"] == targets[i]);
-         if ((bool?)track?["midi"] != true || (record && (bool?)track["armed"] != true) ||
+         if ((bool?)track?["midi"] != true || (bool?)track["armed"] != record || (!record && (bool?)track["monitor"] != false) ||
             (string?)track["routing"]?["input"] != $"CubaseMCP Notes {channels[i]}" ||
             (string?)track["routing"]?["output"] != NotePorts.Playback ||
             (string?)track["routing"]?["channel"] != channels[i].ToString()) return false;
