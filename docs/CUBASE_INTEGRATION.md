@@ -2,6 +2,8 @@
 
 ## Installazione
 
+L’eseguibile 0.8 aggiorna il bridge ufficiale 0.7.0. Dopo la ricarica, verificare `bridgeVersion` uguale a `0.8.0`. Gli snapshot usano le due porte MIDI Remote di controllo. Per il confronto fra due acquisizioni salvate, la DAW può essere chiusa. [Collaudo 0.8](VERIFICA_0.8.md)
+
 L’eseguibile 0.7 aggiorna anche lo script ufficiale 0.6.0. Per automazione, editing e Recording Assistant bastano le due porte di controllo. La configurazione degli ingressi di registrazione rimane quella scelta nella DAW. [Procedura ed esiti in Artist](VERIFICA_0.7.md)
 
 Con l’eseguibile 0.3 `--install-bridge` riconosce e aggiorna il driver ufficiale 0.2.0. Una copia personalizzata è preservata. Le prove di trasporto e gestione tracce sono raccolte nel [verbale 0.3](VERIFICA_0.3.md).

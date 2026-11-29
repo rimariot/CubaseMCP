@@ -54,7 +54,7 @@ internal static class CodexIntegration
 
          await Call("initialize", new JsonObject
          {
-            ["clientInfo"] = new JsonObject { ["name"] = "cubasemcp_test", ["version"] = "0.7.0" },
+            ["clientInfo"] = new JsonObject { ["name"] = "cubasemcp_test", ["version"] = "0.8.0" },
             ["capabilities"] = new JsonObject { ["experimentalApi"] = true }
          });
          await peer.Send("""{"method":"initialized"}""");

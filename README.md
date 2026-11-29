@@ -1,6 +1,6 @@
-# CubaseMCP 0.7
+# CubaseMCP 0.8
 
-Server MCP locale per Codex su Windows x64. La versione 0.7 scrive e rilegge curve di automazione, gestisce sezioni con marker di ciclo, osserva la catena Arranger e modifica eventi selezionati. Il Recording Assistant prepara armamento e monitoraggio per ID e verifica le destinazioni prima di avviare una presa. [Operazioni e misure su Cubase Artist 16.0.5](docs/VERIFICA_0.7.md)
+Server MCP locale per Codex su Windows x64. La versione 0.8 salva snapshot selettivi di mixer, parametri VST, routing MIDI e preparazione delle tracce. Confronta due snapshot, ripristina i soli controlli scelti e orchestra modifiche reversibili con un giornale persistente. Ogni scrittura viene riletta da Cubase. [Operazioni e misure su Cubase Artist 16.0.5](docs/VERIFICA_0.8.md)
 
 ## Avvio rapido con Codex
 
@@ -12,7 +12,7 @@ dotnet publish src/CubaseMCP -c Release -r win-x64
 $server = (Resolve-Path '.\src\CubaseMCP\bin\Release\net10.0\win-x64\publish\CubaseMCP.exe').Path
 ```
 
-È possibile copiare il solo `CubaseMCP.exe` in una posizione stabile. Il runtime .NET e lo script del bridge sono incorporati nell’eseguibile. Il PDB generato dal linker serve per il debug. La cartella di consegna è `artifacts\0.7.0\win-x64`. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
+È possibile copiare il solo `CubaseMCP.exe` in una posizione stabile. Il runtime .NET e lo script del bridge sono incorporati nell’eseguibile. Il PDB generato dal linker serve per il debug. La cartella di consegna è `artifacts\0.8.0\win-x64`. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
 Per registrare **in modo persistente** il server nel proprio profilo Codex, impostare `$server` sul percorso definitivo dell'EXE ed eseguire i seguenti comandi. Il primo scrive la configurazione del profilo. La forma con il doppio trattino è stata verificata con `codex mcp add --help` e con una registrazione temporanea sulla CLI installata.
 
@@ -60,6 +60,12 @@ Gli strumenti diagnostici e le letture di trasporto e banco accettano un oggetto
 | `editing_selection`, `editing_apply` | Misura i bordi della selezione con i locatori. Duplica, sposta al cursore o divide gli eventi selezionati e rilegge i bordi risultanti |
 | `recording_state`, `recording_set` | Legge trasporto, armamento e monitor per traccia, più livello e clip disponibili sul canale selezionato. Prepara le tracce per ID |
 | `recording_start`, `recording_punch_locate` | Avvia una presa singola, multitraccia o in ciclo sulle sole tracce autorizzate. Localizza i punti di punch in e out. `transport_stop` termina la presa |
+| `snapshot_capture`, `snapshot_list`, `snapshot_get` | Acquisisce da 1 a 32 controlli per ID, elenca gli snapshot locali e rilegge un’acquisizione per ID |
+| `snapshot_compare`, `snapshot_restore` | Confronta A/B mostrando identità, valore e display. Ripristina tutti i controlli o le sole `keys` scelte e restituisce il giornale e le letture di verifica |
+| `workflow_plan`, `workflow_validate` | Pianifica passi ordinati con valori iniziali e obiettivi e ne verifica le precondizioni in Cubase |
+| `workflow_run`, `workflow_status`, `workflow_list`, `workflow_recover` | Esegue, consulta o ritrova un piano. Dopo un’interruzione permette la ripresa o il rollback in ordine inverso |
+
+Per confrontare un mix con la DAW, acquisire uno snapshot A, effettuare le modifiche e acquisire B con gli stessi target. Passare i due ID a `snapshot_compare`. Per applicare solo alcune differenze, passare le relative chiavi di A a `snapshot_restore` con il contesto corrente e la conferma. Gli snapshot e i giornali sono salvati in `%LOCALAPPDATA%\CubaseMCP\studio`. La variabile `CUBASEMCP_STATE_DIR` permette di scegliere un archivio diverso. [Esempi e limiti operativi](docs/VERIFICA_0.8.md)
 
 Per comporre, scegliere la tonica MIDI e una scala tra maggiore, minore naturale, dorica e misolidia. Assegnare un grado della scala a ciascuna misura e un pattern di 16 sedicesimi a ogni voce. Sono disponibili accordi, basso, arpeggio, melodia e batteria. Il sequencer usa misure in 4/4 a tempo fisso. [Esempio completo utilizzato in Artist](docs/VERIFICA_0.6.md#partitura)
 
@@ -70,7 +76,7 @@ Per cambiare il volume, usare `mixconsole_channels`, selezionare il canale con `
 ## Collegare Cubase Artist
 
 1. Avviare loopMIDI e creare le due porte virtuali `CubaseMCP Control In` e `CubaseMCP Control Out`.
-2. Eseguire `& $server --install-bridge` nel profilo Windows usato da Cubase. L’installer riconosce le copie ufficiali dalla 0.2 alla 0.6 tramite SHA-256. Se Cubase è aperto, usare **Ricarica** in **Impostazioni → Periferiche esterne → Script MIDI Remote**.
+2. Eseguire `& $server --install-bridge` nel profilo Windows usato da Cubase. L’installer riconosce le copie ufficiali dalla 0.2 alla 0.7 tramite SHA-256. Se Cubase è aperto, usare **Ricarica** in **Impostazioni → Periferiche esterne → Script MIDI Remote**.
 3. Avviare Cubase Artist e aprire un progetto di prova. Nella zona MIDI Remote controllare che compaiano il controller **CubaseMCP – Bridge** e la pagina **Bridge**.
 4. Eseguire `& $server --probe`, oppure invocare `cubase_status` da Codex. Una risposta con `connectionVerified: true` include le capacità rilevate durante quella richiesta. Selezionando una traccia audio si può verificare l’accesso al canale. [Installazione e collaudo](docs/CUBASE_INTEGRATION.md)
 

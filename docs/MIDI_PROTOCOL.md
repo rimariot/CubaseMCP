@@ -1,5 +1,9 @@
 # Protocollo MIDI Remote
 
+## Snapshot e workflow 0.8
+
+Ogni passo usa un frame della versione wire 1. Le scritture interne di mixer e VST trasportano binding, valore precedente atteso e valore desiderato nella scala del controllo. Il routing MIDI usa i due testi di display. Per armamento e monitor il bridge confronta il flag della traccia individuata per ID. Il confronto avviene nello stesso ciclo host che applica la modifica. Il server richiede poi una seconda lettura. Una risposta persa lascia il passo nel giornale per la riconciliazione. [Collaudo e recupero](VERIFICA_0.8.md)
+
 ## Automazione, arrangiamento ed editing 0.7
 
 Le richieste usano i frame di progetto esistenti. L’host conserva lo stato delle operazioni che richiedono più cicli di idle. Un comando mutante viene inviato una sola volta. I comandi nativi di arrangiamento ed editing vengono controllati con `canPerform` nel contesto corrente di Cubase. Un comando elencato nella configurazione di Cubase può risultare indisponibile in quel contesto. [Command binding Steinberg](https://steinbergmedia.github.io/midiremote_api_doc/examples/commandbindings/)

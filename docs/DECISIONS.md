@@ -53,3 +53,11 @@ Per la rilettura si riproducono le parti da Cubase su un’altra porta MIDI. Dur
 Il bridge usa i binding Read, Write e touch della traccia selezionata per scrivere una curva durante il playback. L’autorizzazione è specifica per il parametro e per la finestra di scrittura. Il riscontro di una curva memorizzata si ottiene riproducendo la zona con Write spento e Read attivo.
 
 Le sezioni usano i marker di ciclo di Cubase. Per gli eventi selezionati il bridge usa comandi nativi e controlla i bordi tramite i locatori. L’inserimento di un marker richiede una successiva prova di richiamo. Il Recording Assistant ricontrolla le tracce armate nell’idle che avvia Record. [Binding dei comandi Steinberg](https://steinbergmedia.github.io/midiremote_api_doc/examples/commandbindings/)
+
+## Snapshot e workflow 0.8
+
+Un’acquisizione salva la posizione del controllo e il binding osservato insieme a valore e display. Il confronto A/B può distinguere un valore cambiato, un controllo aggiunto o rimosso e un’istanza diversa nella medesima posizione. Un ripristino usa lo stesso esecutore di un workflow. Il piano conserva il valore precedente di ciascun passo e verifica nuovamente il controllo al momento della scrittura.
+
+Il giornale viene scritto prima dell’invio, dopo la rilettura indipendente e durante il rollback. Ogni aggiornamento scarica un file temporaneo su disco e lo sostituisce nella directory del record. Un lock di file serializza le operazioni composte tra i processi MCP che usano l’archivio. Il confronto nel bridge protegge anche dalle modifiche di Cubase e di altri controller fra lettura e scrittura.
+
+Il confronto numerico usa la tolleranza normalizzata del bridge, inferiore a 0,0001. Per i percorsi MIDI si confronta il testo effettivo. Gli errori ambigui conservano l’intenzione di scrittura. Una ripresa confronta il valore corrente con l’originale e con quello richiesto prima di decidere se il passo sia già stato applicato. Il rollback salta i passi mai inviati e segnala un conflitto quando trova un terzo valore su un passo da compensare.

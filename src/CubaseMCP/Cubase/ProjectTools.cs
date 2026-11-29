@@ -157,7 +157,7 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
          {
             if (!value.TryGetValue<double>(out var bpm) || !double.IsFinite(bpm) || bpm is < 20 or > 360) return false;
          }
-         else if (field is "value" or "from" or "to")
+         else if (field is "value" or "from" or "to" or "expected")
          {
             if (!value.TryGetValue<double>(out var level) || !double.IsFinite(level) || level is < 0 or > 1) return false;
          }

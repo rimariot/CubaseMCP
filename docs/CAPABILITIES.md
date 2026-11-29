@@ -38,7 +38,8 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 | Sezioni e catena Arranger | Marker di ciclo, comandi nativi e cursore | Inserimento del marker e richiamo indipendente della sezione. Osservato il salto della catena A → B. Nel progetto di collaudo il comando MIDI Remote di trigger numerato risultava indisponibile |
 | Editing degli eventi selezionati | Comandi Edit e locatori di Cubase | Duplicazione, spostamento al cursore e divisione. Riletti i bordi dell’oggetto risultante, con la finestra Progetto attiva |
 | Recording Assistant | Banco MIDI Remote e trasporto, collaudati su Artist 16.0.5 | Armamento, monitor, stato dei meter, controllo degli ID della presa, registrazione in ciclo e localizzazione dei punti di punch. [Risultati e limiti](VERIFICA_0.7.md) |
-| Snapshot selettivi, confronto, ripristino e workflow | Sperimentale | Dipendono da identità persistente e read-back delle capacità scoperte |
+| Snapshot selettivi e confronto A/B | Server C#, MIDI Remote e DirectAccess, collaudati su Artist 16.0.5 | Dodici valori su quattro tracce. Fader, pan, mute, solo, EQ, strip, mandata, parametro VST, routing MIDI, armamento e monitor. Ripristino per chiavi o dell’intera selezione acquisita |
+| Pianificazione, esecuzione e recupero | Giornale locale, comandi condizionali e verifica indipendente | Un conflitto al secondo passo ha bloccato l’esecuzione. Il rollback ha ripristinato il primo parametro e conservato la modifica esterna al secondo. [Misure e limiti](VERIFICA_0.8.md) |
 | Mixing, mastering, loudness, true peak, FFT e analisi adattiva | Sperimentale | Accesso alle misure di SuperVision da provare. Audio Probe richiede approvazione |
 | UI Automation | Ultima via da valutare | Nessuna azione qualificata per questa via nella 0.1 |
 | Accesso CPR, audio offline, esportazione MIDI intermedia | Non supportata | Esclusioni del progetto |

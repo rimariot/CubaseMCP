@@ -61,7 +61,7 @@ function appendText(bytes, value) {
 function reply(device, challenge, flags) {
    var bytes = [240, 125, 67, 77, 80, 2]
    for (var i = 0; i < 4; i++) bytes.push(Number(challenge[i]))
-   bytes.push(1, 0, 7, 0, flags)
+   bytes.push(1, 0, 8, 0, flags)
    var name = '', version = ''
    try { name = api.mDefaults.getAppName() } catch (unavailable) {}
    try { version = api.mDefaults.mAppVersion.getVersionString() } catch (unavailable) {}
@@ -244,17 +244,20 @@ function serviceRoute(device, mapping, job) {
    var object = access.getBaseObjectID(mapping)
    if (access.getObjectUniqueIDString(mapping, object) !== id) return {status: fail, reason: 'channel_changed'}
    var routing = midiRouting(mapping, object)
+   var guarded = job.tool === 'snapshot_route_set'
    if (!routing || !Object.prototype.hasOwnProperty.call(routes, a.field) || !routing[a.field] ||
-      !validIndex(a.channel) || a.channel < 1 || a.channel > 16) return {status: fail, reason: 'routing_unavailable'}
+      (!guarded && (!validIndex(a.channel) || a.channel < 1 || a.channel > 16))) return {status: fail, reason: 'routing_unavailable'}
    var port = 'CubaseMCP Notes ' + a.channel
-   var expected = a.field === 'input' ? port : (a.field === 'output' ? 'CubaseMCP Playback' : String(a.channel))
+   var expected = guarded ? a.destination : (a.field === 'input' ? port : (a.field === 'output' ? 'CubaseMCP Playback' : String(a.channel)))
+   if (guarded && !job.sent && (typeof expected !== 'string' || !expected || routing[a.field] !== a.previous))
+      return {status: 'failed', reason: 'precondition_changed'}
    if (routing[a.field] === expected) return {status: 'verified', observed: routing}
    if (job.sent) {
       if (Date.now() - job.sent < 900) return null
       return {status: 'unknown', reason: 'routing_mismatch', observed: routing}
    }
    if (flag(device, 'stopped') !== true || flag(device, 'recording') !== false) return {status:'failed', reason:'transport_moving'}
-   if (a.field === 'output' && routing.input !== port) return {status:'failed', reason:'configure_input_first'}
+   if (!guarded && a.field === 'output' && routing.input !== port) return {status:'failed', reason:'configure_input_first'}
    if (Date.now() - job.received > 1200) return {status:'failed', reason:'expired_before_send'}
    job.sent = Date.now()
    device.setState('projectWork', JSON.stringify(job))
@@ -501,7 +504,7 @@ function serviceVst(device, mapping, job) {
    observed.parameter = param
    if (!param.available) return fail('parameter_unavailable')
    if (job.tool === 'vst_parameter_read') return { status: 'verified', observed: observed }
-   if (job.tool !== 'vst_parameter_set') return fail('unknown_tool')
+   if (job.tool !== 'vst_parameter_set' && job.tool !== 'snapshot_vst_set') return fail('unknown_tool')
    if (param.binding !== a.binding) return fail('binding_changed')
    if (typeof a.value !== 'number' || !(a.value >= 0 && a.value <= 1)) return fail('invalid_value')
    if (job.sent) {
@@ -510,6 +513,7 @@ function serviceVst(device, mapping, job) {
       return { status: 'unknown', reason: 'readback_mismatch', observed: observed }
    }
    if (!param.writable) return fail('parameter_read_only_or_locked')
+   if (job.tool === 'snapshot_vst_set' && !matchesPrevious(param.value, a.expected)) return fail('precondition_changed')
    if (Date.now() - job.received > 1200) return fail('expired_before_send')
    if (api.mDefaults.getAppName() !== 'Cubase') return fail('unverified_host')
    if (flag(device, 'recording') !== false) return fail('recording_or_unknown')
@@ -558,7 +562,7 @@ function serviceMix(device, mapping, job) {
       var controls = mixSections[section].map(function (key) { return mixObservation(device, mapping, id, mixParameters[key]) })
       return { status: 'verified', observed: { channelId: id, section: section, controls: controls } }
    }
-   if (job.tool !== 'mixconsole_set' || !Object.prototype.hasOwnProperty.call(mixParameters, a.parameter))
+   if ((job.tool !== 'mixconsole_set' && job.tool !== 'snapshot_mix_set') || !Object.prototype.hasOwnProperty.call(mixParameters, a.parameter))
       return { status: 'failed', reason: 'unknown_parameter' }
    var target = mixParameters[a.parameter]
    if (target.slot) return { status: 'failed', reason: 'use_automation_or_vst_tool' }
@@ -566,6 +570,9 @@ function serviceMix(device, mapping, job) {
    if (!observed.available) return { status: failure, reason: 'parameter_unavailable', observed: observed }
    if (target.kind === 'meter' || target.kind === 'readOnly') return { status: 'failed', reason: 'read_only' }
    if (observed.binding !== a.binding) return { status: failure, reason: 'binding_changed', observed: observed }
+   if (job.tool === 'snapshot_mix_set' && !job.sent &&
+      (!matchesPrevious(observed.value, a.expected) || automationState(device, id).write !== false))
+      return { status: 'failed', reason: 'precondition_changed', observed: observed }
    if (typeof a.value !== 'number' || !(a.value >= 0 && a.value <= 1) ||
       (target.kind === 'switch' && a.value !== 0 && a.value !== 1)) return { status: 'failed', reason: 'invalid_value' }
    var feedbackTime = Number(readMixField(device, id, target.key, 'sample'))
@@ -1009,7 +1016,7 @@ function recordingState(device, mapping, id, transport) {
       clip: mixObservation(device, mapping, id, mixParameters['meters.clip']) }
 }
 function serviceSwitch(device, mapping, job, id, transport) {
-   var a = job.args, recording = job.tool === 'recording_set', mode = recording ? a.recordMode : a.automationMode
+   var a = job.args, recording = job.tool === 'recording_set' || job.tool === 'snapshot_record_set', mode = recording ? a.recordMode : a.automationMode
    var known = recording ? ['arm', 'monitor'] : ['read', 'write']
    if (known.indexOf(mode) < 0 || typeof a.enabled !== 'boolean' || (!recording && a.confirmed !== true))
       return { status: 'failed', reason: 'invalid_arguments' }
@@ -1024,6 +1031,8 @@ function serviceSwitch(device, mapping, job, id, transport) {
       state = automationState(device, id)
       surface = mixParameters[mode === 'read' ? 'channel.automationRead' : 'channel.automationWrite'].surface
    }
+   if (job.tool === 'snapshot_record_set' && !job.sent && (state[mode] === null || Number(state[mode]) !== a.expected))
+      return {status:'failed', reason:'precondition_changed'}
    if (state[mode] === a.enabled) return { status: 'verified', observed: state }
    if (state[mode] === null) return { status: 'failed', reason: 'control_unavailable' }
    if (job.sent) return Date.now() - job.sent < 1200 ? null : { status: 'unknown', reason: 'switch_mismatch', observed: state }
@@ -1133,17 +1142,31 @@ function serviceStudio(device, mapping, job) {
    return serviceTimeline(device, mapping, job, state)
 }
 
+// Il confronto avviene nello stesso ciclo host che invia la modifica.
+function matchesPrevious(actual, expected) {
+   return typeof expected === 'number' && isFinite(expected) && Math.abs(actual - expected) < 0.0001
+}
+
 function serviceProject(device, mapping) {
    var work = device.getState('projectWork')
    if (!work) return
    var job = JSON.parse(work)
    var result
    try {
-      if (/^(automation_|arrangement_|editing_|recording_)/.test(job.tool) && job.tool !== 'recording_start')
+      if (job.tool.indexOf('snapshot_') === 0 && (flag(device, 'stopped') !== true || flag(device, 'recording') !== false))
+         result = { status: job.sent ? 'unknown' : 'failed', reason: 'stopped_transport_required' }
+      else if ((job.tool === 'snapshot_record_set' || job.tool === 'snapshot_select') && job.args.context !== device.getState('context'))
+         result = { status: job.sent ? 'unknown' : 'failed', reason: 'stale_context' }
+      else if (job.tool === 'snapshot_record_set') result = serviceSwitch(device, mapping, job, null, null)
+      else if (job.tool === 'snapshot_select') {
+         job.tool = 'mixconsole_select'
+         result = serviceNavigation(device, mapping, job)
+      }
+      else if (/^(automation_|arrangement_|editing_|recording_)/.test(job.tool) && job.tool !== 'recording_start')
          result = serviceStudio(device, mapping, job)
-      else if (job.tool === 'midi_track_route') result = serviceRoute(device, mapping, job)
-      else if (job.tool.indexOf('vst_') === 0) result = serviceVst(device, mapping, job)
-      else if (job.tool === 'mixconsole_read' || job.tool === 'mixconsole_set' || job.tool === 'mixconsole_meters')
+      else if (job.tool === 'midi_track_route' || job.tool === 'snapshot_route_set') result = serviceRoute(device, mapping, job)
+      else if (job.tool.indexOf('vst_') === 0 || job.tool === 'snapshot_vst_set') result = serviceVst(device, mapping, job)
+      else if (job.tool === 'mixconsole_read' || job.tool === 'mixconsole_set' || job.tool === 'mixconsole_meters' || job.tool === 'snapshot_mix_set')
          result = serviceMix(device, mapping, job)
       else result = serviceNavigation(device, mapping, job)
       if (!result) return

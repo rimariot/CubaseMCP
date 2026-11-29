@@ -6,7 +6,7 @@
       <GenerateDocumentationFile>true</GenerateDocumentationFile>
       <ImplicitUsings>enable</ImplicitUsings>
       <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
-      <Version>0.7.0</Version>
+      <Version>0.8.0</Version>
       <Authors>Riccardo Mariotti</Authors>
       <Copyright>Copyright (c) 2026 Riccardo Mariotti</Copyright>
       <PackageLicenseExpression>MIT</PackageLicenseExpression>
