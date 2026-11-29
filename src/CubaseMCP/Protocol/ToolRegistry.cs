@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
+using CubaseMCP.Cubase;
 using CubaseMCP.Midi;
 using System.Diagnostics;
 using System.Runtime.CompilerServices;
@@ -17,17 +18,19 @@ namespace CubaseMCP.Protocol;
 
 /// <summary>Associa i nomi degli strumenti MCP agli schemi di input e alle operazioni di lettura.</summary>
 /// <param name="midi">Catalogo usato per enumerare le porte e verificare il sottosistema MIDI.</param>
-internal sealed class ToolRegistry(IMidiDeviceCatalog midi)
+/// <param name="bridge">Sonda condivisa dalle letture di stato e dalla diagnostica.</param>
+internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
 {
+   internal ToolRegistry(IMidiDeviceCatalog midi) : this(midi, new BridgeProbe(new WinMmBridgeTransport(midi))) { }
    /// <summary>Associa nome e descrizione pubblicati all’operazione da eseguire.</summary>
    private sealed record Tool(string Name, string Description, Func<string, CancellationToken, JsonObject> Run);
    private readonly Tool[] tools =
    [
       new("server_info", "Report server identity, negotiated protocol and build.", (version, _) => ServerInfo(version)),
       new("system_info", "Report Windows, process architecture and CPU capabilities.", (_, _) => SystemInfo()),
-      new("diagnostics", "Check the protocol engine, MIDI inventory and bridge availability.", (_, token) => Diagnostics(midi, token)),
+      new("diagnostics", "Check the protocol engine, MIDI inventory and bridge availability.", (_, token) => Diagnostics(midi, bridge, token)),
       new("midi_list_devices", "Enumerate WinMM input and output devices without opening ports.", (_, token) => midi.Scan(token).ToJson()),
-      new("cubase_status", "Report the known state of the Cubase integration.", (_, _) => CubaseStatus())
+      new("cubase_status", "Probe the Cubase MIDI Remote bridge and report observed host capabilities.", (_, token) => bridge.Read(token))
    ];
 
    /// <summary>Costruisce il catalogo MCP con schema e annotazioni per ogni strumento.</summary>
@@ -119,11 +122,11 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi)
       };
    }
 
-   private static JsonObject Diagnostics(IMidiDeviceCatalog catalog, CancellationToken token)
+   private static JsonObject Diagnostics(IMidiDeviceCatalog catalog, BridgeProbe bridge, CancellationToken token)
    {
       var result = new JsonObject
       {
-         ["protocol"] = "serving", ["transport"] = "stdio", ["cubaseBridge"] = "not_implemented"
+         ["protocol"] = "serving", ["transport"] = "stdio"
       };
       try
       {
@@ -138,13 +141,9 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi)
          result["winmm"] = "unavailable";
          result["errors"] = new JsonArray(new JsonObject { ["reason"] = ex.GetType().Name });
       }
+      var status = bridge.Read(token);
+      result["cubaseBridge"] = (string?)status["connection"];
+      result["bridgeStatus"] = status;
       return result;
    }
-
-   private static JsonObject CubaseStatus() => new()
-   {
-      ["connection"] = "unavailable", ["bridgeImplemented"] = false,
-      ["connectionVerified"] = false, ["activeProject"] = null,
-      ["detail"] = "Version 0.1 has no MIDI Remote bridge. Cubase session state is unknown."
-   };
 }

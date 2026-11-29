@@ -30,21 +30,22 @@ internal static partial class Program
    }
 
    /// <summary>Avvia i test su pipe e, su richiesta, quelli attraverso Codex.</summary>
-   /// <param name="args">Percorso dell’eseguibile ed eventuali opzioni --expect-aot e --codex.</param>
+   /// <param name="args">Percorso del server ed eventuali opzioni --expect-aot, --require-bridge e --codex.</param>
    /// <returns>Zero per un collaudo riuscito, uno per un errore e due per argomenti non validi.</returns>
    internal static async Task<int> Main(string[] args)
    {
       if (args.Length < 1 || !File.Exists(args[0]))
       {
-         Console.Error.WriteLine("Usage: CubaseMCP.Tests <server.exe> [--expect-aot] [--codex]");
+         Console.Error.WriteLine("Usage: CubaseMCP.Tests <server.exe> [--expect-aot] [--require-bridge] [--codex]");
          return 2;
       }
       try
       {
          string exe = Path.GetFullPath(args[0]);
-         await RunProtocol(exe, args.Contains("--expect-aot"));
+         bool requireBridge = args.Contains("--require-bridge");
+         await RunProtocol(exe, args.Contains("--expect-aot"), requireBridge);
          if (args.Contains("--codex"))
-            await CodexIntegration.Run(exe);
+            await CodexIntegration.Run(exe, requireBridge);
          Console.WriteLine($"{checks} checks passed.");
          return 0;
       }
@@ -55,7 +56,17 @@ internal static partial class Program
       }
    }
 
-   private static async Task RunProtocol(string exe, bool expectAot)
+   /// <summary>Verifica le prove restituite dal bridge nel progetto di collaudo attivo.</summary>
+   internal static void CheckLiveBridge(JsonObject status)
+   {
+      Check((bool?)status["connectionVerified"] == true && (string?)status["connection"] == "verified"
+         && (string?)status["hostApplication"] == "Cubase" && ((string?)status["hostVersion"])?.StartsWith("16.") == true
+         && (int?)status["wireVersion"] == 1 && (string?)status["bridgeVersion"] == "0.2.0"
+         && (bool?)status["capabilities"]?["mappingActive"] == true, "Correlated bridge handshake with active Cubase 16 mapping");
+      Console.WriteLine(status.ToJsonString());
+   }
+
+   private static async Task RunProtocol(string exe, bool expectAot, bool requireBridge)
    {
       await using var peer = new JsonProcess(exe);
       int sequence = 1;
@@ -95,6 +106,7 @@ internal static partial class Program
          Check((bool?)call["isError"] == false && JsonNode.DeepEquals(call["structuredContent"],
             JsonNode.Parse((string)call["content"]![0]!["text"]!)), name + " content matches structuredContent");
          CheckTool(name, call["structuredContent"]!.AsObject(), expectAot);
+         if (requireBridge && name == "cubase_status") CheckLiveBridge(call["structuredContent"]!.AsObject());
       }
       Check(Code(await Rpc("tools/call", new JsonObject { ["name"] = "missing" })) == -32602, "Unknown tool");
       Check(Code(await Rpc("tools/call", new JsonObject { ["name"] = "diagnostics", ["arguments"] = 7 })) == -32602, "Invalid arguments envelope");
@@ -155,7 +167,7 @@ internal static partial class Program
       switch (name)
       {
          case "server_info":
-            Check((string?)data["version"] == "0.1.0" && (string?)data["architecture"] == "X64"
+            Check((string?)data["version"] == "0.2.0" && (string?)data["architecture"] == "X64"
                && (!expectAot || (string?)data["compilation"] == "NativeAOT"), "Version, architecture and compilation");
             break;
          case "system_info":
@@ -164,7 +176,7 @@ internal static partial class Program
                && data["processIntrinsics"]?["avx512f"] is not null, "Live OS, hardware and process SIMD features");
             break;
          case "diagnostics":
-            Check((string?)data["winmm"] == "available" && (string?)data["cubaseBridge"] == "not_implemented", "Live subsystem status");
+            Check((string?)data["winmm"] == "available" && (bool?)data["bridgeStatus"]?["bridgeImplemented"] == true, "Live subsystem status");
             break;
          case "midi_list_devices":
             var inputs = data["inputs"]!.AsArray();
@@ -174,8 +186,10 @@ internal static partial class Program
             Check(inputs.Concat(outputs).All(d => (int?)d!["id"] >= 0 && d["name"] is JsonValue), "Device IDs and names");
             break;
          case "cubase_status":
-            Check((bool?)data["connectionVerified"] == false && (string?)data["connection"] == "unavailable"
-               && data.ContainsKey("activeProject") && data["activeProject"] is null, "Cubase status does not assert a connection");
+            bool verified = (bool)data["connectionVerified"]!;
+            Check((bool?)data["bridgeImplemented"] == true && (verified
+               ? (string?)data["connection"] == "verified" && data["capabilities"] is JsonObject
+               : data["capabilities"] is null && data["reason"] is not null), "Bridge evidence matches connection state");
             break;
       }
    }

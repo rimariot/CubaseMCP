@@ -1,0 +1,43 @@
+# Handshake MIDI Remote 0.2
+
+Il server invia una sfida SysEx sulla porta `CubaseMCP Control In`. Il driver ES5 di Cubase restituisce la sfida e lo stato osservato su `CubaseMCP Control Out`. I nomi indicano la direzione vista da Cubase. Le porte sono dedicate al controllo e la versione wire è indipendente dalle versioni dell’applicazione e di MCP.
+
+## Frame
+
+I valori nella tabella sono esadecimali. Il prefisso comune è `F0 7D 43 4D 50`. `7D` identifica l’uso non commerciale del protocollo locale. Tutti i byte tra `F0` e `F7` hanno il bit più significativo a zero.
+
+| Messaggio | Byte successivi al prefisso |
+| --- | --- |
+| Richiesta, 12 byte totali | `01 q0 q1 q2 q3 wire F7` |
+| Risposta, da 18 a 114 byte totali | `02 q0 q1 q2 q3 wire major minor patch flags lenHost host… lenVersion version… F7` |
+
+La sfida casuale occupa quattro gruppi da sette bit, partendo dal più significativo. La risposta riporta la versione wire supportata dal bridge, attualmente `01`. I tre byte successivi sono la versione dello script. Ogni stringa contiene da 0 a 48 byte ASCII stampabili, preceduti dalla lunghezza. Il decoder scarta eco, frame malformati, dati in eccesso e risposte con sfida diversa.
+
+## Capacità
+
+| Bit, dal meno significativo | Campo MCP | Osservazione eseguita in Cubase |
+| --- | --- | --- |
+| 0 | `mappingActive` | La mapping page ha elaborato la sonda nel callback di idle |
+| 1 | `transportValuesExposed` | Presenza dell’oggetto valori del trasporto |
+| 2 | `mixConsoleExposed` | Presenza dell’oggetto MixConsole |
+| 3 | `commandBindingExposed` | Presenza del metodo per creare un command binding |
+| 4 | `directAccessExposed` | Presenza del metodo per creare DirectAccess |
+| 5 | `selectedChannelRootReadable` | DirectAccess attivo ha restituito un identificatore di radice valido per il canale selezionato |
+| 6 | `rootParameterCountReadable` | La query sul numero di parametri della radice è riuscita |
+
+Gli ultimi due bit sono letture sul contesto corrente. I bit da 1 a 4 descrivono l’esposizione delle rispettive API. La disponibilità di un comando, di uno specifico parametro o della sua scrittura richiede una prova dedicata. Se il driver risponde a mapping inattivo, riporta zero per tutti i bit.
+
+## Stato e recupero
+
+Ogni chiamata a `cubase_status`, `diagnostics` o `--probe` apre le due porte, verifica il nome sugli handle, invia una nuova sfida e chiude gli handle. Il server attende fino a due secondi dalla trasmissione. Le richieste allo stesso processo attendono la sonda precedente per un massimo di tre secondi. Usare una singola istanza interrogante alla volta sulla stessa coppia di porte. `roundTripMs` misura l’intera operazione, inclusi scansione, apertura e chiusura delle porte.
+
+| Esito | Significato |
+| --- | --- |
+| `verified` | Risposta correlata, protocollo compatibile, host identificato come Cubase. Le capacità sono quelle di questa risposta |
+| `missing_port`, `ambiguous_port`, `port_changed` | Porta assente, nome duplicato oppure identità mutata tra scansione e apertura |
+| `timeout` | Nessuna risposta valida entro la scadenza |
+| `busy` | Una sonda dello stesso processo occupa ancora il trasporto |
+| `incompatible_protocol`, `unverified_host` | Il peer ha risposto ma la versione wire o l’identità dell’host non hanno superato la verifica |
+| `midi_error`, `winmm_unavailable` | Errore del driver o indisponibilità dell’API nativa |
+
+In caso di insuccesso, `connection` vale `unavailable`, `reason` riporta la causa e `capabilities` vale `null`. La chiamata successiva ripete l’intero handshake. `activeProject` vale `null` perché la sonda non acquisisce un’identità persistente del progetto. L’edizione Artist si verifica nell’interfaccia di Cubase. [API MIDI Remote](https://steinbergmedia.github.io/midiremote_api_doc/getting-started/) · [MIDIHDR di WinMM](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/ns-mmeapi-midihdr)

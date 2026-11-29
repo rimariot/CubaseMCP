@@ -71,9 +71,15 @@ internal sealed class WinMmDeviceCatalog : IMidiDeviceCatalog
          inventory.Errors.Add(error);
          return;
       }
+      JsonNode device = new JsonObject { ["id"] = index, ["name"] = ReadName(name) };
+      devices.Add(device);
+   }
+
+   /// <summary>Decodifica un nome WinMM Unicode, limitato alla capacità di szPname.</summary>
+   internal static string ReadName(ReadOnlySpan<ushort> name)
+   {
       var chars = MemoryMarshal.Cast<ushort, char>(name);
       int terminator = chars.IndexOf('\0');
-      JsonNode device = new JsonObject { ["id"] = index, ["name"] = (terminator < 0 ? chars : chars[..terminator]).ToString() };
-      devices.Add(device);
+      return (terminator < 0 ? chars : chars[..terminator]).ToString();
    }
 }

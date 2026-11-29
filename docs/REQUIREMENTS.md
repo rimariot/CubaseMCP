@@ -11,6 +11,8 @@
 | Client | Collegamento con Codex e invocazione degli strumenti, con configurazione isolata durante il collaudo. |
 | Qualità | Unit test xUnit eseguibili con `dotnet test` e collaudi di integrazione sul binario pubblicato. Il server usa esclusivamente dipendenze Microsoft e di sistema. |
 
+Per la 0.2 il criterio di accettazione del bridge è una risposta SysEx correlata da Cubase Artist 16, osservabile tramite `cubase_status` sul binario Native AOT. Le capacità devono riflettere la selezione corrente. Chiudere e riaprire il progetto deve aggiornare lo stato nella stessa sessione MCP. [Riscontri della 0.2](CUBASE_INTEGRATION.md)
+
 ## Requisiti non funzionali
 
 - Documentare i tipi e i loro contratti con i commenti XML standard di C# (`///`). Usare `<summary>`, `<param>`, `<returns>`, `<exception>` e `<inheritdoc/>` secondo il contratto del membro. Generare la documentazione XML durante la build. Usare l'inglese per i tipi `public` e l'italiano per quelli `internal`. La documentazione dei membri segue la lingua del tipo che li dichiara. I nomi nel codice restano in inglese.
@@ -25,7 +27,7 @@ Directory di lavoro vuota, priva di metadati Git. Git 2.55.0.windows.3 disponibi
 
 Windows 11 21H2 è fuori dalle versioni elencate per .NET 10. Il criterio locale è la prova del binario pubblicato su questa build. Per produrre l'EXE servono il linker C++, Windows SDK e i pack Microsoft per Native AOT. Per la distribuzione è sufficiente l'EXE e le API di sistema. [Sistemi Windows supportati](https://learn.microsoft.com/en-us/dotnet/core/install/windows) · [Prerequisiti Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
-Il file installato Cubase 16.exe riporta versione prodotto 16.0.5. L'edizione Artist proviene dal brief. Nel file ufficiale installato `midiremote_factory_scripts/.api/v1/midiremote_api_v1.d.ts` sono presenti makeCommandBinding, makeDirectAccess e getBaseObjectID. Queste dichiarazioni verificano la superficie fornita con l'installazione. Per le capacità utilizzabili nel progetto aperto serve il collaudo della 0.2. [Steinberg MIDI Remote](https://steinbergmedia.github.io/midiremote_api_doc/) · [Versioni API](https://steinbergmedia.github.io/midiremote_api_doc/versions/)
+Il file installato Cubase 16.exe riporta versione prodotto 16.0.5. Nel file ufficiale installato `midiremote_factory_scripts/.api/v1/midiremote_api_v1.d.ts` sono presenti makeCommandBinding, makeDirectAccess e getBaseObjectID. Il successivo collaudo della 0.2 ha confermato l’edizione Artist nell’interfaccia e verificato le capacità nel progetto aperto. [Esiti su Artist](CUBASE_INTEGRATION.md) · [Steinberg MIDI Remote](https://steinbergmedia.github.io/midiremote_api_doc/) · [Versioni API](https://steinbergmedia.github.io/midiremote_api_doc/versions/)
 
 ## Vincoli per le fasi successive
 

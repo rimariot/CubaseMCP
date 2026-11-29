@@ -17,3 +17,10 @@
 | Licenza MIT e documentazione XML | Il file LICENSE è incorporato nel server per accompagnare la distribuzione in un solo EXE. I commenti XML generano un file consultabile a fianco dell'assembly di sviluppo. |
 
 La correzione Microsoft riguarda il compilatore/runtime incluso nel prodotto. [Avviso di sicurezza](https://github.com/advisories/GHSA-p3jp-9v83-76w9)
+
+## Integrazione 0.2
+
+- Interrogare il bridge su richiesta. Ogni lettura apre due porte dedicate, invia una sfida casuale a 28 bit e accetta solo una risposta correlata. La richiesta successiva riapre le porte e misura nuovamente lo stato. Questo evita di presentare come attuale un esito conservato prima di una disconnessione.
+- Usare SysEx con identificatore non commerciale 0x7D per questo protocollo locale. Le dichiarazioni installate in Cubase 16.0.5 espongono mOnSysex e sendMidi. Il payload rimane entro un buffer WinMM e la versione 0.2 richiede un solo scambio per leggere identità e capacità.
+- Usare MIDIHDR in memoria nativa stabile con il packing del Windows SDK. Il driver possiede il buffer fino al completamento. Attendere a intervalli cancellabili durante la breve sonda e liberare il buffer dopo unprepare. Questa è la motivazione per i puntatori confinati al backend WinMM.
+- Installare il driver ES5 dalla risorsa incorporata soltanto attraverso un comando esplicito. Il bridge interroga la mapping page in un callback valido e distingue superficie API esposta e lettura DirectAccess effettivamente riuscita.

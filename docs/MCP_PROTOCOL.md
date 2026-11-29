@@ -15,7 +15,7 @@ Queste quattro righe sono un esempio di **STDIN**.
 {"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"cubase_status","arguments":{}}}
 ```
 
-Il client riceve tre risposte con gli ID 1, 2 e 3. La risposta alla chiamata contiene `structuredContent.connection = "unavailable"` e una copia JSON testuale in `content[0].text`.
+Il client riceve tre risposte con gli ID 1, 2 e 3. Con il bridge attivo la risposta allo strumento contiene `structuredContent.connection = "verified"` e le capacità osservate. Con la DAW irraggiungibile restituisce `"unavailable"`, una causa in `reason` e `capabilities: null`. Il payload è disponibile anche in forma JSON testuale in `content[0].text`. [Campi della risposta e codici diagnostici](MIDI_PROTOCOL.md)
 
 ## Richieste senza handshake
 

@@ -16,7 +16,8 @@ internal static class CodexIntegration
 {
    /// <summary>Esegue il collaudo del client in un profilo temporaneo eliminato al termine.</summary>
    /// <param name="serverExe">Percorso assoluto dell’eseguibile da registrare nel profilo di prova.</param>
-   internal static async Task Run(string serverExe)
+   /// <param name="requireBridge">Richiede una risposta correlata da una mapping page attiva su Cubase 16.</param>
+   internal static async Task Run(string serverExe, bool requireBridge)
    {
       string profile = Directory.CreateTempSubdirectory("CubaseMCP-Codex-").FullName;
       string cli = Environment.GetEnvironmentVariable("CODEX_APP_RUNTIME_CLI_PATH") ?? "codex.exe";
@@ -53,7 +54,7 @@ internal static class CodexIntegration
 
          await Call("initialize", new JsonObject
          {
-            ["clientInfo"] = new JsonObject { ["name"] = "cubasemcp_test", ["version"] = "0.1.0" },
+            ["clientInfo"] = new JsonObject { ["name"] = "cubasemcp_test", ["version"] = "0.2.0" },
             ["capabilities"] = new JsonObject { ["experimentalApi"] = true }
          });
          await peer.Send("""{"method":"initialized"}""");
@@ -76,6 +77,7 @@ internal static class CodexIntegration
             });
             var data = JsonNode.Parse((string)result["content"]![0]!["text"]!);
             Program.Check((bool?)result["isError"] != true && data is JsonObject, "Codex invokes " + name);
+            if (requireBridge && name == "cubase_status") Program.CheckLiveBridge(data!.AsObject());
             if (name == "server_info")
                Console.WriteLine($"Codex negotiated {data!["protocolVersion"]} with {data["compilation"]}.");
          }
