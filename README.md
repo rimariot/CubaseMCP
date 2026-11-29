@@ -2,6 +2,8 @@
 
 Server MCP locale per Codex su Windows x64. I suoi 66 strumenti coprono trasporto, progetto, MixConsole, VST, composizione e registrazione MIDI, automazione, editing, snapshot, workflow e mastering misurato con SuperVision. Il motore musicale è Cubase. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato su Artist 16.0.5](docs/VERIFICA_1.0.md)
 
+Il [manuale d’uso di CubaseMCP 1.0](docs/MANUALE_1.0.md) segue la composizione e l’arrangiamento di una canzone di 64 battute e di un brano strumentale di 40. Contiene spartiti MIDI da provare, istruzioni per registrare e riascoltare le parti e una tabella dei limiti della versione.
+
 ## Avvio rapido con Codex
 
 Estrarre `CubaseMCP-1.0.0-win-x64.zip` in una cartella stabile e seguire `LEGGIMI.md`. Per produrre lo stesso tipo di pacchetto dai sorgenti usare PowerShell dalla radice del progetto.
