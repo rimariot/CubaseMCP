@@ -21,7 +21,7 @@ internal static partial class Program
       "tracks_list", "tracks_bank", "track_select", "track_create", "track_create_verify", "mixconsole_channels", "mixconsole_bank", "mixconsole_select",
       "mixconsole_read", "mixconsole_set", "mixconsole_meters", "vst_slots", "vst_parameters", "vst_parameter_read", "vst_parameter_set",
       "midi_record_targets", "midi_track_route", "automation_state", "automation_vst_bindings", "automation_read_curve", "automation_set", "automation_write_curve", "arrangement_state", "arrangement_chain_observe", "arrangement_section_add", "arrangement_section_recall", "arrangement_event_trigger", "editing_selection", "editing_apply", "recording_state", "recording_set", "recording_punch_locate", "recording_start", "midi_compose", "midi_record_composition", "midi_readback",
-      "snapshot_capture", "snapshot_list", "snapshot_get", "snapshot_compare", "snapshot_restore", "workflow_plan", "workflow_list", "workflow_status", "workflow_validate", "workflow_run", "workflow_recover"];
+      "snapshot_capture", "snapshot_list", "snapshot_get", "snapshot_compare", "snapshot_restore", "workflow_plan", "workflow_list", "workflow_status", "workflow_validate", "workflow_run", "workflow_recover", "mixing_analyze", "mixing_balance_plan", "supervision_read", "mastering_capture", "mastering_compare", "mastering_chain_plan"];
    private const string Legacy = "2025-11-25";
    private const string Modern = "2026-07-28";
    private static int checks;
@@ -106,7 +106,7 @@ internal static partial class Program
       Check(list.Select(t => (string?)t!["name"]).SequenceEqual(Names), "Expected tool catalog in deterministic order");
       Check(list.All(t => (bool?)t!["inputSchema"]!["additionalProperties"] == false &&
          (bool?)t["annotations"]!["readOnlyHint"] == (ReadOnlyNames.Contains((string?)t["name"]) || (string?)t["name"] is
-            "track_create_verify" or "mixconsole_read" or "mixconsole_meters" or "vst_slots" or "vst_parameters" or "vst_parameter_read" or "midi_compose" or "automation_state" or "automation_vst_bindings" or "automation_read_curve" or "arrangement_chain_observe" or "snapshot_get" or "snapshot_compare" or "workflow_status")),
+            "track_create_verify" or "mixconsole_read" or "mixconsole_meters" or "vst_slots" or "vst_parameters" or "vst_parameter_read" or "midi_compose" or "automation_state" or "automation_vst_bindings" or "automation_read_curve" or "arrangement_chain_observe" or "snapshot_get" or "snapshot_compare" or "workflow_status" or "mixing_analyze" or "supervision_read" or "mastering_compare")),
          "Closed schemas and accurate write annotations");
       foreach (var name in Names)
       {
@@ -231,7 +231,7 @@ internal static partial class Program
       switch (name)
       {
          case "server_info":
-            Check((string?)data["version"] == "0.8.0" && (string?)data["architecture"] == "X64"
+            Check((string?)data["version"] == "0.9.0" && (string?)data["architecture"] == "X64"
                && (!expectAot || (string?)data["compilation"] == "NativeAOT"), "Version, architecture and compilation");
             break;
          case "system_info":

@@ -1,6 +1,6 @@
-# CubaseMCP 0.8
+# CubaseMCP 0.9
 
-Server MCP locale per Codex su Windows x64. La versione 0.8 salva snapshot selettivi di mixer, parametri VST, routing MIDI e preparazione delle tracce. Confronta due snapshot, ripristina i soli controlli scelti e orchestra modifiche reversibili con un giornale persistente. Ogni scrittura viene riletta da Cubase. [Operazioni e misure su Cubase Artist 16.0.5](docs/VERIFICA_0.8.md)
+Server MCP locale per Codex su Windows x64. La 0.9 campiona i meter di MixConsole, prepara bilanciamenti reversibili e legge loudness e true peak dal modulo Loudness di SuperVision. Permette di fissare un obiettivo LUFS e un tetto dBTP, modificare la catena in Cubase e confrontare due passaggi misurati. [Collaudo su Cubase Artist 16.0.5](docs/VERIFICA_0.9.md)
 
 ## Avvio rapido con Codex
 
@@ -12,7 +12,7 @@ dotnet publish src/CubaseMCP -c Release -r win-x64
 $server = (Resolve-Path '.\src\CubaseMCP\bin\Release\net10.0\win-x64\publish\CubaseMCP.exe').Path
 ```
 
-È possibile copiare il solo `CubaseMCP.exe` in una posizione stabile. Il runtime .NET e lo script del bridge sono incorporati nell’eseguibile. Il PDB generato dal linker serve per il debug. La cartella di consegna è `artifacts\0.8.0\win-x64`. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
+È possibile copiare il solo `CubaseMCP.exe` in una posizione stabile. Il runtime .NET e il bridge 0.8.0 sono incorporati nell’eseguibile. Il PDB generato dal linker serve per il debug. La cartella di consegna è `artifacts\0.9.0\win-x64`. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
 Per registrare **in modo persistente** il server nel proprio profilo Codex, impostare `$server` sul percorso definitivo dell'EXE ed eseguire i seguenti comandi. Il primo scrive la configurazione del profilo. La forma con il doppio trattino è stata verificata con `codex mcp add --help` e con una registrazione temporanea sulla CLI installata.
 
@@ -64,6 +64,10 @@ Gli strumenti diagnostici e le letture di trasporto e banco accettano un oggetto
 | `snapshot_compare`, `snapshot_restore` | Confronta A/B mostrando identità, valore e display. Ripristina tutti i controlli o le sole `keys` scelte e restituisce il giornale e le letture di verifica |
 | `workflow_plan`, `workflow_validate` | Pianifica passi ordinati con valori iniziali e obiettivi e ne verifica le precondizioni in Cubase |
 | `workflow_run`, `workflow_status`, `workflow_list`, `workflow_recover` | Esegue, consulta o ritrova un piano. Dopo un’interruzione permette la ripresa o il rollback in ordine inverso |
+| `mixing_analyze`, `mixing_balance_plan` | Legge i massimi campionati e il flag di clip sul canale selezionato in riproduzione. Prepara un piano di volume e panorama per tracce e gruppi accessibili |
+| `supervision_read` | Cerca il modulo Loudness nell’insert richiesto e rilegge i risultati nativi, anche durante la riproduzione |
+| `mastering_capture`, `mastering_compare` | Salva una misura a trasporto fermo, calcola il margine di guadagno rispetto a LUFS e true peak e confronta due acquisizioni o una traccia di riferimento |
+| `mastering_chain_plan` | Prepara una sequenza verificabile di modifiche al bus misurato, a EQ, dinamica, processori stereo, saturazione, limiter e parametri VST disponibili |
 
 Per confrontare un mix con la DAW, acquisire uno snapshot A, effettuare le modifiche e acquisire B con gli stessi target. Passare i due ID a `snapshot_compare`. Per applicare solo alcune differenze, passare le relative chiavi di A a `snapshot_restore` con il contesto corrente e la conferma. Gli snapshot e i giornali sono salvati in `%LOCALAPPDATA%\CubaseMCP\studio`. La variabile `CUBASEMCP_STATE_DIR` permette di scegliere un archivio diverso. [Esempi e limiti operativi](docs/VERIFICA_0.8.md)
 

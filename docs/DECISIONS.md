@@ -1,5 +1,13 @@
 # Decisioni architetturali
 
+## Misure audio e Audio Probe nella 0.9
+
+Il server 0.9 riusa il bridge 0.8.0. Le pagine VST di DirectAccess portano già al server i risultati del modulo Loudness. Il nome del parametro, il modulo, l’istanza e l’unità di display identificano la misura. Il valore plain di Integrated può essere relativo al riferimento del modulo. La lettura assoluta usa il display LUFS. Il valore normalizzato zero sugli indicatori di loudness e true peak coincide con il fondo scala osservato al reset.
+
+Su Artist 16.0.5 è possibile rileggere dati trattenuti anche mentre MixConsole segnala audio. Per salvare una misura il server avvia un passaggio temporizzato, richiede reset automatico e mantenimento allo stop, verifica che i risultati cambino durante la riproduzione, arresta il trasporto e rilegge l’istanza. Un segnale costante che produce valori identici per tutto il passaggio resta indeterminato. Il confronto conserva il cursore iniziale, la durata richiesta e la posizione di arresto effettiva. Il controllo via MIDI introduce una tolleranza temporale rispetto al campione audio.
+
+**Decisione su Audio Probe VST3.** Rinviato per il mastering assistito. Il plugin Steinberg fornisce loudness integrato e true peak con una catena di misura verificabile. Una sonda dedicata acquisterebbe valore per misure indipendenti dall’editor, flussi numerici di spettro o correlazione e marcature temporali precise al campione. Prima di realizzarla occorrono un caso d’uso concreto e l’approvazione prevista dal progetto. Un prototipo dovrebbe lasciare inalterato l’audio, evitare allocazioni, lock e I/O nel callback audio, e quantificare perdita di dati, latenza e costo CPU di un trasporto locale a capacità limitata. [Collaudo della 0.9](VERIFICA_0.9.md)
+
 | Decisione per la 0.1 | Motivazione e conseguenza |
 | --- | --- |
 | Un processo C# x64, pubblicato con Native AOT | Distribuzione del solo EXE. Lo sviluppo usa l'SDK 10 e il linker MSVC. Il publish e il test del binario sulla workstation sono prove distinte dal build. |

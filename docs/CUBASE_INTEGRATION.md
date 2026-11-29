@@ -2,6 +2,8 @@
 
 ## Installazione
 
+Il server 0.9.0 usa lo stesso script 0.8.0. Un handshake che riporta entrambe queste versioni è atteso. Per le misure di mastering aprire l’editor SuperVision sull’insert del bus selezionato, scegliere il modulo Loudness in LUFS e attivare il reset all’avvio e il mantenimento allo stop. [Procedura e prove](VERIFICA_0.9.md)
+
 L’eseguibile 0.8 aggiorna il bridge ufficiale 0.7.0. Dopo la ricarica, verificare `bridgeVersion` uguale a `0.8.0`. Gli snapshot usano le due porte MIDI Remote di controllo. Per il confronto fra due acquisizioni salvate, la DAW può essere chiusa. [Collaudo 0.8](VERIFICA_0.8.md)
 
 L’eseguibile 0.7 aggiorna anche lo script ufficiale 0.6.0. Per automazione, editing e Recording Assistant bastano le due porte di controllo. La configurazione degli ingressi di registrazione rimane quella scelta nella DAW. [Procedura ed esiti in Artist](VERIFICA_0.7.md)

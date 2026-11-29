@@ -40,7 +40,9 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 | Recording Assistant | Banco MIDI Remote e trasporto, collaudati su Artist 16.0.5 | Armamento, monitor, stato dei meter, controllo degli ID della presa, registrazione in ciclo e localizzazione dei punti di punch. [Risultati e limiti](VERIFICA_0.7.md) |
 | Snapshot selettivi e confronto A/B | Server C#, MIDI Remote e DirectAccess, collaudati su Artist 16.0.5 | Dodici valori su quattro tracce. Fader, pan, mute, solo, EQ, strip, mandata, parametro VST, routing MIDI, armamento e monitor. Ripristino per chiavi o dell’intera selezione acquisita |
 | Pianificazione, esecuzione e recupero | Giornale locale, comandi condizionali e verifica indipendente | Un conflitto al secondo passo ha bloccato l’esecuzione. Il rollback ha ripristinato il primo parametro e conservato la modifica esterna al secondo. [Misure e limiti](VERIFICA_0.8.md) |
-| Mixing, mastering, loudness, true peak, FFT e analisi adattiva | Sperimentale | Accesso alle misure di SuperVision da provare. Audio Probe richiede approvazione |
+| Gain staging e bilanciamento | Callback MixConsole e workflow reversibili | Livelli campionati, stato clip e rilettura dei fader su Artist 16.0.5 |
+| Mastering, loudness e true peak | DirectAccess sul modulo Loudness di SuperVision | Integrated in LUFS, True Peak in dBTP, Short-Term, Momentary e Range secondo unità e disponibilità. Acquisizioni A/B e pianificazione sul bus. [Prove e limiti](VERIFICA_0.9.md) |
+| FFT, correlazione numerica e telemetria audio sincronizzata ai campioni | Da qualificare | Il preset verificato espone il modulo Correlation e la sua impostazione di smoothing. Per un flusso continuo di misure ulteriori resta aperta la valutazione di Audio Probe |
 | UI Automation | Ultima via da valutare | Nessuna azione qualificata per questa via nella 0.1 |
 | Accesso CPR, audio offline, esportazione MIDI intermedia | Non supportata | Esclusioni del progetto |
 

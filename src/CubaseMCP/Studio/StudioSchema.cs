@@ -16,13 +16,14 @@ internal static class StudioSchema
    internal static readonly string[] Names = ["snapshot_capture", "snapshot_list", "snapshot_get", "snapshot_compare", "snapshot_restore",
       "workflow_plan", "workflow_list", "workflow_status", "workflow_validate", "workflow_run", "workflow_recover"];
 
-   private static JsonObject Obj(JsonObject fields, params string[] required) => new() { ["type"] = "object",
+   internal static JsonObject Obj(JsonObject fields, params string[] required) => new() { ["type"] = "object",
       ["properties"] = fields, ["required"] = Strings(required), ["additionalProperties"] = false };
    private static JsonArray Strings(params string[] items) => new(items.Select(s => (JsonNode?)s).ToArray());
-   private static JsonObject Str(int max = 128) => new() { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = max };
-   private static JsonObject Choice(params string[] values) => new() { ["type"] = "string", ["enum"] = Strings(values) };
-   private static JsonObject Int(int min, int max) => new() { ["type"] = "integer", ["minimum"] = min, ["maximum"] = max };
-   private static JsonObject Array(JsonObject items) => new() { ["type"] = "array", ["minItems"] = 1, ["maxItems"] = 32, ["items"] = items };
+   internal static JsonObject Str(int max = 128) => new() { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = max };
+   internal static JsonObject Choice(params string[] values) => new() { ["type"] = "string", ["enum"] = Strings(values) };
+   internal static JsonObject Number(double min, double max) => new() { ["type"] = "number", ["minimum"] = min, ["maximum"] = max };
+   internal static JsonObject Int(int min, int max) => new() { ["type"] = "integer", ["minimum"] = min, ["maximum"] = max };
+   internal static JsonObject Array(JsonObject items) => new() { ["type"] = "array", ["minItems"] = 1, ["maxItems"] = 32, ["items"] = items };
    private static JsonObject Yes() => new() { ["type"] = "boolean", ["const"] = true };
    private static JsonObject Target() => new() { ["oneOf"] = new JsonArray(
       Obj(new() { ["channelId"] = Str(64), ["section"] = Choice("channel","eq","sends","gate","compressor","tools","saturator","limiter"),
@@ -34,7 +35,7 @@ internal static class StudioSchema
    /// <summary>Pubblica lo schema, le proprietà degli effetti e la descrizione operativa.</summary>
    internal static JsonObject Definition(string name)
    {
-      var value = new JsonObject { ["oneOf"] = new JsonArray(Str(), new JsonObject { ["type"] = "number", ["minimum"] = 0, ["maximum"] = 1 }) };
+      var value = new JsonObject { ["oneOf"] = new JsonArray(Str(), Number(0, 1)) };
       var (description, schema) = name switch
       {
          "snapshot_capture" => ("Capture 1–32 observed mixer controls, MIDI routing fields or VST parameters by channel ID. Saves an immutable local snapshot. Use stopped transport and visible channels.",
@@ -78,8 +79,18 @@ internal static class StudioSchema
       {
          "string" => v.TryGetValue<string>(out var s) && !string.IsNullOrWhiteSpace(s) && s.Length <= (int)schema["maxLength"]!,
          "integer" => v.TryGetValue<int>(out var i) && i >= (int)schema["minimum"]! && i <= (int)schema["maximum"]!,
-         "number" => v.TryGetValue<double>(out var n) && double.IsFinite(n) && n is >= 0 and <= 1,
+         "number" => AcceptsNumber(v, schema),
          _ => false
       };
+   }
+
+   private static bool AcceptsNumber(JsonValue value, JsonNode schema)
+   {
+      if (!value.TryGetValue<double>(out var number))
+      {
+         if (!value.TryGetValue<int>(out var integer)) return false;
+         number = integer;
+      }
+      return double.IsFinite(number) && number >= (double)schema["minimum"]! && number <= (double)schema["maximum"]!;
    }
 }
