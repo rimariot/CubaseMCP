@@ -60,7 +60,8 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
          {
             ["name"] = tool.Name, ["description"] = tool.Description, ["inputSchema"] = tool.Schema(),
             ["annotations"] = new JsonObject { ["readOnlyHint"] = !tool.Writes,
-               ["destructiveHint"] = tool.Name == "transport_record", ["openWorldHint"] = false }
+               ["destructiveHint"] = tool.Name is "transport_record" or "recording_start" or "editing_apply" or "automation_write_curve",
+               ["openWorldHint"] = false }
          });
       }
       foreach (var name in ComposerSession.Names) list.Add((JsonNode)ComposerSchema.Definition(name));

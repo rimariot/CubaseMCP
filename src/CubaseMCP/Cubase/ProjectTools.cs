@@ -39,7 +39,23 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
       new("vst_parameter_read", "Read one parameter by index and return its binding, normalized and display values.", false, "context", "channelId", "slot", "instance", "index"),
       new("vst_parameter_set", "Set one observed plugin parameter in the normalized range 0 to 1 and read it back from Cubase. Copy the binding from a parameter read.", true, "channelId", "slot", "instance", "index", "binding", "value"),
       new("midi_record_targets", "Read record-enabled states, MIDI track identities and available routing for recording a composition.", false),
-      new("midi_track_route", "Set and read back one dedicated composer route on the selected MIDI track while stopped. Configure input before output. channel is the score channel, 1 through 16.", true, "channelId", "field", "channel")
+      new("midi_track_route", "Set and read back one dedicated composer route on the selected MIDI track while stopped. Configure input before output. channel is the score channel, 1 through 16.", true, "channelId", "field", "channel"),
+      new("automation_state", "Read automation Read and Write for the selected channel.", false, "context", "channelId"),
+      new("automation_vst_bindings", "Discover continuous automation controls in the first eight host-mapped controls of an insert or instrument. Supply the slot and instance returned by vst_slots.", false, "context", "channelId", "slot", "instance"),
+      new("automation_read_curve", "Sample a continuous mixer binding and cursor positions during independent playback with Read on and Write off.", false, "context", "channelId", "parameter", "binding", "durationMs"),
+      new("automation_set", "Set channel Read or Write while stopped and read both flags back. Confirm changes explicitly.", true, "channelId", "automationMode", "enabled", "confirmed"),
+      new("automation_write_curve", "During 4/4 fixed-tempo playback in native Touch mode, write within the authorized musical range [left,right) on an observed continuous binding. Confirm replacement in that interval. Replay with Write off to check persistence.", true, "channelId", "parameter", "binding", "shape", "from", "to", "durationMs", "left", "right", "format", "confirmed"),
+      new("arrangement_state", "Read current section locators, selection and command availability in Cubase.", false),
+      new("arrangement_chain_observe", "During native Arranger playback, observe a discontinuous jump into a distinct expected 4/4 section within two seconds. Returns both cursor observations.", false, "context", "left", "right", "format"),
+      new("arrangement_section_add", "Insert a native cycle marker at the observed left and right locators. Recall its number to verify storage.", true, "left", "right", "format", "confirmed"),
+      new("arrangement_section_recall", "Recall cycle marker 1 through 9 and return the changed locators. Use a distinct initial range to observe the recall.", true, "marker"),
+      new("arrangement_event_trigger", "Trigger a native Arranger event (1-20) and check the playback jump into its observed bar range. Requires a prepared Arranger track. Playback may start or continue. Stop using transport_stop.", true, "event", "left", "right", "format"),
+      new("editing_selection", "Set locators to the current event selection and return its extent. Requires the Project window and an object selection.", true, "channelId"),
+      new("editing_apply", "Duplicate, move or split the current event selection in the Project window. Confirm the selected events and their observed bounds. Returns post-command extent when verifiable.", true, "channelId", "edit", "left", "right", "cursor", "format", "confirmed"),
+      new("recording_state", "Read recordable tracks, selected channel arm, monitor, meter and clip feedback, transport and locators.", false),
+      new("recording_set", "Prepare a recordable channel by observed ID. Change one arm or monitor flag while stopped without changing track selection.", true, "channelId", "recordMode", "enabled"),
+      new("recording_punch_locate", "Locate the native punch in or out position while stopped. Returns the changed host cursor. Start at a different position to verify it.", true, "punch"),
+      new("recording_start", "Start a confirmed take on exactly the specified armed track IDs. Verify cursor, loop state and locators before Record. Finish with transport_stop.", true, "targets", "cursor", "left", "right", "format", "cycle", "confirmed")
    ];
 
    /// <summary>Avvia una presa solo dopo il controllo atomico del trasporto e delle tracce armate nel bridge.</summary>
@@ -58,9 +74,19 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
          properties[field] = field switch
          {
             "confirmed" => new JsonObject { ["type"] = "boolean", ["const"] = true },
-            "enabled" => new JsonObject { ["type"] = "boolean" },
+            "enabled" or "cycle" => new JsonObject { ["type"] = "boolean" },
+            "automationMode" => EnumSchema("read", "write"),
+            "recordMode" => EnumSchema("arm", "monitor"),
+            "shape" => EnumSchema("linear", "exponential", "sine"),
+            "edit" => EnumSchema("duplicate", "move", "split"),
+            "punch" => EnumSchema("in", "out"),
+            "event" => new JsonObject { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 20 },
+            "durationMs" => new JsonObject { ["type"] = "integer", ["minimum"] = 100, ["maximum"] = 1400 },
+            "marker" => new JsonObject { ["type"] = "integer", ["minimum"] = 1, ["maximum"] = 9 },
+            "targets" => new JsonObject { ["type"] = "array", ["minItems"] = 1, ["maxItems"] = 16, ["uniqueItems"] = true,
+               ["items"] = new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 64 } },
             "bpm" => new JsonObject { ["type"] = "number", ["minimum"] = 20, ["maximum"] = 360 },
-            "value" => new JsonObject { ["type"] = "number", ["minimum"] = 0, ["maximum"] = 1 },
+            "value" or "from" or "to" => new JsonObject { ["type"] = "number", ["minimum"] = 0, ["maximum"] = 1 },
             "binding" => new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 512 },
             "section" => EnumSchema(Sections),
             "field" => EnumSchema("input", "output", "channel"),
@@ -103,12 +129,21 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
             if (args[field] is not JsonArray { Count: >= 1 and <= 16 } ids ||
                ids.Any(id => id is not JsonValue v || !v.TryGetValue<string>(out var s) || string.IsNullOrWhiteSpace(s) || s.Length > 64))
                return false;
+            if (ids.Select(id => (string?)id).Distinct(StringComparer.Ordinal).Count() != ids.Count) return false;
             continue;
          }
          if (args[field] is not JsonValue value) return false;
-         if (field is "confirmed" or "enabled")
+         if (field is "confirmed" or "enabled" or "cycle")
          {
             if (!value.TryGetValue<bool>(out var flag) || (field == "confirmed" && !flag)) return false;
+         }
+         else if (field == "event")
+         {
+            if (!value.TryGetValue<int>(out int n) || n is < 1 or > 20) return false;
+         }
+         else if (field is "marker" or "durationMs")
+         {
+            if (!value.TryGetValue<int>(out var n) || (field == "marker" ? n is < 1 or > 9 : n is < 100 or > 1400)) return false;
          }
          else if (field == "channel")
          {
@@ -122,7 +157,7 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
          {
             if (!value.TryGetValue<double>(out var bpm) || !double.IsFinite(bpm) || bpm is < 20 or > 360) return false;
          }
-         else if (field == "value")
+         else if (field is "value" or "from" or "to")
          {
             if (!value.TryGetValue<double>(out var level) || !double.IsFinite(level) || level is < 0 or > 1) return false;
          }
@@ -130,11 +165,16 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
          {
             if (!value.TryGetValue<string>(out var s) || string.IsNullOrWhiteSpace(s) || s.Length > (field == "binding" ? 512 : 128)) return false;
             if (field == "section" && !Sections.Contains(s, StringComparer.Ordinal)) return false;
+            if (field == "automationMode" && s is not ("read" or "write")) return false;
+            if (field == "recordMode" && s is not ("arm" or "monitor")) return false;
+            if (field == "edit" && s is not ("duplicate" or "move" or "split")) return false;
+            if (field == "punch" && s is not ("in" or "out")) return false;
+            if (field == "shape" && s is not ("linear" or "exponential" or "sine")) return false;
             if (field == "field" && s is not ("input" or "output" or "channel")) return false;
             if (field == "kind" && s is not ("midi" or "audio_mono")) return false;
             if (field == "target" && s is not ("cursor" or "left" or "right")) return false;
             if (field == "direction" && s is not ("first" or "previous" or "next")) return false;
-            if (field == "time" && (!s.Any(char.IsAsciiDigit) || !s.All(c => char.IsAsciiDigit(c) || ".:+-, ".Contains(c)))) return false;
+            if (field is "time" or "left" or "right" or "cursor" && (!s.Any(char.IsAsciiDigit) || !s.All(c => char.IsAsciiDigit(c) || ".:+-, ".Contains(c)))) return false;
          }
       }
       return true;

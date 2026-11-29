@@ -33,6 +33,16 @@ public sealed class ProjectTests
    /// <param name="tool">Name of the operation.</param>
    /// <param name="json">Arguments supplied by the client.</param>
    [Theory]
+   [InlineData("automation_set", """{"context":"p","channelId":"x","automationMode":"write","enabled":true,"confirmed":false}""")]
+   [InlineData("automation_write_curve", """{"context":"p","channelId":"x","parameter":"channel.pan","binding":"p","shape":"other","from":0,"to":1,"durationMs":100,"left":"1.1.1.0","right":"3.1.1.0","format":"bars","confirmed":true}""")]
+   [InlineData("automation_write_curve", """{"context":"p","channelId":"x","parameter":"channel.pan","binding":"p","shape":"linear","from":0,"to":1,"durationMs":100,"confirmed":true}""")]
+   [InlineData("automation_read_curve", """{"context":"p","channelId":"x","parameter":"channel.pan","binding":"p","durationMs":1401}""")]
+   [InlineData("arrangement_section_recall", """{"context":"p","marker":10}""")]
+   [InlineData("arrangement_event_trigger", """{"context":"p","event":21,"left":"2.1.1.0","right":"4.1.1.0","format":"bars"}""")]
+   [InlineData("editing_apply", """{"context":"p","channelId":"x","edit":"duplicate","left":"junk","right":"5.1.1.0","cursor":"4.1.1.0","format":"bars","confirmed":true}""")]
+   [InlineData("recording_start", """{"context":"p","targets":["x","x"],"cursor":"1.1.1.0","left":"1.1.1.0","right":"2.1.1.0","format":"bars","cycle":false,"confirmed":true}""")]
+   [InlineData("recording_set", """{"context":"p","channelId":"x","recordMode":"punch","enabled":true}""")]
+   [InlineData("recording_punch_locate", """{"context":"p","punch":"toggle"}""")]
    [InlineData("transport_record", """{"context":"c"}""")]
    [InlineData("transport_record", """{"context":"c","confirmed":false}""")]
    [InlineData("transport_record", """{"context":"c","confirmed":"true"}""")]

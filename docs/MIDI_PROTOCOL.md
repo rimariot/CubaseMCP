@@ -1,5 +1,13 @@
 # Protocollo MIDI Remote
 
+## Automazione, arrangiamento ed editing 0.7
+
+Le richieste usano i frame di progetto esistenti. L’host conserva lo stato delle operazioni che richiedono più cicli di idle. Un comando mutante viene inviato una sola volta. I comandi nativi di arrangiamento ed editing vengono controllati con `canPerform` nel contesto corrente di Cubase. Un comando elencato nella configurazione di Cubase può risultare indisponibile in quel contesto. [Command binding Steinberg](https://steinbergmedia.github.io/midiremote_api_doc/examples/commandbindings/)
+
+Per una curva, `left` e `right` delimitano la zona autorizzata nella metrica 4/4 del progetto. Il bridge controlla selezione, binding, stato del trasporto, Read e Write, posizione, tempo e margine residuo. Il touch viene rilasciato alla fine della curva o se una precondizione cambia. Ogni passaggio dura da 100 a 1400 ms. Con Write spento, la rilettura associa a ogni valore il display e la posizione effettiva durante una nuova riproduzione. `verified` nella lettura descrive i campioni acquisiti. [Collaudo sul progetto](VERIFICA_0.7.md)
+
+Per leggere i bordi di una selezione, il bridge porta temporaneamente il locatore sinistro sul destro, poi richiede a Cubase di impostarli entrambi sulla selezione. Questa operazione cambia i locatori. Dopo un comando Edit applica la stessa misura e confronta il risultato con la trasformazione attesa. La posizione e la durata degli eventi sono espresse nel formato musicale primario letto dall’host.
+
 ## Porte musicali 0.6
 
 Il sequencer invia messaggi brevi Note On e Note Off con WinMM sulla porta `CubaseMCP Notes N` per il canale N. La porta `CubaseMCP Playback` riceve le uscite delle tracce durante una successiva riproduzione. Comandi e conferme del trasporto continuano a viaggiare sulle due porte SysEx del bridge.

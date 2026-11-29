@@ -47,3 +47,9 @@ La correzione Microsoft riguarda il compilatore/runtime incluso nel prodotto. [A
 Il sequencer C# genera uno spartito in memoria a 480 tick per quarto e pianifica le note di tutte le tracce sullo stesso orologio monotono. Ogni canale musicale dispone di un ingresso virtuale dedicato per consentire la registrazione simultanea su tracce distinte in Cubase. La composizione descrive scala, gradi della progressione e sedicesimi attivi di ciascuna voce.
 
 Per la rilettura si riproducono le parti da Cubase su un’altra porta MIDI. Durante la riproduzione il server apre esclusivamente l’ingresso musicale di ritorno e osserva Note On, Note Off, velocity e timestamp. Gli esiti della trasmissione e del confronto con le note riprodotte sono distinti. [Timestamp WinMM](https://learn.microsoft.com/en-us/windows/win32/multimedia/mim-data)
+
+## Automazione, sezioni ed editing 0.7
+
+Il bridge usa i binding Read, Write e touch della traccia selezionata per scrivere una curva durante il playback. L’autorizzazione è specifica per il parametro e per la finestra di scrittura. Il riscontro di una curva memorizzata si ottiene riproducendo la zona con Write spento e Read attivo.
+
+Le sezioni usano i marker di ciclo di Cubase. Per gli eventi selezionati il bridge usa comandi nativi e controlla i bordi tramite i locatori. L’inserimento di un marker richiede una successiva prova di richiamo. Il Recording Assistant ricontrolla le tracce armate nell’idle che avvia Record. [Binding dei comandi Steinberg](https://steinbergmedia.github.io/midiremote_api_doc/examples/commandbindings/)

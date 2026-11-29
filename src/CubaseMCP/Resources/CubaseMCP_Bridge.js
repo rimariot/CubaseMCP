@@ -37,6 +37,7 @@ page.mOnActivate = function (device, mapping) {
    }
 }
 page.mOnDeactivate = function (device, mapping) {
+   releaseCurveTouch(device)
    device.setState('mapped', '')
    device.setState('context', '')
    device.setState('projectWork', '')
@@ -60,7 +61,7 @@ function appendText(bytes, value) {
 function reply(device, challenge, flags) {
    var bytes = [240, 125, 67, 77, 80, 2]
    for (var i = 0; i < 4; i++) bytes.push(Number(challenge[i]))
-   bytes.push(1, 0, 6, 0, flags)
+   bytes.push(1, 0, 7, 0, flags)
    var name = '', version = ''
    try { name = api.mDefaults.getAppName() } catch (unavailable) {}
    try { version = api.mDefaults.mAppVersion.getVersionString() } catch (unavailable) {}
@@ -181,15 +182,21 @@ var recordBank = host.mMixConsole.makeMixerBankZone('Composer record enable')
 recordBank.includeAudioChannels().includeMIDIChannels().includeInstrumentChannels().includeSamplerChannels().setFollowVisibility(false)
 var midiBank = host.mMixConsole.makeMixerBankZone('Composer MIDI tracks')
 midiBank.includeMIDIChannels().setFollowVisibility(false)
-var recordSlots = [], midiSlots = []
+var recordSlots = [], midiSlots = [], recordControls = []
 function addRecordSlot(index) {
    var channel = recordBank.makeMixerBankChannel(), key = 'composerArm' + index
-   var arm = channel.mValue.mRecordEnable
-   page.makeValueBinding(driver.mSurface.makeCustomValueVariable(key), arm)
-   feedbackKeys.push(key, key + 'Name')
-   arm.mOnProcessValueChange = function (device, mapping, value) {
-      device.setState(key, channelId(channel, mapping) + '|' + (value >= 0.5 ? '1' : '0'))
+   function recordFlag(stateKey, value) {
+      var surface = driver.mSurface.makeCustomValueVariable(stateKey)
+      page.makeValueBinding(surface, value)
+      feedbackKeys.push(stateKey)
+      value.mOnProcessValueChange = function (device, mapping, level) {
+         device.setState(stateKey, channelId(channel, mapping) + '|' + (level >= 0.5 ? '1' : '0'))
+      }
+      return surface
    }
+   recordControls.push({ arm: recordFlag(key, channel.mValue.mRecordEnable),
+      monitor: recordFlag(key + 'Monitor', channel.mValue.mMonitorEnable) })
+   feedbackKeys.push(key + 'Name')
    channel.mOnTitleChange = function (device, mapping, title) { device.setState(key + 'Name', title) }
    recordSlots.push(channel)
    midiSlots.push(midiBank.makeMixerBankChannel())
@@ -202,10 +209,11 @@ function recordTargets(device, mapping) {
    for (var i = 0; i < 16; i++) {
       var id = channelId(recordSlots[i], mapping)
       if (!id) continue
-      var key = 'composerArm' + i, arm = device.getState(key)
+      var key = 'composerArm' + i, arm = device.getState(key), monitor = device.getState(key + 'Monitor')
       var isMidi = midi.indexOf(id) >= 0
       var track = { channelId: id, name: device.getState(key + 'Name'), midi: isMidi,
-         armed: arm === id + '|1' ? true : (arm === id + '|0' ? false : null) }
+         armed: arm === id + '|1' ? true : (arm === id + '|0' ? false : null),
+         monitor: monitor === id + '|1' ? true : (monitor === id + '|0' ? false : null) }
       if (isMidi && device.getState('direct') === '1') {
          var object = recordSlots[i].getRuntimeID(mapping)
          if (object > 0 && access.getObjectUniqueIDString(mapping, object) === id)
@@ -277,6 +285,11 @@ function bindMix(section, name, parent, hostValue, kind) {
    var surface = driver.mSurface.makeCustomValueVariable('mix_' + key)
    page.makeValueBinding(surface, hostValue)
    mixParameters[key] = { key: key, section: section, parent: parent, surface: surface, kind: kind }
+   if (kind === 'continuous' && surface.mTouchState) {
+      var touch = driver.mSurface.makeCustomValueVariable('touch_' + key)
+      surface.mTouchState.bindTo(touch)
+      mixParameters[key].touch = touch
+   }
    if (!mixSections[section]) mixSections[section] = []
    mixSections[section].push(key)
    var fields = ['value', 'display', 'label', 'sample']
@@ -301,6 +314,7 @@ function registerMix() {
    bindMix('channel', 'mute', v, v.mMute, 'switch')
    bindMix('channel', 'solo', v, v.mSolo, 'switch')
    bindMix('channel', 'automationWrite', v, v.mAutomationWrite, 'readOnly')
+   bindMix('channel', 'automationRead', v, v.mAutomationRead, 'readOnly')
    var eq = mixChannel.mChannelEQ
    for (var band = 1; band <= 4; band++) {
       var b = eq['mBand' + band]
@@ -342,7 +356,18 @@ registerMix()
 var vstSlots = []
 function addVstSlot(key, object) {
    if (!object) return
-   vstSlots.push({ key: key, host: object })
+   var slot = { key: key, host: object, controls: [] }
+   vstSlots.push(slot)
+   if (key.indexOf('strip.') !== 0) {
+      object.mParameterBankZone.setWrapAround(false)
+      for (var i = 0; i < 8; i++) {
+         var name = key + '.' + (i + 1)
+         bindMix('plugin', name, object, object.mParameterBankZone.makeParameterValue(), 'continuous')
+         var control = mixParameters['plugin.' + name]
+         control.slot = slot
+         slot.controls.push(control)
+      }
+   }
    feedbackKeys.push(key + 'identity', key + 'write')
    object.mOnChangePluginIdentity = function (device, mapping, name, vendor, version, format) {
       mixField(device, mapping, key, 'identity', JSON.stringify([name, vendor, version, format]))
@@ -536,6 +561,7 @@ function serviceMix(device, mapping, job) {
    if (job.tool !== 'mixconsole_set' || !Object.prototype.hasOwnProperty.call(mixParameters, a.parameter))
       return { status: 'failed', reason: 'unknown_parameter' }
    var target = mixParameters[a.parameter]
+   if (target.slot) return { status: 'failed', reason: 'use_automation_or_vst_tool' }
    var observed = mixObservation(device, mapping, id, target)
    if (!observed.available) return { status: failure, reason: 'parameter_unavailable', observed: observed }
    if (target.kind === 'meter' || target.kind === 'readOnly') return { status: 'failed', reason: 'read_only' }
@@ -660,6 +686,7 @@ function matches(job, state) {
       case 'transport_play': return state.playing === true && state.stopped === false
       case 'transport_stop': return state.playing === false && state.stopped === true && state.recording === false
       case 'composer_begin':
+      case 'recording_start':
       case 'transport_record': return state.recording === true && state.playing === true && state.stopped === false
       case 'transport_set_cycle': return state.cycle === a.enabled
       case 'transport_set_metronome': return state.metronome === a.enabled
@@ -687,6 +714,17 @@ function dispatchProject(device, mapping, job, state) {
    switch (job.tool) {
       case 'transport_play': controls.playing.setProcessValue(device, 1); break
       case 'transport_stop': controls.stopped.setProcessValue(device, 1); break
+      case 'recording_start':
+         if (!state.stopped || state.cycle !== a.cycle || !timeMatches(state.cursor, a.cursor, a.format) ||
+            !timeMatches(state.left, a.left, a.format) || !timeMatches(state.right, a.right, a.format)) return 'transport_changed'
+         if (a.cycle && !(ticks(a.left) <= ticks(a.cursor) && ticks(a.cursor) < ticks(a.right) && ticks(a.left) >= 0)) return 'invalid_loop_range'
+         var prepared = recordTargets(device, mapping)
+         if (!prepared.complete || !Array.isArray(a.targets) || !a.targets.length ||
+            prepared.tracks.some(function (t) { return t.armed === null || t.armed !== (a.targets.indexOf(t.channelId) >= 0) }) ||
+            prepared.tracks.filter(function (t) { return t.armed }).length !== a.targets.length) return 'armed_tracks_changed'
+         if (a.confirmed !== true) return 'confirmation_required'
+         controls.recording.setProcessValue(device, 1)
+         break
       case 'composer_begin':
          if (!state.stopped || state.cycle !== false || Math.abs(state.bpm - a.bpm) > 0.0001 ||
             !state.cursor || state.cursor.format !== a.format || state.cursor.time.replace(/\s/g, '') !== a.time) return 'transport_changed'
@@ -788,19 +826,329 @@ function serviceNavigation(device, mapping, job) {
    return result
 }
 
+// Comandi pubblicati da Cubase nella configurazione dei comandi da tastiera.
+var studioCommands = {}
+function studioCommand(key, group, name) {
+   var button = driver.mSurface.makeCustomValueVariable('studio_' + key)
+   studioCommands[key] = { button: button, binding: page.makeCommandBinding(button, group, name) }
+}
+studioCommand('selection', 'Transport', 'Locators to Selection')
+studioCommand('addSection', 'Transport', 'Insert Cycle Marker')
+studioCommand('duplicate', 'Edit', 'Duplicate')
+studioCommand('move', 'Edit', 'Move to Cursor')
+studioCommand('split', 'Edit', 'Split at Cursor')
+for (var marker = 1; marker <= 9; marker++) studioCommand('recall' + marker, 'Transport', 'Recall Cycle Marker ' + marker)
+for (var eventIndex = 1; eventIndex <= 20; eventIndex++) studioCommand('event' + eventIndex, 'Arranger', 'Trigger Arranger Event ' + eventIndex)
+studioCommand('punchIn', 'Transport', 'To Punch In Position')
+studioCommand('punchOut', 'Transport', 'To Punch Out Position')
+
+function available(mapping, key) {
+   return !!studioCommands[key] && studioCommands[key].binding.canPerform(mapping)
+}
+function press(device, mapping, key) {
+   if (!available(mapping, key)) return false
+   var button = studioCommands[key].button
+   button.setProcessValue(device, 1)
+   button.setProcessValue(device, 0)
+   return true
+}
+function remember(device, job) { device.setState('projectWork', JSON.stringify(job)) }
+function timeMatches(value, requested, format) {
+   return value && value.format === format && value.time.replace(/\s/g, '') === String(requested).replace(/\s/g, '')
+}
+// Il contratto di editing musicale usa una griglia in 4/4 con 480 tick per quarto.
+function ticks(value) {
+   var parts = String(value).replace(/\s/g, '').match(/^(\d+)\.(\d+)\.(\d+)\.(\d+)$/)
+   if (!parts || +parts[1] < 1 || +parts[2] < 1 || +parts[2] > 4 ||
+      +parts[3] < 1 || +parts[3] > 4 || +parts[4] >= 120) return -1
+   return (+parts[1] - 1) * 1920 + (+parts[2] - 1) * 480 + (+parts[3] - 1) * 120 + (+parts[4])
+}
+function studioFlag(device, id, key) {
+   var value = readMixField(device, id, key, 'value')
+   return value === null ? null : Number(value) >= 0.5
+}
+function automationState(device, id) {
+   return { channelId: id, read: studioFlag(device, id, 'channel.automationRead'), write: studioFlag(device, id, 'channel.automationWrite') }
+}
+function releaseCurveTouch(device) {
+   var key = device.getState('curveTouch')
+   if (key && mixParameters[key] && mixParameters[key].touch) {
+      mixParameters[key].touch.setProcessValue(device, 0)
+      device.setState('curveTouch', '')
+   }
+}
+// I controlli della superficie VST sono ordinati dall'host. Risolvere il tag per nome univoco sul plugin.
+function vstCurveControls(device, mapping, id, slot, instance) {
+   var target = resolveVstSlot(device, mapping, id, slot)
+   if (!target.object || target.info.instance !== instance) return null
+   var result = [], tags = {}, count = target.info.parameterCount
+   if (count > 2048) return result
+   for (var i = 0; i < count; i++) {
+      var tag = access.getParameterTagByIndex(mapping, target.object, i)
+      var title = '#' + access.getParameterTitle(mapping, target.object, tag, 96)
+      tags[title] = Object.prototype.hasOwnProperty.call(tags, title) ? null : tag
+   }
+   slot.controls.forEach(function (control) {
+      var observed = mixObservation(device, mapping, id, control)
+      var tag = tags['#' + observed.title]
+      if (observed.available && control.touch && typeof tag === 'number' &&
+         access.getParameterProcessValueType(mapping, target.object, tag) === 'continuous' && access.isParameterAutomatable(mapping, target.object, tag)) {
+         observed.binding = JSON.stringify([target.info.instance, tag, observed.title, observed.binding])
+         result.push(observed)
+      }
+   })
+   return result
+}
+function curveObservation(device, mapping, id, control, binding, write) {
+   if (!control) return null
+   var observed = mixObservation(device, mapping, id, control)
+   if (!observed.available || !control.slot) return observed
+   var evidence
+   try { evidence = JSON.parse(binding) } catch (invalid) { return null }
+   var target = resolveVstSlot(device, mapping, id, control.slot), tag = evidence && evidence[1]
+   if (!target.object || !Array.isArray(evidence) || !validIndex(tag) || target.info.instance !== evidence[0] ||
+      observed.title !== evidence[2] || observed.binding !== evidence[3] ||
+      access.getParameterTitle(mapping, target.object, tag, 96) !== observed.title ||
+      access.getParameterProcessValueType(mapping, target.object, tag) !== 'continuous' || !access.isParameterAutomatable(mapping, target.object, tag) ||
+      (write && device.getState('curveTouch') !== control.key && access.getParameterEditLockState(mapping, target.object, tag))) return null
+   observed.binding = JSON.stringify([target.info.instance, tag, observed.title, observed.binding])
+   observed.value = access.getParameterProcessValue(mapping, target.object, tag)
+   observed.display = access.getParameterDisplayValue(mapping, target.object, tag)
+   return observed
+}
+function sampleCurve(device, mapping, job, id, state) {
+   var a = job.args, now = Date.now(), modes = automationState(device, id)
+   var control = mixParameters[a.parameter]
+   var value = curveObservation(device, mapping, id, control, a.binding, false)
+   if (!value || !value.available || value.binding !== a.binding || !modes.read || modes.write !== false ||
+      !state.playing || state.recording !== false || state.cycle !== false || !state.cursor ||
+      !(a.durationMs >= 100 && a.durationMs <= 1400)) return { status: 'failed', reason: 'replay_preconditions' }
+   if (!job.samples) { job.samples = []; job.started = now }
+   var previous = job.samples[job.samples.length - 1]
+   if (!previous || (previous.position !== state.cursor.time && now - job.lastSample >= 45)) {
+      job.samples.push({ position: state.cursor.time, value: value.value, display: value.display, cursorSampleMs: state.cursorSampleMs })
+      job.lastSample = now
+   }
+   if (now - job.started >= a.durationMs) return { status: job.samples.length > 1 ? 'verified' : 'unknown',
+      observed: { channelId: id, parameter: a.parameter, format: state.cursor.format, samples: job.samples } }
+   remember(device, job)
+}
+function serviceJump(device, mapping, job, state) {
+   var a = job.args, observe = job.tool === 'arrangement_chain_observe', arranger = observe || job.tool === 'arrangement_event_trigger'
+   var current = state.cursor && ticks(state.cursor.time)
+   var key = arranger ? 'event' + a.event : (a.punch === 'in' ? 'punchIn' : 'punchOut')
+   if (!state.cursor || state.recording !== false || (!arranger && !state.stopped)) return { status: job.sent ? 'unknown' : 'failed', reason: 'transport_changed' }
+   if (observe && state.playing !== true) return { status: 'failed', reason: 'playback_required' }
+   if (arranger && ((!observe && (!validIndex(a.event) || a.event < 1 || a.event > 20)) || state.cycle !== false ||
+      state.cursor.format !== a.format || ticks(a.left) < 0 || ticks(a.right) <= ticks(a.left) || current < 0 || !(state.bpm > 0)))
+      return { status: 'failed', reason: 'invalid_arranger_range' }
+   if (!arranger && a.punch !== 'in' && a.punch !== 'out') return { status: 'failed', reason: 'invalid_punch' }
+   if (!job.started) {
+      // Escludere posizioni raggiungibili con il normale avanzamento prima del timeout.
+      if (arranger && current < ticks(a.right) && current + state.bpm * 480 * 2.5 / 60 >= ticks(a.left))
+         return { status: 'failed', reason: 'choose_distinct_start_position' }
+      if (!observe && !available(mapping, key)) return { status: 'failed', reason: 'command_unavailable' }
+      job.started = Date.now()
+      job.before = state.cursor.time
+      if (!observe) { job.sent = job.started; press(device, mapping, key) }
+      remember(device, job)
+   } else if (state.cursor.time !== job.before && (!arranger || (state.playing && ticks(a.left) <= current && current < ticks(a.right))))
+      return { status: 'verified', before: job.before, observed: state }
+   else if (Date.now() - job.started > 1800) return { status: 'unknown', reason: 'jump_unverified', observed: state }
+}
+function serviceCurve(device, mapping, job, id, state) {
+   var a = job.args, control = mixParameters[a.parameter]
+   var modes = automationState(device, id)
+   var value = curveObservation(device, mapping, id, control, a.binding, true)
+   if (!value || !value.available || value.binding !== a.binding || !control.touch || a.confirmed !== true ||
+      !modes.read || !modes.write || state.playing !== true || state.recording !== false || state.cycle !== false ||
+      ['linear','exponential','sine'].indexOf(a.shape) < 0 || !(a.from >= 0 && a.from <= 1 && a.to >= 0 && a.to <= 1) ||
+      !(a.durationMs >= 100 && a.durationMs <= 1400)) {
+      releaseCurveTouch(device)
+      return { status: job.sent ? 'unknown' : 'failed', reason: 'curve_precondition_changed' }
+   }
+   var now = Date.now()
+   var pos = state.cursor && ticks(state.cursor.time), left = ticks(a.left), right = ticks(a.right)
+   var age = now - Number(state.cursorSampleMs), bpm = state.bpm
+   if (!state.cursor || state.cursor.format !== a.format || left < 0 || pos < left || pos >= right ||
+      !(bpm > 0) || age < 0 || age > 350 || (job.sent && (bpm !== job.bpm || pos < job.previousTick)) ||
+      pos + (age + (job.sent ? 0 : a.durationMs) + 200) * bpm * 480 / 60000 >= right) {
+      releaseCurveTouch(device)
+      return { status: job.sent ? 'unknown' : 'failed', reason: 'outside_authorized_interval' }
+   }
+   job.previousTick = pos
+   if (!job.sent) {
+      job.sent = now
+      job.bpm = bpm
+      job.start = state.cursor
+      job.steps = 0
+      device.setState('curveTouch', a.parameter)
+      control.touch.setProcessValue(device, 1)
+   }
+   if (job.ended) {
+      if (Math.abs(value.value - a.to) > 0.002 && now - job.ended < 350) return
+      releaseCurveTouch(device)
+      var ok = Math.abs(value.value - a.to) <= 0.002 && job.steps >= 2
+      return { status: ok ? 'sent' : 'unknown', reason: ok ? 'replay_with_write_off' : 'endpoint_unverified',
+         observed: { channelId: id, parameter: a.parameter, start: job.start, end: job.end, steps: job.steps, value: value.value } }
+   }
+   var p = Math.min(1, (now - job.sent) / a.durationMs)
+   var fraction = a.shape === 'sine' ? (1 - Math.cos(Math.PI * p)) / 2 : (a.shape === 'exponential' ? (Math.exp(3 * p) - 1) / (Math.exp(3) - 1) : p)
+   control.surface.setProcessValue(device, a.from + (a.to - a.from) * fraction)
+   job.steps++
+   if (p === 1) { job.ended = now; job.end = state.cursor }
+   remember(device, job)
+}
+
+function recordingState(device, mapping, id, transport) {
+   var bank = recordTargets(device, mapping)
+   var selected = bank.tracks.filter(function (track) { return track.channelId === id })[0]
+   return { channelId: id, arm: selected ? selected.armed : null, monitor: selected ? selected.monitor : null,
+      tracks: bank.tracks, complete: bank.complete, transport: transport,
+      level: mixObservation(device, mapping, id, mixParameters['meters.vu']),
+      clip: mixObservation(device, mapping, id, mixParameters['meters.clip']) }
+}
+function serviceSwitch(device, mapping, job, id, transport) {
+   var a = job.args, recording = job.tool === 'recording_set', mode = recording ? a.recordMode : a.automationMode
+   var known = recording ? ['arm', 'monitor'] : ['read', 'write']
+   if (known.indexOf(mode) < 0 || typeof a.enabled !== 'boolean' || (!recording && a.confirmed !== true))
+      return { status: 'failed', reason: 'invalid_arguments' }
+   var state, surface
+   if (recording) {
+      var index = recordSlots.slice(0, 16).map(function (c) { return channelId(c, mapping) }).indexOf(a.channelId)
+      if (index < 0) return { status: job.sent ? 'unknown' : 'failed', reason: 'not_recordable' }
+      var target = recordTargets(device, mapping).tracks.filter(function (t) { return t.channelId === a.channelId })[0]
+      state = { channelId: a.channelId, arm: target.armed, monitor: target.monitor }
+      surface = recordControls[index][mode]
+   } else {
+      state = automationState(device, id)
+      surface = mixParameters[mode === 'read' ? 'channel.automationRead' : 'channel.automationWrite'].surface
+   }
+   if (state[mode] === a.enabled) return { status: 'verified', observed: state }
+   if (state[mode] === null) return { status: 'failed', reason: 'control_unavailable' }
+   if (job.sent) return Date.now() - job.sent < 1200 ? null : { status: 'unknown', reason: 'switch_mismatch', observed: state }
+   job.sent = Date.now()
+   surface.setProcessValue(device, a.enabled ? 1 : 0)
+   remember(device, job)
+}
+function sectionState(device, mapping, state) {
+   var commands = {}
+   Object.keys(studioCommands).forEach(function (key) { commands[key] = available(mapping, key) })
+   return { left: state.left, right: state.right, cursor: state.cursor, selectedId: channelId(mixChannel, mapping), commands: commands }
+}
+function serviceTimeline(device, mapping, job, state) {
+   var a = job.args, observed = sectionState(device, mapping, state), now = Date.now()
+   if (!state.left || !state.right || !state.cursor) return { status: 'failed', reason: 'locators_unavailable' }
+   var left = ticks(state.left.time), right = ticks(state.right.time), cursor = ticks(state.cursor.time)
+   if (left < 0 || right < 0 || cursor < 0) return { status: 'failed', reason: 'bars_beats_required' }
+   if (job.tool === 'arrangement_section_recall') {
+      if (!validIndex(a.marker) || a.marker < 1 || a.marker > 9) return { status: 'failed', reason: 'invalid_marker' }
+      if (!job.sent) {
+         if (!available(mapping, 'recall' + a.marker)) return { status: 'failed', reason: 'command_unavailable' }
+         job.sent = now
+         job.previous = [left, right]
+         press(device, mapping, 'recall' + a.marker)
+         remember(device, job)
+      } else if (left < right && (left !== job.previous[0] || right !== job.previous[1]))
+         return { status: 'verified', observed: observed }
+      else if (now - job.sent > 1100) return { status: 'unknown', reason: 'locators_unchanged', observed: observed }
+      return
+   }
+   if (job.tool === 'arrangement_section_add') {
+      if (!timeMatches(state.left, a.left, a.format) || !timeMatches(state.right, a.right, a.format) || left >= right || a.confirmed !== true)
+         return { status: 'failed', reason: 'range_changed', observed: observed }
+      if (!available(mapping, 'addSection')) return { status: 'failed', reason: 'command_unavailable' }
+      job.sent = now
+      press(device, mapping, 'addSection')
+      return { status: 'sent', reason: 'recall_marker_to_verify', observed: observed }
+   }
+   var edit = job.tool === 'editing_apply'
+   if (edit && (!timeMatches(state.cursor, a.cursor, a.format) || a.confirmed !== true ||
+      ['duplicate','move','split'].indexOf(a.edit) < 0)) return { status: job.applied ? 'unknown' : 'failed', reason: 'edit_target_changed' }
+   if (!job.sent) {
+      if (!available(mapping, 'selection') || (edit && !available(mapping, a.edit))) return { status: 'failed', reason: 'command_unavailable' }
+      job.sent = now
+      // Un intervallo collassato distingue un richiamo reale dai locatori rimasti invariati senza selezione.
+      times.left.setTime(mapping, state.right.time)
+      job.phase = 'collapsed'
+      remember(device, job)
+      return
+   }
+   if (now - job.sent > 2100) return { status: job.applied ? 'unknown' : 'failed', reason: 'selection_unverified', observed: observed }
+   if (job.phase === 'collapsed' && left === right) {
+      if (!press(device, mapping, 'selection')) return { status: job.applied ? 'unknown' : 'failed', reason: 'no_selection' }
+      job.phase = 'measuring'
+      remember(device, job)
+      return
+   }
+   if (job.phase === 'applied') {
+      times.left.setTime(mapping, state.right.time)
+      job.phase = 'collapsed'
+      remember(device, job)
+      return
+   }
+   if (job.phase !== 'measuring' || left >= right) return
+   if (!edit) return { status: 'verified', observed: observed }
+   var l = ticks(a.left), r = ticks(a.right)
+   if (!job.applied) {
+      if (!timeMatches(state.left, a.left, a.format) || !timeMatches(state.right, a.right, a.format) ||
+         (a.edit === 'split' && !(l < cursor && cursor < r)) || (a.edit === 'move' && cursor === l))
+         return { status: 'failed', reason: 'selection_or_cursor_mismatch', observed: observed }
+      if (!available(mapping, a.edit)) return { status: 'failed', reason: 'command_unavailable' }
+      job.applied = true
+      press(device, mapping, a.edit)
+      job.phase = 'applied'
+      remember(device, job)
+      return
+   }
+   var match = a.edit === 'duplicate' ? left === r && right - left === r - l :
+      (a.edit === 'move' ? left === cursor && right - left === r - l : (left === l && right === cursor || left === cursor && right === r))
+   return { status: match ? 'verified' : 'unknown', reason: match ? 'selection_bounds_match' : 'inspect_resulting_events', observed: observed }
+}
+function serviceStudio(device, mapping, job) {
+   var a = job.args, id = channelId(mixChannel, mapping), state = transportState(device)
+   if (job.tool === 'arrangement_state') return { status: 'verified', observed: sectionState(device, mapping, state) }
+   if (job.tool === 'recording_state') return { status: 'verified', observed: recordingState(device, mapping, id, state) }
+   if (['automation_state','automation_vst_bindings','automation_write_curve','automation_read_curve','automation_set','recording_set','editing_selection','editing_apply',
+      'arrangement_section_add','arrangement_section_recall','arrangement_event_trigger','arrangement_chain_observe','recording_punch_locate'].indexOf(job.tool) < 0) return { status: 'failed', reason: 'unknown_operation' }
+   if (!a || a.context !== device.getState('context') || (job.tool.indexOf('arrangement_') !== 0 && job.tool !== 'recording_punch_locate' && job.tool !== 'recording_set' && (!id || a.channelId !== id)) ||
+      api.mDefaults.getAppName() !== 'Cubase') {
+      if (job.tool === 'automation_write_curve') releaseCurveTouch(device)
+      return { status: job.sent ? 'unknown' : 'failed', reason: 'stale_target' }
+   }
+   if (job.tool === 'automation_state') return { status: 'verified', observed: automationState(device, id) }
+   if (job.tool === 'automation_vst_bindings') {
+      var slot = vstSlots.filter(function (s) { return s.key === a.slot })[0]
+      var bindings = slot && vstCurveControls(device, mapping, id, slot, a.instance)
+      return bindings ? { status: 'verified', observed: { channelId: id, instance: a.instance, controls: bindings } } :
+         { status: 'failed', reason: 'instance_unavailable' }
+   }
+   if (!job.sent && !job.started && Date.now() - job.received > 1200) return { status: 'failed', reason: 'expired_before_send' }
+   if (job.tool === 'automation_read_curve') return sampleCurve(device, mapping, job, id, state)
+   if (job.tool === 'arrangement_event_trigger' || job.tool === 'arrangement_chain_observe' || job.tool === 'recording_punch_locate')
+      return serviceJump(device, mapping, job, state)
+   if (job.tool === 'automation_write_curve') return serviceCurve(device, mapping, job, id, state)
+   if (state.stopped !== true || state.recording !== false) return { status: job.sent ? 'unknown' : 'failed', reason: 'stopped_transport_required' }
+   if (job.tool === 'recording_set' || job.tool === 'automation_set') return serviceSwitch(device, mapping, job, id, state)
+   return serviceTimeline(device, mapping, job, state)
+}
+
 function serviceProject(device, mapping) {
    var work = device.getState('projectWork')
    if (!work) return
    var job = JSON.parse(work)
    var result
    try {
-      if (job.tool === 'midi_track_route') result = serviceRoute(device, mapping, job)
+      if (/^(automation_|arrangement_|editing_|recording_)/.test(job.tool) && job.tool !== 'recording_start')
+         result = serviceStudio(device, mapping, job)
+      else if (job.tool === 'midi_track_route') result = serviceRoute(device, mapping, job)
       else if (job.tool.indexOf('vst_') === 0) result = serviceVst(device, mapping, job)
       else if (job.tool === 'mixconsole_read' || job.tool === 'mixconsole_set' || job.tool === 'mixconsole_meters')
          result = serviceMix(device, mapping, job)
       else result = serviceNavigation(device, mapping, job)
       if (!result) return
    } catch (error) {
+      if (job.tool === 'automation_write_curve') releaseCurveTouch(device)
       result = { status: job.sent ? 'unknown' : 'failed', reason: 'host_error', detail: String(error).slice(0, 160) }
    }
    device.setState('projectWork', '')

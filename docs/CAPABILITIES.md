@@ -18,14 +18,14 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 | Cursore e locatori | Display temporale primario, collaudato su Artist 16.0.5 | Tre posizioni impostate e rilette a trasporto fermo nel formato «Misure e movimenti» |
 | Elenco, navigazione e selezione tracce | Banco MixConsole e selezione canale, collaudati su Artist 16.0.5 | Finestra di otto canali visibili. Selezione per ID, cambio e ripristino del banco con controllo degli ID |
 | Creazione MIDI e audio mono | Command binding e rilettura del banco, collaudati su Artist 16.0.5 | «Audio 02» verificata direttamente. «MIDI 02» verificata con ricevuta dopo conferma nel dialogo nativo. Richiede uno slot libero |
-| Punch, marker, tempo track e metrica | Binding o comandi candidati | Da verificare per singola operazione |
+| Abilitazione automatica di punch, tempo track e metrica | Binding o comandi candidati | La 0.7 verifica le posizioni di punch e i marker di ciclo. L’abilitazione di punch automatico, i cambi di tempo e di metrica richiedono prove distinte |
 | Identità persistente del progetto, colori, cartelle, routing, template e salvataggio via MCP | Sperimentale, comandi e oggetti host | La 0.3 identifica l’attivazione della pagina MIDI Remote e il canale selezionato. L’identità persistente del progetto resta sconosciuta |
 | Banco MixConsole | Banco MIDI Remote, collaudato su Artist 16.0.5 | Sette canali osservati. Selezione riletta per tracce, canale FX, Stereo In e Stereo Out |
 | Fader, pan, mute, solo ed EQ | Binding del canale selezionato, collaudati su Artist 16.0.5 | Quattro bande EQ con attivazione, tipo, guadagno, frequenza e Q. Scrittura e lettura dal canale audio |
 | Channel strip | Slot nativi e banchi parametri, collaudati su Artist 16.0.5 | Controlli dei processori caricati in gate, compressor, tools, saturator e limiter. Nomi e valori dipendono dal modulo |
 | Send FX | Slot di mandata MIDI Remote, collaudati su Artist 16.0.5 | Attivazione, livello e pre/post verificati sulla mandata 1 verso il canale FX. Destinazione configurata in Cubase |
 | Meter canale | Callback MIDI Remote, collaudati su Artist 16.0.5 | Valori normalizzati, testo della DAW e tempo di campionamento. Osservati silenzio, segnale e clip disattivato. [Misure e limiti](VERIFICA_0.4.md) |
-| Armamento e monitor | Oggetti MIDI Remote documentati | Controllo fuori dal catalogo MixConsole della 0.4 |
+| Armamento e monitor | Banco MIDI Remote, collaudato su Artist 16.0.5 | Il Recording Assistant modifica i flag per ID a trasporto fermo e rilegge il banco. Verificato con due tracce MIDI mentre era selezionato un canale audio |
 | Identità dei plugin | MIDI Remote e DirectAccess, collaudati su Artist 16.0.5 | MonoDelay in insert, cinque istanze strip e HALion Sonic nello slot strumento. Distinzione tra posizione vuota e indisponibile |
 | Parametri VST | DirectAccess, collaudata su Artist 16.0.5 | Paginazione, valori normalizzati e formattati, modifica e ripristino. Riletti Mix, Threshold e S1 Pan. [Misure e limiti](VERIFICA_0.5.md) |
 | Note e composizione multitraccia | WinMM e trasporto MIDI Remote, collaudati su Artist 16.0.5 | Due parti registrate simultaneamente. La riproduzione a tracce disarmate ha restituito tutte le 40 note attese. [Misure e limiti](VERIFICA_0.6.md) |
@@ -33,8 +33,11 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 | Routing e armamento delle tracce MIDI | Banco MIDI Remote e DirectAccess, collaudati su Artist 16.0.5 | Riletti i due ingressi, l’uscita comune, i canali 1 e 2 e lo stato di armamento. Impostazione individuale del routing sulla traccia selezionata |
 | CC, pitch bend e voice leading | Da valutare | Il formato dello spartito 0.6 descrive eventi di nota |
 | Lettura/modifica note esistenti, punti di automazione e timeline | Sperimentale | Nessuna garanzia di accesso arbitrario ai dati delle parti |
-| Chord Track/Pads, Scale Assistant, Arranger, editing audio, take e comping | Sperimentale, comandi candidati | Verificare la singola funzione in Artist e la possibilità di osservare l'esito |
-| Automation Read/Write, curve e registrazione multi/loop | Sperimentale, MIDI e comandi candidati | Conferma per registrare e protezione delle automazioni esistenti |
+| Chord Track/Pads, Scale Assistant, elaborazione audio, selezione delle take e comping | Sperimentale, comandi candidati | Richiedono verifica della singola funzione e del relativo riscontro in Artist |
+| Automation Read/Write e curve | Binding MIDI Remote, touch, feedback e DirectAccess | Volume, panorama, livello di una mandata FX e Feedback di MonoDelay collaudati su Artist 16.0.5. Le curve richiedono conferma, canale, binding e intervallo musicale. La successiva riproduzione legge i valori con Write spento |
+| Sezioni e catena Arranger | Marker di ciclo, comandi nativi e cursore | Inserimento del marker e richiamo indipendente della sezione. Osservato il salto della catena A → B. Nel progetto di collaudo il comando MIDI Remote di trigger numerato risultava indisponibile |
+| Editing degli eventi selezionati | Comandi Edit e locatori di Cubase | Duplicazione, spostamento al cursore e divisione. Riletti i bordi dell’oggetto risultante, con la finestra Progetto attiva |
+| Recording Assistant | Banco MIDI Remote e trasporto, collaudati su Artist 16.0.5 | Armamento, monitor, stato dei meter, controllo degli ID della presa, registrazione in ciclo e localizzazione dei punti di punch. [Risultati e limiti](VERIFICA_0.7.md) |
 | Snapshot selettivi, confronto, ripristino e workflow | Sperimentale | Dipendono da identità persistente e read-back delle capacità scoperte |
 | Mixing, mastering, loudness, true peak, FFT e analisi adattiva | Sperimentale | Accesso alle misure di SuperVision da provare. Audio Probe richiede approvazione |
 | UI Automation | Ultima via da valutare | Nessuna azione qualificata per questa via nella 0.1 |

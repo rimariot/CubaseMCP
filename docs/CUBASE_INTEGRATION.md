@@ -2,6 +2,8 @@
 
 ## Installazione
 
+L’eseguibile 0.7 aggiorna anche lo script ufficiale 0.6.0. Per automazione, editing e Recording Assistant bastano le due porte di controllo. La configurazione degli ingressi di registrazione rimane quella scelta nella DAW. [Procedura ed esiti in Artist](VERIFICA_0.7.md)
+
 Con l’eseguibile 0.3 `--install-bridge` riconosce e aggiorna il driver ufficiale 0.2.0. Una copia personalizzata è preservata. Le prove di trasporto e gestione tracce sono raccolte nel [verbale 0.3](VERIFICA_0.3.md).
 
 L’installer 0.4 riconosce anche lo script ufficiale 0.3.0. Nel progetto di collaudo l’handshake ha restituito `bridgeVersion: "0.4.0"` e `hostVersion: "16.0.5"` dopo la ricarica in Cubase. [Controlli e misure MixConsole](VERIFICA_0.4.md)

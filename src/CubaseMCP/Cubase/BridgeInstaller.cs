@@ -40,7 +40,8 @@ internal static class BridgeInstaller
             const string version030 = "AA39B6578B26D5827572E48EEC35426D000F16150A4A7D850F671510C011DFAD";
             const string version040 = "1B06DD26F366198F1FD655B567F20F018356254448A5A51E8049651C49816DEB";
             const string version050 = "69F9F8F578FB62F50516E7AF05FC01B998AD58A4E54F57490EC8D7F9225B11B9";
-            if (installed is not (version020 or version030 or version040 or version050))
+            const string version060 = "CEA1373C49975E549C6640A2165227389ED82D75C5132618CDFC33B71A884EF8";
+            if (installed is not (version020 or version030 or version040 or version050 or version060))
                throw new IOException($"A different bridge already exists: {target}");
             candidate.Close();
             existing.Close();
