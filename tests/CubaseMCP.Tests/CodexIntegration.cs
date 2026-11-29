@@ -54,7 +54,7 @@ internal static class CodexIntegration
 
          await Call("initialize", new JsonObject
          {
-            ["clientInfo"] = new JsonObject { ["name"] = "cubasemcp_test", ["version"] = "0.3.0" },
+            ["clientInfo"] = new JsonObject { ["name"] = "cubasemcp_test", ["version"] = "0.4.0" },
             ["capabilities"] = new JsonObject { ["experimentalApi"] = true }
          });
          await peer.Send("""{"method":"initialized"}""");
@@ -76,7 +76,7 @@ internal static class CodexIntegration
                ["threadId"] = thread, ["server"] = "cubase-local", ["tool"] = name, ["arguments"] = new JsonObject()
             });
             var data = JsonNode.Parse((string)result["content"]![0]!["text"]!);
-            bool expectedError = !Program.ReadOnlyNames.Contains(name) || (!requireBridge && name is "transport_state" or "tracks_list"
+            bool expectedError = !Program.ReadOnlyNames.Contains(name) || (!requireBridge && name is "transport_state" or "tracks_list" or "mixconsole_channels"
                && (string?)data?["status"] != "verified");
             Program.Check(((bool?)result["isError"] == true) == expectedError && data is JsonObject, "Codex invokes " + name);
             if (requireBridge && name == "cubase_status") Program.CheckLiveBridge(data!.AsObject());

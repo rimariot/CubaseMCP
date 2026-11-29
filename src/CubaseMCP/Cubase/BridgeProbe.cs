@@ -43,6 +43,7 @@ internal sealed class BridgeProbe(IBridgeTransport transport)
       try
       {
          var request = ProjectProtocol.Request(RandomNumberGenerator.GetInt32(1 << 28), tool.Name, arguments);
+         if (request.Length > ProjectProtocol.RequestCapacity) return Failure("failed", "request_too_large");
          return transport.ExchangeProject(request, TimeSpan.FromSeconds(4), token)
             ?? Failure(tool.Writes ? "unknown" : "failed", "timeout");
       }

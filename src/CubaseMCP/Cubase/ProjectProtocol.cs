@@ -16,6 +16,8 @@ namespace CubaseMCP.Cubase;
 internal static class ProjectProtocol
 {
    internal const int Capacity = 8192;
+   /// <summary>Dimensione massima di una richiesta processabile dal bridge ES5.</summary>
+   internal const int RequestCapacity = 2048;
 
    /// <summary>Codifica un comando con testo JSON ASCII e una sfida di quattro byte.</summary>
    internal static byte[] Request(int challenge, string tool, JsonObject args)

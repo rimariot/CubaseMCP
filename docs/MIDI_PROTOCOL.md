@@ -1,5 +1,11 @@
 # Protocollo MIDI Remote
 
+## Controlli MixConsole 0.4
+
+Le richieste del mixer usano gli opcode di progetto 03/04. Il banco del mixer comprende fino a otto canali visibili per volta e include i bus esposti da Cubase. Letture e scritture sul dettaglio del canale richiedono `context` e `channelId`. La scrittura richiede anche l’identità `binding` ottenuta leggendo il parametro disponibile. Un cambio di selezione o di binding invalida la richiesta. La registrazione o la scrittura dell’automazione attiva sul canale bloccano le modifiche ai parametri.
+
+Le osservazioni riportano l’ultimo feedback dell’host. Dopo una modifica il bridge attende il callback di ritorno, confronta il valore normalizzato con una tolleranza di 0,0001 e restituisce l’osservazione. Quando la DAW quantizza su un valore diverso, la scadenza restituisce `unknown / readback_mismatch` con il valore effettivo. Le richieste troppo grandi vengono respinte prima della trasmissione. [Dati delle prove](VERIFICA_0.4.md)
+
 ## Operazioni di progetto 0.3
 
 L’handshake originale continua a usare gli opcode 01/02. Le operazioni di progetto usano lo stesso prefisso, opcode 03 per la richiesta e 04 per la risposta, sfida a quattro byte, versione wire 01, payload JSON ASCII e terminatore F7. Il server mantiene un buffer WinMM di 8192 byte. I caratteri Unicode nei valori JSON viaggiano come escape. Il timeout di risposta ai comandi è quattro secondi. Un frame di scrittura privo di risposta non viene ritrasmesso.

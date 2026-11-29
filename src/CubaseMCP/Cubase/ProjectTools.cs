@@ -27,7 +27,13 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
       new("tracks_bank", "Move the eight-channel bank and read back its members.", true, "direction"),
       new("track_select", "Select an accessible channel using its current Cubase ID.", true, "channelId"),
       new("track_create", "Request one MIDI or mono audio track. If Cubase opens its Add Track dialog, finish it and pass the receipt to track_create_verify.", true, "kind"),
-      new("track_create_verify", "Read back a track creation after completing Cubase's own dialog.", false, "context", "receipt")
+      new("track_create_verify", "Read back a track creation after completing Cubase's own dialog.", false, "context", "receipt"),
+      new("mixconsole_channels", "List visible channels in the MixConsole bank, including accessible input and output buses.", false),
+      new("mixconsole_bank", "Move the MixConsole bank and read back its members.", true, "direction"),
+      new("mixconsole_select", "Select a visible MixConsole channel by ID and read back the selection.", true, "channelId"),
+      new("mixconsole_read", "Read controls on the selected channel in one section. Use mixconsole_channels and mixconsole_select to identify the channel. Return normalized values, the host display and binding identities.", false, "context", "channelId", "section"),
+      new("mixconsole_set", "Set one observed control on the selected channel and verify host feedback. Copy parameter and binding from mixconsole_read. Use 0 or 1 for switches.", true, "channelId", "parameter", "binding", "value"),
+      new("mixconsole_meters", "Read the selected channel's latest host meter samples, including sample times and display units where exposed.", false, "context", "channelId")
    ];
 
    private IEnumerable<string> Required => Writes ? Fields.Prepend("context") : Fields;
@@ -45,6 +51,9 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
             "confirmed" => new JsonObject { ["type"] = "boolean", ["const"] = true },
             "enabled" => new JsonObject { ["type"] = "boolean" },
             "bpm" => new JsonObject { ["type"] = "number", ["minimum"] = 20, ["maximum"] = 360 },
+            "value" => new JsonObject { ["type"] = "number", ["minimum"] = 0, ["maximum"] = 1 },
+            "binding" => new JsonObject { ["type"] = "string", ["minLength"] = 1, ["maxLength"] = 512 },
+            "section" => EnumSchema(Sections),
             "kind" => EnumSchema("midi", "audio_mono"),
             "target" => EnumSchema("cursor", "left", "right"),
             "direction" => EnumSchema("previous", "next", "first"),
@@ -63,6 +72,8 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
       return new() { ["type"] = "string", ["enum"] = choices };
    }
 
+   private static readonly string[] Sections = ["channel", "eq", "sends", "gate", "compressor", "tools", "saturator", "limiter"];
+
    /// <summary>Valida tutti gli argomenti prima di aprire una porta o inviare un comando.</summary>
    internal bool Accepts(JsonObject args)
    {
@@ -78,9 +89,14 @@ internal sealed record ProjectTool(string Name, string Description, bool Writes,
          {
             if (!value.TryGetValue<double>(out var bpm) || !double.IsFinite(bpm) || bpm is < 20 or > 360) return false;
          }
+         else if (field == "value")
+         {
+            if (!value.TryGetValue<double>(out var level) || !double.IsFinite(level) || level is < 0 or > 1) return false;
+         }
          else
          {
-            if (!value.TryGetValue<string>(out var s) || string.IsNullOrWhiteSpace(s) || s.Length > 128) return false;
+            if (!value.TryGetValue<string>(out var s) || string.IsNullOrWhiteSpace(s) || s.Length > (field == "binding" ? 512 : 128)) return false;
+            if (field == "section" && !Sections.Contains(s, StringComparer.Ordinal)) return false;
             if (field == "kind" && s is not ("midi" or "audio_mono")) return false;
             if (field == "target" && s is not ("cursor" or "left" or "right")) return false;
             if (field == "direction" && s is not ("first" or "previous" or "next")) return false;

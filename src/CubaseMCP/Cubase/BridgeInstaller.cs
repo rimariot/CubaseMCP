@@ -37,7 +37,8 @@ internal static class BridgeInstaller
             var installed = Convert.ToHexString(SHA256.HashData(existing));
             if (installed == Convert.ToHexString(SHA256.HashData(candidate))) return target;
             const string version020 = "B36C9FD9156BBA2DF219772B498F139F1BC89D3C55646C960A963B1A66994EC4";
-            if (installed != version020)
+            const string version030 = "AA39B6578B26D5827572E48EEC35426D000F16150A4A7D850F671510C011DFAD";
+            if (installed is not (version020 or version030))
                throw new IOException($"A different bridge already exists: {target}");
             candidate.Close();
             existing.Close();

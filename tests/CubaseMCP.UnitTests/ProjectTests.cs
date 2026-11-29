@@ -42,6 +42,11 @@ public sealed class ProjectTests
    [InlineData("project_locate", """{"context":"c","target":"cursor","time":"invalid","format":"bars"}""")]
    [InlineData("track_select", """{"context":"c","channelId":""}""")]
    [InlineData("track_create", """{"context":"c","kind":"arbitrary"}""")]
+   [InlineData("mixconsole_read", """{"context":"c","channelId":"id","section":"plugin"}""")]
+   [InlineData("mixconsole_meters", """{"channelId":"id"}""")]
+   [InlineData("mixconsole_set", """{"context":"c","channelId":"id","parameter":"channel.volume","binding":"b","value":1.1}""")]
+   [InlineData("mixconsole_set", """{"context":"c","channelId":"id","parameter":"channel.volume","value":0.5}""")]
+   [InlineData("mixconsole_set", """{"context":"c","channelId":"id","parameter":"channel.volume","binding":"b","value":"0.5"}""")]
    public void RejectsInvalidArguments(string tool, string json)
    {
       var transport = new LostReply();
@@ -60,6 +65,22 @@ public sealed class ProjectTests
          new JsonObject { ["context"] = "observed", ["kind"] = "midi" }, TestContext.Current.CancellationToken);
       Assert.Equal("unknown", (string?)result["status"]);
       Assert.Equal(1, transport.Transmissions);
+   }
+
+   /// <summary>Rejects an oversized ASCII-escaped binding before a MIDI write is attempted.</summary>
+   [Fact]
+   public void BoundsEncodedMixRequest()
+   {
+      var transport = new LostReply();
+      var args = new JsonObject
+      {
+         ["context"] = "observed", ["channelId"] = "channel", ["parameter"] = "eq.2.gain",
+         ["binding"] = new string('楽', 400), ["value"] = 0.5
+      };
+      var result = new BridgeProbe(transport).Execute(ProjectTool.All.Single(t => t.Name == "mixconsole_set"),
+         args, TestContext.Current.CancellationToken);
+      Assert.Equal("request_too_large", (string?)result["reason"]);
+      Assert.Equal(0, transport.Transmissions);
    }
 
    /// <summary>Accepts the matching response with Unicode text and rejects wrong revisions and nonces.</summary>

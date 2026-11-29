@@ -5,7 +5,7 @@
 | 0.1 MCP Core | Un EXE, STDIO, cinque strumenti di consultazione e inventario WinMM | Build, publish, suite sul binario e client Codex |
 | 0.2 Cubase Integration | Bridge ES5, handshake, discovery e nuova verifica a ogni lettura | Handshake verificato su Artist 16.0.5, nel progetto vuoto e con un canale audio selezionato. [Collaudo](CUBASE_INTEGRATION.md) |
 | 0.3 Transport & Project | Trasporto, navigazione e tracce accessibili | Verificati su Artist 16.0.5 registrazione autorizzata e arresto, stato del trasporto, tempo, cursore, locatori, banco e creazione audio mono e MIDI. [Collaudo](VERIFICA_0.3.md) |
-| 0.4 MixConsole | Canali, volumi, pan, EQ, strip, send e meter esposti | Discovery e confronto con MixConsole |
+| 0.4 MixConsole | Canali, fader, pan, mute, solo, EQ, strip, send e meter | Verificati su Artist 16.0.5 con cinque moduli strip, mandata FX e riproduzione di un segnale audio. [Collaudo](VERIFICA_0.4.md) |
 | 0.5 VST Intelligence | Plugin degli slot accessibili e relativi parametri | Discovery dinamica, unità, lettura e controllo delle modifiche |
 | 0.6 MIDI & Composer | Sequencer C#, generazione e registrazione MIDI interna a Cubase | Timing misurato, verifica della registrazione, rilascio delle note su interruzione |
 | 0.7 Automation & Arrangement | Automazione, arrangiamento, editing e Recording Assistant | Protezione delle automazioni esistenti e prove per comando/edizione |

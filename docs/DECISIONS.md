@@ -30,3 +30,9 @@ La correzione Microsoft riguarda il compilatore/runtime incluso nel prodotto. [A
 - Conservare l’handshake 0.2. Due nuovi opcode SysEx trasportano richieste e risposte JSON ASCII con identificatore correlato. Lo stesso lock serializza diagnostica e comandi sulle porte di controllo. Una mutazione scaduta ha esito sconosciuto e non viene ritrasmessa.
 - Leggere trasporto e posizione dai callback dell’host. Per le scritture, confrontare l’osservazione della DAW in un callback successivo con il valore richiesto. Associare ogni mutazione al contesto di attivazione della pagina e proteggere l’avvio della registrazione con conferma esplicita.
 - Enumerare i canali per banco, conservando gli identificatori restituiti da Cubase anche in presenza di nomi duplicati. Verificare la selezione con l’identità del canale selezionato e la creazione con il confronto degli identificatori prima e dopo il comando nativo.
+
+## MixConsole 0.4
+
+- Usare i binding MIDI Remote del canale selezionato per fader, pan, interruttori, EQ, moduli strip e mandate. Esporre i nomi, i valori normalizzati e le unità ricevuti dai callback host. Usare il banco parametri del modulo strip per ottenere i controlli del processore effettivamente caricato.
+- Indirizzare ogni richiesta al canale osservato tramite ID e contesto. Per le scritture verificare anche l’identità del parametro letto e confrontare il valore con un callback successivo della DAW. Conservare la scala normalizzata della DAW per evitare conversioni arbitrarie di dB, Hz e Q.
+- Leggere i meter dai callback di Cubase e riportare data del campione e unità disponibili. Un valore assente e un campione di silenzio devono restare distinguibili. [API MIDI Remote](https://steinbergmedia.github.io/midiremote_api_doc/)

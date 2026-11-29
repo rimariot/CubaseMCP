@@ -60,7 +60,7 @@ function appendText(bytes, value) {
 function reply(device, challenge, flags) {
    var bytes = [240, 125, 67, 77, 80, 2]
    for (var i = 0; i < 4; i++) bytes.push(Number(challenge[i]))
-   bytes.push(1, 0, 3, 0, flags)
+   bytes.push(1, 0, 4, 0, flags)
    var name = '', version = ''
    try { name = api.mDefaults.getAppName() } catch (unavailable) {}
    try { version = api.mDefaults.mAppVersion.getVersionString() } catch (unavailable) {}
@@ -138,14 +138,13 @@ function observeTime(key, locator) {
    }
 }
 
-function bindTrack(index) {
-   var channel = channelBank.makeMixerBankChannel()
-   var key = 'track' + index
+function bindBankSlot(bank, members, key) {
+   var channel = bank.makeMixerBankChannel()
    var select = driver.mSurface.makeCustomValueVariable(key)
    page.makeValueBinding(select, channel.mValue.mSelected)
    feedbackKeys.push(key)
    channel.mOnTitleChange = function (device, mapping, title) { device.setState(key, title) }
-   slots.push({ channel: channel, select: select, key: key })
+   members.push({ channel: channel, select: select, key: key })
 }
 
 function addCommand(kind, name) {
@@ -165,9 +164,163 @@ display.mOnChangeTempoBPM = function (device, mapping, bpm) { device.setState('t
 observeTime('cursor', display.mPrimary.mTransportLocator)
 observeTime('left', display.mPrimary.mCycleLocatorLeft)
 observeTime('right', display.mPrimary.mCycleLocatorRight)
-for (var slot = 0; slot < 8; slot++) bindTrack(slot)
+var mixerBank = host.mMixConsole.makeMixerBankZone('CubaseMCP MixConsole')
+mixerBank.includeAudioChannels().includeMIDIChannels().includeInstrumentChannels().includeSamplerChannels()
+   .includeGroupChannels().includeFXChannels().includeVCAChannels().includeInputChannels().includeOutputChannels().setFollowVisibility(true)
+var mixerSlots = []
+for (var slot = 0; slot < 8; slot++) {
+   bindBankSlot(channelBank, slots, 'track' + slot)
+   bindBankSlot(mixerBank, mixerSlots, 'mixChannel' + slot)
+}
 addCommand('midi', 'MIDI')
 addCommand('audio_mono', 'Audio Mono')
+
+// I binding seguono la selezione della DAW. Ogni callback conserva anche l'ID del canale sorgente.
+var mixChannel = host.mTrackSelection.mMixerChannel
+var mixParameters = {}
+var mixSections = {}
+
+function mixField(device, mapping, key, field, value) {
+   var id = channelId(mixChannel, mapping)
+   if (!id) return
+   device.setState(key + field, id + '|' + value)
+}
+
+function readMixField(device, channel, key, field) {
+   var raw = device.getState(key + field)
+   var prefix = channel + '|'
+   return raw && raw.indexOf(prefix) === 0 ? raw.slice(prefix.length) : null
+}
+
+function bindMix(section, name, parent, hostValue, kind) {
+   if (!hostValue) return
+   var key = section + '.' + name
+   var surface = driver.mSurface.makeCustomValueVariable('mix_' + key)
+   page.makeValueBinding(surface, hostValue)
+   mixParameters[key] = { key: key, section: section, parent: parent, surface: surface, kind: kind }
+   if (!mixSections[section]) mixSections[section] = []
+   mixSections[section].push(key)
+   var fields = ['value', 'display', 'label', 'sample']
+   for (var i = 0; i < fields.length; i++) feedbackKeys.push(key + fields[i])
+   hostValue.mOnProcessValueChange = function (device, mapping, value) {
+      if (typeof value !== 'number' || !isFinite(value)) return
+      mixField(device, mapping, key, 'value', value)
+      mixField(device, mapping, key, 'sample', Date.now())
+   }
+   hostValue.mOnDisplayValueChange = function (device, mapping, display, units) {
+      mixField(device, mapping, key, 'display', JSON.stringify([display, units]))
+   }
+   hostValue.mOnTitleChange = function (device, mapping, owner, title) {
+      mixField(device, mapping, key, 'label', JSON.stringify([owner, title]))
+   }
+}
+
+function registerMix() {
+   var v = mixChannel.mValue
+   bindMix('channel', 'volume', v, v.mVolume, 'continuous')
+   bindMix('channel', 'pan', v, v.mPan, 'continuous')
+   bindMix('channel', 'mute', v, v.mMute, 'switch')
+   bindMix('channel', 'solo', v, v.mSolo, 'switch')
+   bindMix('channel', 'automationWrite', v, v.mAutomationWrite, 'readOnly')
+   var eq = mixChannel.mChannelEQ
+   for (var band = 1; band <= 4; band++) {
+      var b = eq['mBand' + band]
+      bindMix('eq', band + '.on', b, b.mOn, 'switch')
+      bindMix('eq', band + '.gain', b, b.mGain, 'continuous')
+      bindMix('eq', band + '.frequency', b, b.mFreq, 'continuous')
+      bindMix('eq', band + '.q', b, b.mQ, 'continuous')
+      bindMix('eq', band + '.type', b, b.mFilterType, 'stepped')
+   }
+   var strip = mixChannel.mInsertAndStripEffects.mStripEffects
+   var modules = ['Gate', 'Compressor', 'Tools', 'Saturator', 'Limiter']
+   for (var i = 0; i < modules.length; i++) {
+      var module = strip['m' + modules[i]], section = modules[i].toLowerCase()
+      bindMix(section, 'on', module, module.mOn, 'switch')
+      bindMix(section, 'bypass', module, module.mBypass, 'switch')
+      module.mParameterBankZone.setWrapAround(false)
+      for (var p = 1; p <= 16; p++) {
+         bindMix(section, String(p), module, module.mParameterBankZone.makeParameterValue(), 'parameter')
+      }
+   }
+   for (var send = 0; send < mixChannel.mSends.getSize(); send++) {
+      var s = mixChannel.mSends.getByIndex(send), prefix = (send + 1) + '.'
+      bindMix('sends', prefix + 'on', s, s.mOn, 'switch')
+      bindMix('sends', prefix + 'prePost', s, s.mPrePost, 'switch')
+      bindMix('sends', prefix + 'level', s, s.mLevel, 'continuous')
+   }
+   bindMix('meters', 'vu', v, v.mVUMeter, 'meter')
+   bindMix('meters', 'max', v, v.mVUMeterMax, 'meter')
+   bindMix('meters', 'peak', v, v.mVUMeterPeak, 'meter')
+   bindMix('meters', 'clip', v, v.mVUMeterClip, 'meter')
+   for (var ch = 0; ch < 2; ch++) {
+      bindMix('meters', 'vu' + (ch + 1), v, v.getVUChannelMeterByChannelIndex(ch), 'meter')
+      bindMix('meters', 'max' + (ch + 1), v, v.getVUMeterMaxByChannelIndex(ch), 'meter')
+   }
+}
+
+registerMix()
+
+function mixObservation(device, mapping, id, param) {
+   var key = param.key
+   var sample = readMixField(device, id, key, 'value')
+   var label = JSON.parse(readMixField(device, id, key, 'label') || '[null,null]')
+   var display = JSON.parse(readMixField(device, id, key, 'display') || '[null,null]')
+   var observed = { parameter: key, kind: param.kind, available: false }
+   if (sample === null || (!label[1] && !display[0])) return observed
+   if (param.kind !== 'meter' && !label[1]) return observed
+   if (param.section === 'sends') {
+      var slot = key.split('.')[1]
+      var destination = JSON.parse(readMixField(device, id, 'sends.' + slot + '.level', 'label') || '[null,null]')
+      if (!destination[0] || !destination[1] || destination[0] === slot) return observed
+   }
+   observed.available = true
+   observed.value = Number(sample)
+   observed.owner = label[0] || null
+   observed.title = label[1] || null
+   observed.display = display[0] || null
+   observed.units = display[1] || null
+   if (param.kind === 'meter') observed.sampleTimeMs = Number(readMixField(device, id, key, 'sample'))
+   else if (param.kind !== 'readOnly') observed.binding = JSON.stringify([param.parent.getRuntimeID(mapping), label[0], label[1]])
+   return observed
+}
+
+function serviceMix(device, mapping, job) {
+   var a = job.args, id = channelId(mixChannel, mapping)
+   var failure = job.sent ? 'unknown' : 'failed'
+   if (!a || a.context !== device.getState('context')) return { status: failure, reason: 'stale_context' }
+   if (!id || a.channelId !== id) return { status: failure, reason: 'channel_selection_changed', selectedId: id }
+   if (job.tool === 'mixconsole_read' || job.tool === 'mixconsole_meters') {
+      var section = job.tool === 'mixconsole_meters' ? 'meters' : a.section
+      if (!Object.prototype.hasOwnProperty.call(mixSections, section)) return { status: 'failed', reason: 'unknown_section' }
+      var controls = mixSections[section].map(function (key) { return mixObservation(device, mapping, id, mixParameters[key]) })
+      return { status: 'verified', observed: { channelId: id, section: section, controls: controls } }
+   }
+   if (job.tool !== 'mixconsole_set' || !Object.prototype.hasOwnProperty.call(mixParameters, a.parameter))
+      return { status: 'failed', reason: 'unknown_parameter' }
+   var target = mixParameters[a.parameter]
+   var observed = mixObservation(device, mapping, id, target)
+   if (!observed.available) return { status: failure, reason: 'parameter_unavailable', observed: observed }
+   if (target.kind === 'meter' || target.kind === 'readOnly') return { status: 'failed', reason: 'read_only' }
+   if (observed.binding !== a.binding) return { status: failure, reason: 'binding_changed', observed: observed }
+   if (typeof a.value !== 'number' || !(a.value >= 0 && a.value <= 1) ||
+      (target.kind === 'switch' && a.value !== 0 && a.value !== 1)) return { status: 'failed', reason: 'invalid_value' }
+   var feedbackTime = Number(readMixField(device, id, target.key, 'sample'))
+   if ((!job.sent || feedbackTime >= job.sent) && Math.abs(observed.value - a.value) < 0.0001)
+      return { status: 'verified', channelId: id, observed: observed }
+   if (job.sent) {
+      if (Date.now() - job.sent < 1600) return null
+      return { status: 'unknown', reason: 'readback_mismatch', observed: observed }
+   }
+   if (Date.now() - job.received > 1200) return { status: 'failed', reason: 'expired_before_send' }
+   if (api.mDefaults.getAppName() !== 'Cubase') return { status: 'failed', reason: 'unverified_host' }
+   if (flag(device, 'recording') !== false) return { status: 'failed', reason: 'recording_or_unknown' }
+   var automation = readMixField(device, id, 'channel.automationWrite', 'value')
+   if (Number(automation) >= 0.5) return { status: 'failed', reason: 'automation_write_active' }
+   job.sent = Date.now()
+   target.surface.setProcessValue(device, a.value)
+   device.setState('projectWork', JSON.stringify(job))
+   return null
+}
 
 function flag(device, key) {
    var value = device.getState(key)
@@ -191,13 +344,13 @@ function channelId(channel, mapping) {
    return typeof id === 'string' && id.length && !/^[{}0-]+$/.test(id) ? id : null
 }
 
-function trackState(device, mapping) {
+function trackState(device, mapping, members) {
    var tracks = []
-   for (var i = 0; i < slots.length; i++) {
-      var id = channelId(slots[i].channel, mapping)
-      if (id) tracks.push({ slot: i, channelId: id, name: device.getState(slots[i].key) || null })
+   for (var i = 0; i < members.length; i++) {
+      var id = channelId(members[i].channel, mapping)
+      if (id) tracks.push({ slot: i, channelId: id, name: device.getState(members[i].key) || null })
    }
-   return { bankSize: slots.length, tracks: tracks, selectedId: channelId(host.mTrackSelection.mMixerChannel, mapping) }
+   return { bankSize: members.length, tracks: tracks, selectedId: channelId(host.mTrackSelection.mMixerChannel, mapping) }
 }
 
 function projectReply(device, nonce, result) {
@@ -270,7 +423,9 @@ function matches(job, state) {
       case 'project_locate':
          var t = state[a.target]
          return t && t.format === a.format && t.time.replace(/\s/g, '') === a.time.replace(/\s/g, '')
+      case 'mixconsole_select':
       case 'track_select': return state.selectedId === a.channelId
+      case 'mixconsole_bank':
       case 'tracks_bank': return JSON.stringify(job.beforeIds) !== JSON.stringify(trackIds(state))
       case 'track_create':
          return !!matchingTrack(state, state.selectedId) && job.beforeIds.indexOf(state.selectedId) < 0 &&
@@ -308,13 +463,16 @@ function dispatchProject(device, mapping, job, state) {
          if (typeof a.time !== 'string' || !/^[0-9.:+, -]{1,128}$/.test(a.time) || !/[0-9]/.test(a.time)) return 'invalid_time'
          times[a.target].setTime(mapping, a.time)
          break
+      case 'mixconsole_select':
       case 'track_select':
          var target = matchingTrack(state, a.channelId)
          if (!target) return 'channel_unavailable'
-         slots[target.slot].select.setProcessValue(device, 1)
+         var members = job.tool === 'mixconsole_select' ? mixerSlots : slots
+         members[target.slot].select.setProcessValue(device, 1)
          break
+      case 'mixconsole_bank':
       case 'tracks_bank':
-         var actions = channelBank.mAction
+         var actions = job.tool === 'mixconsole_bank' ? mixerBank.mAction : channelBank.mAction
          if (a.direction === 'next') actions.mNextBank.trigger(mapping)
          else if (a.direction === 'previous') actions.mPrevBank.trigger(mapping)
          else if (a.direction === 'first') actions.mResetBank.trigger(mapping)
@@ -334,43 +492,53 @@ function dispatchProject(device, mapping, job, state) {
    return null
 }
 
+function serviceNavigation(device, mapping, job) {
+   var result
+   if (job.sent && job.tool === 'track_create' && !job.released) {
+      addTracks[job.args.kind].control.setProcessValue(device, 0)
+      job.released = true
+      device.setState('projectWork', JSON.stringify(job))
+   }
+   var mixer = job.tool === 'mixconsole_channels' || job.tool === 'mixconsole_bank' || job.tool === 'mixconsole_select'
+   var isTrack = mixer || job.tool.indexOf('track') === 0
+   var state = isTrack ? trackState(device, mapping, mixer ? mixerSlots : slots) : transportState(device)
+   if (job.tool === 'transport_state' || job.tool === 'tracks_list' || job.tool === 'mixconsole_channels') result = { status: 'verified', observed: state }
+   else if (job.tool === 'track_create_verify') result = verifyCreation(device, job, state)
+   else if (!job.sent) {
+      if (isTrack) job.beforeIds = trackIds(state)
+      if (Date.now() - job.received > 1200) result = { status: 'failed', reason: 'expired_before_send' }
+      else {
+         // Impostare il flag prima di invocare la DAW per gestire eccezioni dopo una scrittura.
+         job.sent = Date.now()
+         var reason = dispatchProject(device, mapping, job, state)
+         if (reason) result = { status: 'failed', reason: reason, observed: state }
+         else { device.setState('projectWork', JSON.stringify(job)); return }
+      }
+   } else if (!job.args || job.args.context !== device.getState('context')) {
+      result = { status: 'unknown', reason: 'context_changed' }
+   } else if (matches(job, state)) result = { status: 'verified', observed: state }
+   else if (job.tool === 'track_create' && Date.now() - job.sent >= 600) {
+      job.receipt = job.nonce.join('.') + '-' + String(job.sent)
+      device.setState('creation', JSON.stringify(job))
+      result = { status: 'sent', reason: 'awaiting_creation_readback', receipt: job.receipt, observed: state }
+   } else if (Date.now() - job.sent >= 1800) {
+      result = (job.tool === 'tracks_bank' || job.tool === 'mixconsole_bank') ? { status: 'failed', reason: 'bank_unchanged', observed: state } :
+         { status: 'unknown', reason: 'readback_mismatch', observed: state }
+   }
+   else return
+   return result
+}
+
 function serviceProject(device, mapping) {
    var work = device.getState('projectWork')
    if (!work) return
    var job = JSON.parse(work)
    var result
    try {
-      if (job.sent && job.tool === 'track_create' && !job.released) {
-         addTracks[job.args.kind].control.setProcessValue(device, 0)
-         job.released = true
-         device.setState('projectWork', JSON.stringify(job))
-      }
-      var isTrack = job.tool.indexOf('track') === 0
-      var state = isTrack ? trackState(device, mapping) : transportState(device)
-      if (job.tool === 'transport_state' || job.tool === 'tracks_list') result = { status: 'verified', observed: state }
-      else if (job.tool === 'track_create_verify') result = verifyCreation(device, job, state)
-      else if (!job.sent) {
-         if (isTrack) job.beforeIds = trackIds(state)
-         if (Date.now() - job.received > 1200) result = { status: 'failed', reason: 'expired_before_send' }
-         else {
-            // Impostare il flag prima di invocare la DAW per gestire eccezioni dopo una scrittura.
-            job.sent = Date.now()
-            var reason = dispatchProject(device, mapping, job, state)
-            if (reason) result = { status: 'failed', reason: reason, observed: state }
-            else { device.setState('projectWork', JSON.stringify(job)); return }
-         }
-      } else if (!job.args || job.args.context !== device.getState('context')) {
-         result = { status: 'unknown', reason: 'context_changed' }
-      } else if (matches(job, state)) result = { status: 'verified', observed: state }
-      else if (job.tool === 'track_create' && Date.now() - job.sent >= 600) {
-         job.receipt = job.nonce.join('.') + '-' + String(job.sent)
-         device.setState('creation', JSON.stringify(job))
-         result = { status: 'sent', reason: 'awaiting_creation_readback', receipt: job.receipt, observed: state }
-      } else if (Date.now() - job.sent >= 1800) {
-         result = job.tool === 'tracks_bank' ? { status: 'failed', reason: 'bank_unchanged', observed: state } :
-            { status: 'unknown', reason: 'readback_mismatch', observed: state }
-      }
-      else return
+      if (job.tool === 'mixconsole_read' || job.tool === 'mixconsole_set' || job.tool === 'mixconsole_meters')
+         result = serviceMix(device, mapping, job)
+      else result = serviceNavigation(device, mapping, job)
+      if (!result) return
    } catch (error) {
       result = { status: job.sent ? 'unknown' : 'failed', reason: 'host_error', detail: String(error).slice(0, 160) }
    }

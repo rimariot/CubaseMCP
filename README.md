@@ -1,6 +1,6 @@
-# CubaseMCP 0.3
+# CubaseMCP 0.4
 
-Server MCP locale per Codex su Windows x64. La versione 0.3 controlla trasporto, cursore, locatori e tracce accessibili in Cubase Artist. Ogni scrittura restituisce l’esito della lettura di ritorno oppure la causa per cui la verifica è ancora aperta. [Collaudo su Cubase Artist 16.0.5](docs/VERIFICA_0.3.md)
+Server MCP locale per Codex su Windows x64. La versione 0.4 aggiunge i controlli MixConsole ai comandi di trasporto e progetto. Legge i meter e verifica ogni modifica a fader, pan, mute, solo, EQ, channel strip e mandate attraverso i valori restituiti dalla DAW. [Collaudo su Cubase Artist 16.0.5](docs/VERIFICA_0.4.md)
 
 ## Avvio rapido con Codex
 
@@ -12,7 +12,7 @@ dotnet publish src/CubaseMCP -c Release -r win-x64
 $server = (Resolve-Path '.\src\CubaseMCP\bin\Release\net10.0\win-x64\publish\CubaseMCP.exe').Path
 ```
 
-È possibile copiare il solo `CubaseMCP.exe` in una posizione stabile. Il runtime .NET e lo script del bridge sono incorporati nell’eseguibile. Il PDB generato dal linker serve per il debug. La cartella di consegna è `artifacts\0.3.0\win-x64`. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
+È possibile copiare il solo `CubaseMCP.exe` in una posizione stabile. Il runtime .NET e lo script del bridge sono incorporati nell’eseguibile. Il PDB generato dal linker serve per il debug. La cartella di consegna è `artifacts\0.4.0\win-x64`. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
 Per registrare **in modo persistente** il server nel proprio profilo Codex, impostare `$server` sul percorso definitivo dell'EXE ed eseguire i seguenti comandi. Il primo scrive la configurazione del profilo. La forma con il doppio trattino è stata verificata con `codex mcp add --help` e con una registrazione temporanea sulla CLI installata.
 
@@ -41,11 +41,17 @@ Gli strumenti diagnostici e le letture di trasporto e banco accettano un oggetto
 | `tracks_list`, `tracks_bank` | Finestra di otto canali visibili con nomi, ID e selezione. Spostamenti con `next`, `previous` e `first` |
 | `track_select` | Seleziona per `channelId` e verifica l’ID attivo in Cubase |
 | `track_create`, `track_create_verify` | Richiede una traccia MIDI o audio mono. Dopo l’eventuale dialogo di Cubase, la ricevuta permette di verificare il nuovo ID senza ripetere la creazione |
+| `mixconsole_channels`, `mixconsole_bank`, `mixconsole_select` | Elenca i canali visibili nel banco del mixer, inclusi i bus di ingresso e uscita. Sposta il banco o seleziona il canale per ID |
+| `mixconsole_read` | Legge una sezione del canale selezionato. Sezioni disponibili: `channel`, `eq`, `gate`, `compressor`, `tools`, `saturator`, `limiter`, `sends` |
+| `mixconsole_set` | Imposta un solo controllo e restituisce il valore riletto. Richiede `context`, `channelId`, `parameter`, `binding` e il valore normalizzato `value` |
+| `mixconsole_meters` | Legge i campioni VU, massimo, picco, clip e i primi due canali di misura, con disponibilità e orario del callback |
+
+Per cambiare il volume, usare `mixconsole_channels`, selezionare il canale con `mixconsole_select` e leggere la sezione `channel`. Copiare `parameter` e `binding` del fader disponibile in `mixconsole_set`. Il valore in ingresso va da 0 a 1 e il campo `display` contiene la rappresentazione di Cubase. Nei controlli di tipo `switch` usare 0 oppure 1. Le mandate diventano disponibili dopo l’assegnazione di una destinazione in Cubase. [Esempio e risultati misurati](docs/VERIFICA_0.4.md)
 
 ## Collegare Cubase Artist
 
 1. Avviare loopMIDI e creare le due porte virtuali `CubaseMCP Control In` e `CubaseMCP Control Out`.
-2. Eseguire `& $server --install-bridge` nel profilo Windows usato da Cubase. L’installer aggiorna la copia ufficiale 0.2 verificata tramite SHA-256. Se Cubase è aperto, usare **Ricarica** in **Impostazioni → Periferiche esterne → Script MIDI Remote**.
+2. Eseguire `& $server --install-bridge` nel profilo Windows usato da Cubase. L’installer riconosce le copie ufficiali 0.2 e 0.3 tramite SHA-256. Se Cubase è aperto, usare **Ricarica** in **Impostazioni → Periferiche esterne → Script MIDI Remote**.
 3. Avviare Cubase Artist e aprire un progetto di prova. Nella zona MIDI Remote controllare che compaiano il controller **CubaseMCP – Bridge** e la pagina **Bridge**.
 4. Eseguire `& $server --probe`, oppure invocare `cubase_status` da Codex. Una risposta con `connectionVerified: true` include le capacità rilevate durante quella richiesta. Selezionando una traccia audio si può verificare l’accesso al canale. [Installazione e collaudo](docs/CUBASE_INTEGRATION.md)
 

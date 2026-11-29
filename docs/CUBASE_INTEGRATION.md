@@ -4,6 +4,8 @@
 
 Con l’eseguibile 0.3 `--install-bridge` riconosce e aggiorna il driver ufficiale 0.2.0. Una copia personalizzata è preservata. Le prove di trasporto e gestione tracce sono raccolte nel [verbale 0.3](VERIFICA_0.3.md).
 
+L’installer 0.4 riconosce anche lo script ufficiale 0.3.0. Nel progetto di collaudo l’handshake ha restituito `bridgeVersion: "0.4.0"` e `hostVersion: "16.0.5"` dopo la ricarica in Cubase. [Controlli e misure MixConsole](VERIFICA_0.4.md)
+
 1. Avviare loopMIDI nella sessione Windows di Cubase. Nella scheda **Setup** aggiungere `CubaseMCP Control In` e `CubaseMCP Control Out`. Il server trasmette alla prima porta e ascolta sulla seconda. [loopMIDI, sito dell’autore](https://www.tobias-erichsen.de/software/loopmidi.html)
 2. Eseguire `CubaseMCP.exe --install-bridge`. Il comando stampa il percorso installato. La radice è la cartella Documenti del profilo Windows corrente. Lo script si trova in `Steinberg\Cubase\MIDI Remote\Driver Scripts\Local\CubaseMCP\Bridge\CubaseMCP_Bridge.js`. Ripetendo il comando viene verificata l’uguaglianza del file già presente. In caso di contenuto diverso il comando segnala il conflitto e conserva il file locale.
 3. Avviare Cubase e aprire un progetto. Nella zona MIDI Remote, il controller **CubaseMCP – Bridge** si associa alle porte per nome e pubblica la pagina **Bridge**. Le porte servono esclusivamente a questa coppia server/driver. [Guida MIDI Remote Steinberg](https://steinbergmedia.github.io/midiremote_api_doc/getting-started/)

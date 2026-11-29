@@ -1,4 +1,4 @@
-# Architettura 0.3
+# Architettura 0.4
 
 Codex avvia CubaseMCP come processo figlio. Una pipe trasporta le richieste, una seconda le risposte e STDERR i log. L’EXE comprende la sessione MCP, il catalogo e il trasporto MIDI WinMM, la sonda di stato e la risorsa ES5 che Cubase carica tramite MIDI Remote.
 
@@ -29,4 +29,6 @@ Il registro MCP valida gli argomenti e serializza le operazioni di progetto sull
 
 ## Evoluzione
 
-Le fasi successive estenderanno il controllo a MixConsole, VST e automazioni. Gli snapshot copriranno i parametri leggibili e ripristinabili.
+La 0.4 usa due banchi MIDI Remote distinti. Il banco di progetto segue le tracce accessibili. Il banco del mixer include anche i bus di ingresso, uscita e i VCA esposti da Cubase. Il canale selezionato alimenta i callback dei parametri e dei meter. Per le mutazioni il bridge controlla contesto, ID canale, identità del binding e valore restituito dall’host. Le sezioni strip seguono i processori caricati. [Prova su Artist](VERIFICA_0.4.md)
+
+Le fasi successive estenderanno il controllo a VST e automazioni.
