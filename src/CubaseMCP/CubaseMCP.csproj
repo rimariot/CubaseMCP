@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+   <PropertyGroup>
+      <OutputType>Exe</OutputType>
+      <PlatformTarget>x64</PlatformTarget>
+      <PublishAot>true</PublishAot>
+      <PublishDocumentationFile>false</PublishDocumentationFile>
+      <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+      <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+      <InvariantGlobalization>true</InvariantGlobalization>
+   </PropertyGroup>
+   <ItemGroup>
+      <EmbeddedResource Include="../../LICENSE" LogicalName="CubaseMCP.LICENSE" />
+      <InternalsVisibleTo Include="CubaseMCP.UnitTests" />
+      <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="$(RuntimeFrameworkVersion)" />
+   </ItemGroup>
+</Project>

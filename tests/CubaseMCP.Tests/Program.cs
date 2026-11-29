@@ -1,0 +1,182 @@
+// Product: CubaseMCP
+// Author: Riccardo Mariotti
+// Created: 2026-11-29
+// Last-Modified: 2026-11-29
+// Collauda il server eseguibile e confronta i conteggi MIDI con WinMM.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
+
+using System.Runtime.InteropServices;
+using System.Text.Json.Nodes;
+
+namespace CubaseMCP.Tests;
+
+/// <summary>Esegue le verifiche di integrazione sul server indicato da riga di comando.</summary>
+internal static partial class Program
+{
+   /// <summary>Nomi attesi degli strumenti nell’ordine esposto dal registro MCP.</summary>
+   internal static readonly string[] Names = ["server_info", "system_info", "diagnostics", "midi_list_devices", "cubase_status"];
+   private const string Legacy = "2025-11-25";
+   private const string Modern = "2026-07-28";
+   private static int checks;
+
+   /// <summary>Registra il controllo superato o interrompe il collaudo se la condizione fallisce.</summary>
+   internal static void Check(bool condition, string label)
+   {
+      if (!condition)
+         throw new InvalidDataException(label);
+      checks++;
+      Console.WriteLine("PASS " + label);
+   }
+
+   /// <summary>Avvia i test su pipe e, su richiesta, quelli attraverso Codex.</summary>
+   /// <param name="args">Percorso dell’eseguibile ed eventuali opzioni --expect-aot e --codex.</param>
+   /// <returns>Zero per un collaudo riuscito, uno per un errore e due per argomenti non validi.</returns>
+   internal static async Task<int> Main(string[] args)
+   {
+      if (args.Length < 1 || !File.Exists(args[0]))
+      {
+         Console.Error.WriteLine("Usage: CubaseMCP.Tests <server.exe> [--expect-aot] [--codex]");
+         return 2;
+      }
+      try
+      {
+         string exe = Path.GetFullPath(args[0]);
+         await RunProtocol(exe, args.Contains("--expect-aot"));
+         if (args.Contains("--codex"))
+            await CodexIntegration.Run(exe);
+         Console.WriteLine($"{checks} checks passed.");
+         return 0;
+      }
+      catch (Exception ex)
+      {
+         Console.Error.WriteLine(ex);
+         return 1;
+      }
+   }
+
+   private static async Task RunProtocol(string exe, bool expectAot)
+   {
+      await using var peer = new JsonProcess(exe);
+      int sequence = 1;
+      string Request(string method, JsonObject? parameters = null) =>
+         new JsonObject { ["jsonrpc"] = "2.0", ["id"] = sequence++, ["method"] = method, ["params"] = parameters ?? new() }.ToJsonString();
+      async Task<JsonObject> Rpc(string method, JsonObject? parameters = null) => await peer.Exchange(Request(method, parameters));
+      static int? Code(JsonObject reply) => (int?)reply["error"]?["code"];
+      static JsonObject Meta(string revision = Modern) => new()
+      {
+         ["_meta"] = new JsonObject { ["io.modelcontextprotocol/protocolVersion"] = revision,
+            ["io.modelcontextprotocol/clientCapabilities"] = new JsonObject() }
+      };
+
+      Check(Code(await Rpc("tools/list")) == -32602, "Legacy tools require initialization");
+      Check(Code(await Rpc("initialize")) == -32602, "Invalid initialize is rejected without advancing session");
+      var init = await Rpc("initialize", new JsonObject { ["protocolVersion"] = "2099-01-01",
+         ["capabilities"] = new JsonObject(), ["clientInfo"] = new JsonObject { ["name"] = "test", ["version"] = "1" } });
+      Check((string?)init["result"]?["protocolVersion"] == Legacy && init["result"]!["capabilities"]!.AsObject().Count == 1
+         && init["result"]!["capabilities"]!["tools"] is JsonObject, "Legacy fallback and only tools capability");
+      Check(Code(await Rpc("tools/list")) == -32602, "Legacy waits for initialized notification");
+      await peer.Send("""{"jsonrpc":"2.0","method":"notifications/initialized"}""");
+      await peer.Send("""{"jsonrpc":"2.0","method":"notifications/unknown"}""");
+      await peer.Send("""{"jsonrpc":"2.0","id":771,"result":{}}""");
+      await peer.Send("""{"jsonrpc":"2.0","id":null,"error":{"code":-32700,"message":"bad frame"}}""");
+      await peer.Send("""{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"requestId":"missing"}}""");
+      var ping = await peer.Exchange("""{"jsonrpc":"2.0","id":"è-🎹","method":"ping"}""");
+      Check(ping["result"]!.AsObject().Count == 0, "Notifications silent, UTF-8 string ID and ping");
+      Check(Code(await Rpc("initialize")) == -32600, "Repeated handshake rejected");
+      Check(Code(await Rpc("missing")) == -32601, "Unknown method");
+      var list = (await Rpc("tools/list"))["result"]!["tools"]!.AsArray();
+      Check(list.Select(t => (string?)t!["name"]).SequenceEqual(Names), "Exactly five tools in deterministic order");
+      Check(list.All(t => (bool?)t!["inputSchema"]!["additionalProperties"] == false && (bool?)t["annotations"]!["readOnlyHint"] == true),
+         "Closed input schemas and read-only annotations");
+      foreach (var name in Names)
+      {
+         var call = (await Rpc("tools/call", new JsonObject { ["name"] = name, ["arguments"] = new JsonObject() }))["result"]!.AsObject();
+         Check((bool?)call["isError"] == false && JsonNode.DeepEquals(call["structuredContent"],
+            JsonNode.Parse((string)call["content"]![0]!["text"]!)), name + " content matches structuredContent");
+         CheckTool(name, call["structuredContent"]!.AsObject(), expectAot);
+      }
+      Check(Code(await Rpc("tools/call", new JsonObject { ["name"] = "missing" })) == -32602, "Unknown tool");
+      Check(Code(await Rpc("tools/call", new JsonObject { ["name"] = "diagnostics", ["arguments"] = 7 })) == -32602, "Invalid arguments envelope");
+      var invalid = await Rpc("tools/call", new JsonObject { ["name"] = "diagnostics", ["arguments"] = new JsonObject { ["extra"] = 1 } });
+      Check((bool?)invalid["result"]?["isError"] == true, "Tool input violates schema");
+      Check(Code(await Rpc("tools/list", new JsonObject { ["cursor"] = "bad" })) == -32602, "Invalid cursor");
+
+      foreach (var (frame, code) in new (string, int)[]
+      {
+         ("{", -32700), ("[]", -32600), ("null", -32600),
+         ("""{"jsonrpc":"2.0","id":null,"method":"ping"}""", -32600),
+         ("""{"jsonrpc":"2.0","id":1.4,"method":"ping"}""", -32600),
+         ("""{"jsonrpc":"1.0","id":3,"method":"ping"}""", -32600),
+         ("""{"jsonrpc":"2.0","id":1,"method":"a","method":"b"}""", -32700),
+         ("""{"jsonrpc":"2.0","id":1,"method":"\uD800"}""", -32700)
+      })
+      {
+         await peer.Send(frame);
+         Check(Code(await peer.Read()) == code, "Reject invalid frame " + frame);
+      }
+      await peer.Bytes([0xff, 0x0a]);
+      Check(Code(await peer.Read()) == -32700, "Invalid UTF-8");
+      await peer.Send(new string(' ', 1024 * 1024 + 1));
+      Check(Code(await peer.Read()) == -32700, "Oversize line rejected once");
+      await peer.Send("""{"jsonrpc":"2.0","id":980,"method":"tools/call","params":{"name":"server_info"}}""");
+      await peer.Send("""{"jsonrpc":"2.0","id":981,"method":"tools/call","params":{"name":"cubase_status"}}""");
+      var ids = new HashSet<int> { (int)(await peer.Read())["id"]!, (int)(await peer.Read())["id"]! };
+      Check(ids.SetEquals([980, 981]), "Pipelined responses correlated after malformed input");
+      Check((await peer.Finish()).Contains("listening on stdio"), "EOF exits successfully, diagnostics only on stderr");
+
+      await using var modern = new JsonProcess(exe);
+      var inline = Meta();
+      inline["name"] = "server_info";
+      var direct = await modern.Exchange(Request("tools/call", inline));
+      Check((string?)direct["result"]?["structuredContent"]?["protocolVersion"] == Modern
+         && (string?)direct["result"]?["resultType"] == "complete", "Modern tool call without handshake or discovery");
+      var discovery = (await modern.Exchange(Request("server/discover", Meta())))["result"]!;
+      Check(discovery["supportedVersions"]!.AsArray().Count == 2 && discovery["_meta"]!["io.modelcontextprotocol/serverInfo"] is JsonObject
+         && discovery["ttlMs"] is not null && discovery["cacheScope"] is not null, "Modern discovery, identity and cache metadata");
+      var modernList = (await modern.Exchange(Request("tools/list", Meta())))["result"]!;
+      Check(JsonNode.DeepEquals(modernList["tools"], list) && modernList["ttlMs"] is not null, "Modern tool registry");
+      var unsupported = await modern.Exchange(Request("tools/list", Meta("2099-01-01")));
+      Check(Code(unsupported) == -32022 && unsupported["error"]!["data"]!["supported"]!.AsArray().Count >= 1, "Unsupported modern revision and fallback data");
+      var incomplete = Meta();
+      incomplete["_meta"]!.AsObject().Remove("io.modelcontextprotocol/clientCapabilities");
+      Check(Code(await modern.Exchange(Request("tools/list", incomplete))) == -32602, "Required modern metadata");
+      Check(Code(await modern.Exchange(Request("ping", Meta()))) == -32601, "Ping belongs to legacy revision");
+      await modern.Finish();
+   }
+
+   [DllImport("winmm.dll", EntryPoint = "midiInGetNumDevs")]
+   private static extern uint InputCount();
+   [DllImport("winmm.dll", EntryPoint = "midiOutGetNumDevs")]
+   private static extern uint OutputCount();
+
+   private static void CheckTool(string name, JsonObject data, bool expectAot)
+   {
+      switch (name)
+      {
+         case "server_info":
+            Check((string?)data["version"] == "0.1.0" && (string?)data["architecture"] == "X64"
+               && (!expectAot || (string?)data["compilation"] == "NativeAOT"), "Version, architecture and compilation");
+            break;
+         case "system_info":
+            Check((string?)data["osVersion"] == Environment.OSVersion.Version.ToString()
+               && (int?)data["logicalProcessorsAvailable"] > 0 && data["cpuFeatures"]?["avx2"] is not null
+               && data["processIntrinsics"]?["avx512f"] is not null, "Live OS, hardware and process SIMD features");
+            break;
+         case "diagnostics":
+            Check((string?)data["winmm"] == "available" && (string?)data["cubaseBridge"] == "not_implemented", "Live subsystem status");
+            break;
+         case "midi_list_devices":
+            var inputs = data["inputs"]!.AsArray();
+            var outputs = data["outputs"]!.AsArray();
+            Check(inputs.Count == InputCount() && outputs.Count == OutputCount() && data["errors"]!.AsArray().Count == 0,
+               $"Independent WinMM counts ({inputs.Count} inputs, {outputs.Count} outputs)");
+            Check(inputs.Concat(outputs).All(d => (int?)d!["id"] >= 0 && d["name"] is JsonValue), "Device IDs and names");
+            break;
+         case "cubase_status":
+            Check((bool?)data["connectionVerified"] == false && (string?)data["connection"] == "unavailable"
+               && data.ContainsKey("activeProject") && data["activeProject"] is null, "Cubase status does not assert a connection");
+            break;
+      }
+   }
+}

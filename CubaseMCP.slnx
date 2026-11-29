@@ -1,0 +1,9 @@
+<Solution>
+   <Folder Name="/src/">
+      <Project Path="src/CubaseMCP/CubaseMCP.csproj" />
+   </Folder>
+   <Folder Name="/tests/">
+      <Project Path="tests/CubaseMCP.Tests/CubaseMCP.Tests.csproj" />
+      <Project Path="tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj" />
+   </Folder>
+</Solution>

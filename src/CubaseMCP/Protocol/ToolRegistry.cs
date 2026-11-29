@@ -1,0 +1,150 @@
+// Product: CubaseMCP
+// Author: Riccardo Mariotti
+// Created: 2026-11-29
+// Last-Modified: 2026-11-29
+// Descrive gli strumenti MCP di consultazione e ne prepara i risultati.
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
+
+using CubaseMCP.Midi;
+using System.Diagnostics;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics.X86;
+using System.Text.Json.Nodes;
+
+namespace CubaseMCP.Protocol;
+
+/// <summary>Associa i nomi degli strumenti MCP agli schemi di input e alle operazioni di lettura.</summary>
+/// <param name="midi">Catalogo usato per enumerare le porte e verificare il sottosistema MIDI.</param>
+internal sealed class ToolRegistry(IMidiDeviceCatalog midi)
+{
+   /// <summary>Associa nome e descrizione pubblicati all’operazione da eseguire.</summary>
+   private sealed record Tool(string Name, string Description, Func<string, CancellationToken, JsonObject> Run);
+   private readonly Tool[] tools =
+   [
+      new("server_info", "Report server identity, negotiated protocol and build.", (version, _) => ServerInfo(version)),
+      new("system_info", "Report Windows, process architecture and CPU capabilities.", (_, _) => SystemInfo()),
+      new("diagnostics", "Check the protocol engine, MIDI inventory and bridge availability.", (_, token) => Diagnostics(midi, token)),
+      new("midi_list_devices", "Enumerate WinMM input and output devices without opening ports.", (_, token) => midi.Scan(token).ToJson()),
+      new("cubase_status", "Report the known state of the Cubase integration.", (_, _) => CubaseStatus())
+   ];
+
+   /// <summary>Costruisce il catalogo MCP con schema e annotazioni per ogni strumento.</summary>
+   internal JsonObject List()
+   {
+      var list = new JsonArray();
+      foreach (var tool in tools)
+      {
+         JsonNode definition = new JsonObject
+         {
+            ["name"] = tool.Name, ["description"] = tool.Description,
+            ["inputSchema"] = new JsonObject
+            {
+               ["type"] = "object", ["properties"] = new JsonObject(), ["additionalProperties"] = false
+            },
+            ["annotations"] = new JsonObject
+            {
+               ["readOnlyHint"] = true, ["destructiveHint"] = false, ["openWorldHint"] = false
+            }
+         };
+         list.Add(definition);
+      }
+      return new JsonObject { ["tools"] = list };
+   }
+
+   /// <summary>Verifica se il nome identifica uno strumento del catalogo.</summary>
+   internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name);
+
+   /// <summary>Esegue uno strumento già validato e prepara il risultato MCP.</summary>
+   /// <param name="name">Nome dello strumento presente nel registro.</param>
+   /// <param name="version">Revisione MCP selezionata per la richiesta.</param>
+   /// <param name="cancellation">Token propagato alla scansione MIDI.</param>
+   /// <returns>Contenuto testuale e strutturato, con l’eventuale indicazione di errore.</returns>
+   internal JsonObject Call(string name, string version, CancellationToken cancellation)
+   {
+      var tool = Array.Find(tools, t => t.Name == name)!;
+      JsonObject data = tool.Run(version, cancellation);
+      bool partial = data["errors"] is JsonArray { Count: > 0 };
+      return Wrap(data, partial);
+   }
+
+   /// <summary>Rende disponibili gli stessi dati come testo JSON e come contenuto strutturato MCP.</summary>
+   internal static JsonObject Wrap(JsonObject data, bool error) => new()
+   {
+      ["content"] = new JsonArray(new JsonObject { ["type"] = "text", ["text"] = data.ToJsonString() }),
+      ["structuredContent"] = data, ["isError"] = error
+   };
+
+   private static JsonObject ServerInfo(string version)
+   {
+      var info = ServerIdentity.Info();
+      info["protocolVersion"] = version;
+      info["supportedVersions"] = ServerIdentity.Versions();
+      info["architecture"] = RuntimeInformation.ProcessArchitecture.ToString();
+      info["runtime"] = RuntimeInformation.FrameworkDescription;
+      info["compilation"] = RuntimeFeature.IsDynamicCodeSupported ? "JIT" : "NativeAOT";
+#if DEBUG
+      info["configuration"] = "Debug";
+#else
+      info["configuration"] = "Release";
+#endif
+      return info;
+   }
+
+   private static JsonObject SystemInfo()
+   {
+      // CPUID descrive la CPU anche quando il compilatore AOT limita gli intrinsics utilizzabili.
+      int maxLeaf = X86Base.CpuId(0, 0).Eax;
+      int leaf1 = maxLeaf >= 1 ? X86Base.CpuId(1, 0).Ecx : 0;
+      int leaf7 = maxLeaf >= 7 ? X86Base.CpuId(7, 0).Ebx : 0;
+      return new()
+      {
+         ["os"] = RuntimeInformation.OSDescription,
+         ["osVersion"] = Environment.OSVersion.Version.ToString(),
+         ["osArchitecture"] = RuntimeInformation.OSArchitecture.ToString(),
+         ["processArchitecture"] = RuntimeInformation.ProcessArchitecture.ToString(),
+         ["logicalProcessorsAvailable"] = Environment.ProcessorCount,
+         ["cpuFeatures"] = new JsonObject
+         {
+            ["sse42"] = (leaf1 & (1 << 20)) != 0,
+            ["avx2"] = (leaf7 & (1 << 5)) != 0,
+            ["avx512f"] = (leaf7 & (1 << 16)) != 0
+         },
+         ["processIntrinsics"] = new JsonObject
+         {
+            ["sse42"] = Sse42.IsSupported, ["avx2"] = Avx2.IsSupported, ["avx512f"] = Avx512F.IsSupported
+         },
+         ["timerFrequencyHz"] = Stopwatch.Frequency
+      };
+   }
+
+   private static JsonObject Diagnostics(IMidiDeviceCatalog catalog, CancellationToken token)
+   {
+      var result = new JsonObject
+      {
+         ["protocol"] = "serving", ["transport"] = "stdio", ["cubaseBridge"] = "not_implemented"
+      };
+      try
+      {
+         var devices = catalog.Scan(token);
+         result["winmm"] = devices.Errors.Count == 0 ? "available" : "partial";
+         result["inputCount"] = devices.Inputs.Count;
+         result["outputCount"] = devices.Outputs.Count;
+         result["errors"] = devices.Errors;
+      }
+      catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
+      {
+         result["winmm"] = "unavailable";
+         result["errors"] = new JsonArray(new JsonObject { ["reason"] = ex.GetType().Name });
+      }
+      return result;
+   }
+
+   private static JsonObject CubaseStatus() => new()
+   {
+      ["connection"] = "unavailable", ["bridgeImplemented"] = false,
+      ["connectionVerified"] = false, ["activeProject"] = null,
+      ["detail"] = "Version 0.1 has no MIDI Remote bridge. Cubase session state is unknown."
+   };
+}

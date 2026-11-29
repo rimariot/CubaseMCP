@@ -1,0 +1,14 @@
+# Roadmap
+
+| Versione | Risultato atteso | Prova per procedere |
+| --- | --- | --- |
+| 0.1 MCP Core | Un EXE, STDIO, cinque strumenti di consultazione e inventario WinMM | Build, publish, suite sul binario e client Codex |
+| 0.2 Cubase Integration | Bridge ES5, handshake, discovery, stato e riconnessione | Round trip con versione e richiesta correlata su Cubase Artist |
+| 0.3 Transport & Project | Trasporto, navigazione e tracce accessibili | Read-back sul progetto di prova e autorizzazione per registrazione |
+| 0.4 MixConsole | Canali, volumi, pan, EQ, strip, send e meter esposti | Discovery e confronto con MixConsole |
+| 0.5 VST Intelligence | Plugin degli slot accessibili e relativi parametri | Discovery dinamica, unità, lettura e controllo delle modifiche |
+| 0.6 MIDI & Composer | Sequencer C#, generazione e registrazione MIDI interna a Cubase | Timing misurato, verifica della registrazione, rilascio delle note su interruzione |
+| 0.7 Automation & Arrangement | Automazione, arrangiamento, editing e Recording Assistant | Protezione delle automazioni esistenti e prove per comando/edizione |
+| 0.8 Snapshot & Workflow | Snapshot selettivi, differenze, ripristino e workflow | Read-back dopo ripristino e recupero di un errore parziale |
+| 0.9 Audio Intelligence | Valutazione di Audio Probe VST3, mixing e mastering assistiti | Approvazione separata del plugin, misure verificabili e vincoli realtime |
+| 1.0 AI Production Assistant | Consolidamento e distribuzione | Test di integrazione, stabilità, misure prestazionali e documentazione |

@@ -1,0 +1,43 @@
+# Contratto MCP su STDIO
+
+L'unità di trasporto è una riga UTF-8 contenente un singolo oggetto JSON-RPC 2.0. Il writer emette LF e svuota il buffer dopo ogni risposta. Il lettore accetta CRLF e un'ultima riga conclusa da EOF. Il limite locale è 1 MiB per frame e la profondità JSON massima è 64. Un frame eccessivo viene scartato fino al terminatore. Il server tratta array batch, ID null o frazionari e proprietà duplicate come input non valido. Tutti i messaggi diagnostici del processo sono su STDERR. [Trasporto STDIO](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) · [JSON-RPC 2.0](https://www.jsonrpc.org/specification)
+
+## Sessione con initialize
+
+Il server negozia la revisione `2025-11-25` per le richieste con handshake. Se la versione proposta è diversa, restituisce quella supportata. Il client può proseguire inviando la notifica initialized oppure chiudere. Sono disponibili ping anche durante l'inizializzazione, tools/list e tools/call dopo la notifica. Le capability del server contengono solo `tools: {}`. Il catalogo è statico e si esaurisce nella prima pagina. [Ciclo di vita](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)
+
+Queste quattro righe sono un esempio di **STDIN**.
+
+```jsonl
+{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-11-25","clientInfo":{"name":"local-client","version":"1"},"capabilities":{}}}
+{"jsonrpc":"2.0","method":"notifications/initialized"}
+{"jsonrpc":"2.0","id":2,"method":"tools/list"}
+{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"cubase_status","arguments":{}}}
+```
+
+Il client riceve tre risposte con gli ID 1, 2 e 3. La risposta alla chiamata contiene `structuredContent.connection = "unavailable"` e una copia JSON testuale in `content[0].text`.
+
+## Richieste senza handshake
+
+Per `2026-07-28` il client indica la revisione e le proprie capability in `params._meta` a ogni richiesta. Può chiamare direttamente gli strumenti oppure iniziare con la discovery. Le risposte di successo includono `resultType` e l'identità del server nei metadati. Catalogo e discovery hanno una durata di cache di 60 secondi. I dati di diagnostica e di inventario sono calcolati a ogni invocazione. [Versionamento](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning) · [Discovery](https://modelcontextprotocol.io/specification/2026-07-28/server/discover)
+
+```jsonl
+{"jsonrpc":"2.0","id":"d1","method":"server/discover","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}}}}
+{"jsonrpc":"2.0","id":"s1","method":"tools/call","params":{"_meta":{"io.modelcontextprotocol/protocolVersion":"2026-07-28","io.modelcontextprotocol/clientCapabilities":{}},"name":"server_info"}}
+```
+
+## Errori e terminazione
+
+| Risposta | Condizione |
+| --- | --- |
+| -32700, ID null | JSON o UTF-8 non valido, chiave duplicata, limite di frame |
+| -32600 | Envelope o ID non valido, ID già in corso, seconda inizializzazione |
+| -32601 | Metodo sconosciuto per la revisione in uso |
+| -32602 | Parametri di protocollo non validi, tool sconosciuto, cursor invalido, handshake o metadati richiesti |
+| -32022 | Revisione per richiesta sconosciuta. Il campo data riporta revisione richiesta e revisioni supportate |
+| -31000 | Limite locale di 16 chiamate strumenti contemporanee raggiunto |
+| result.isError = true | Argomenti supplementari, fallimento dello strumento o scansione MIDI parziale. Il payload conserva i dati leggibili e i dettagli dell'errore |
+
+Gli ID stringa e intero sono distinti e restituiti nella forma ricevuta. Le notifiche restano senza risposta. Una risposta in ingresso priva di una richiesta originata dal server viene ignorata. Una notifica `notifications/cancelled` con `params.requestId` segnala al lavoro in corso di terminare e sopprime la risposta ancora pendente. Una risposta già inviata può precedere la cancellazione. Il client può inviare più richieste senza attenderne l'esito e deve correlarle per ID.
+
+EOF chiude la sessione. Il server concede alle richieste accettate fino a cinque secondi per completarsi, quindi segnala la cancellazione del lavoro residuo. WinMM viene chiamata in modalità sincrona e può osservare la cancellazione tra due chiamate al driver. Nessun metodo shutdown è richiesto. [Cancellazione MCP](https://modelcontextprotocol.io/specification/2026-07-28/basic/patterns/cancellation) · [Errori degli strumenti](https://modelcontextprotocol.io/specification/2026-07-28/server/tools#error-handling)

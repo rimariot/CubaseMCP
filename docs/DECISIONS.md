@@ -1,0 +1,19 @@
+# Decisioni architetturali
+
+| Decisione per la 0.1 | Motivazione e conseguenza |
+| --- | --- |
+| Un processo C# x64, pubblicato con Native AOT | Distribuzione del solo EXE. Lo sviluppo usa l'SDK 10 e il linker MSVC. Il publish e il test del binario sulla workstation sono prove distinte dal build. |
+| Due revisioni MCP su STDIO | Il brief richiede il ciclo initialize della revisione 2025-11-25. La revisione corrente 2026-07-28 consente discovery e chiamate senza sessione. Usare una sola implementazione degli strumenti con validazione e risposta secondo la revisione. |
+| Registro statico e cinque input schema chiusi | Tutte le operazioni della 0.1 sono di sola lettura e senza argomenti. Annunciare solo la capability tools. |
+| JSON tramite System.Text.Json | Parsing in DOM e costruzione esplicita della risposta consentono un contratto wire verificabile e rimuovono la necessità di reflection sui tipi applicativi. |
+| Enumeratore MIDI distinto dal binding WinMM | Enumerare su richiesta evita cache obsolete. Gli indici appartengono alla singola scansione e possono cambiare. La futura apertura delle porte avrà un contratto separato. |
+| LibraryImport con strutture blittable | Le entry point Unicode e i campi di larghezza fissa rispettano l'ABI Win32. Il generatore Microsoft richiede AllowUnsafeBlocks per gli stub. |
+| Limite di frame e lavoro nativo cancellabile ai confini delle chiamate | Un client può inviare input malformato o annullare una scansione. Scartare la riga e continuare dalla successiva. Le chiamate WinMM sincrone già in esecuzione si concludono nel driver. |
+| Sorgente NuGet definita nel progetto | Il ripristino dei pack Microsoft di compilazione usa nuget.org senza ereditare feed privati o percorsi locali della workstation. |
+| Usare i pack runtime e AOT 10.0.14 con SDK installato 10.0.302 | Il restore con il pack predefinito 10.0.10 ha segnalato NU1903. La patch corregge il problema mantenendo invariati SDK e runtime installati sulla workstation. Il build mantiene attivi audit NuGet e analizzatori AOT. |
+| Distinguere CPUID e intrinsics del processo | Su questa CPU il test del binario AOT abilita meno intrinsics delle estensioni disponibili in hardware. Esporre entrambi i gruppi evita di interpretare i flag del compilatore come una misura fisica. |
+| Collegamento Codex verificato in un ambiente temporaneo | La registrazione permanente è una scelta esplicita dell'utente. |
+| xUnit nel progetto di unit test | `dotnet test` scopre i casi singolarmente. L'eseguibile di integrazione continua a esercitare il prodotto pubblicato tramite pipe e client Codex. |
+| Licenza MIT e documentazione XML | Il file LICENSE è incorporato nel server per accompagnare la distribuzione in un solo EXE. I commenti XML generano un file consultabile a fianco dell'assembly di sviluppo. |
+
+La correzione Microsoft riguarda il compilatore/runtime incluso nel prodotto. [Avviso di sicurezza](https://github.com/advisories/GHSA-p3jp-9v83-76w9)
