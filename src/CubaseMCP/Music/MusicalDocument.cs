@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-30
-// Last-Modified: 2026-11-30
+// Last-Modified: 2026-12-01
 // Rappresenta e valida le revisioni di un documento musicale e le loro coordinate MIDI.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -137,4 +137,5 @@ internal sealed record MusicalDocument(int SchemaVersion, string DocumentId, int
    RespectNullableAnnotations = true, UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
    AllowDuplicateProperties = false)]
 [JsonSerializable(typeof(MusicalDocument))]
+[JsonSerializable(typeof(HarmonyReport))]
 internal partial class MusicJsonContext : JsonSerializerContext;

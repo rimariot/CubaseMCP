@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-30
-// Last-Modified: 2026-11-30
+// Last-Modified: 2026-12-01
 // Condivide i profili delle sei scale con il compilatore e realizza i gradi con spelling esplicito.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -28,6 +28,9 @@ internal sealed class ScalePattern
 
    /// <summary>Cerca il profilo usando il nome esatto dello spartito.</summary>
    internal static ScalePattern? Find(string name) => Patterns.GetValueOrDefault(name);
+
+   /// <summary>Profili utilizzabili come ipotesi tonali.</summary>
+   internal static IEnumerable<string> Names => Patterns.Keys;
 
    /// <summary>Distanza cromatica dalla tonica per un numero di passi di lettera anche negativo o composto.</summary>
    internal int SemitonesAt(int letterSteps)

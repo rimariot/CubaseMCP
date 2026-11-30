@@ -1,0 +1,16 @@
+{
+   "schemaVersion": 1,
+   "documentId": "artist-phrase-17-dyad",
+   "revision": 1,
+   "source": "Prime due righe degli accordi di phrase-r2.json, con gli stessi ID e tick. Estratto offline senza indicazione di tonalità.",
+   "ticksPerQuarter": 480,
+   "tempoMap": [{ "tick": 0, "bpm": 120 }],
+   "meterMap": [{ "tick": 0, "numerator": 4, "denominator": 4 }],
+   "keyMap": [],
+   "voices": [{ "id": "chords", "role": "chords", "channel": 1 }],
+   "parts": [{ "id": "chords-17", "voiceId": "chords", "startTick": 30720, "endTick": 42240 }],
+   "notes": [
+      { "id": "chord-01", "partId": "chords-17", "offsetTick": 1922, "durationTicks": 720, "pitch": 60, "velocity": 90 },
+      { "id": "chord-02", "partId": "chords-17", "offsetTick": 1922, "durationTicks": 720, "pitch": 64, "velocity": 90 }
+   ]
+}

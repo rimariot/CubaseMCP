@@ -33,6 +33,8 @@ Rappresentare nome della nota, alterazione e registro, con conversione esplicita
 
 ### 3. Analizzare tonalità e progressione
 
+**Completato il 1° dicembre 2026.** Le due revisioni restituiscono I–IV–V–I con gli ID di accordi e basso. Verificati la stima di Do maggiore, l'ambiguità di Do–Mi, la trasposizione in Re e l'invarianza al riordino degli attacchi. [Risultati e comando offline](VERIFICA_1.3_ARMONIA.md)
+
 Per una finestra musicale restituire ipotesi ordinate di tonalità, accordo, rivolto e funzione, con riferimenti agli eventi, al basso e alla posizione metrica. Dichiarare il criterio che raggruppa attacchi quasi simultanei e il trattamento dei raddoppi e delle note di passaggio. Distinguere la tonalità dichiarata dall'autore da quella stimata. Un'analisi con indizi insufficienti deve poter restituire più letture o un esito indeterminato.
 
 **Accettazione.** Sulla frase rivista, con Do maggiore dichiarato, ottenere I–IV–V–I nelle misure 18–21 e identificare il ritorno Sol → Do. A tonalità omessa verificare quali indizi sostengono Do maggiore. In un secondo caso, le sole note Do e Mi ammettono più completamenti. Trasporre la frase da Do a Re deve trasporre le fondamentali e conservare i gradi nella nuova tonalità. Permutare l'ordine degli attacchi simultanei deve conservare il risultato. Il rapporto deve dichiarare quando uno spelling è dedotto.

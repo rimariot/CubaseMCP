@@ -136,3 +136,10 @@ Il responsabile del progetto ha approvato la chiusura della 1.2 nel perimetro as
 | --- | --- | --- |
 | Misurare intervalli e trasporre preservando lo spelling | Lettera, alterazione e ottava nel dominio C#. Comando locale Native AOT con tonica di arrivo facoltativa | Tutte le 128 altezze MIDI, ritorno esatto nei casi ammessi, errori ai limiti del registro. Do diesis e Re bemolle mantengono grafie distinte a MIDI 61. [Convenzioni e casi](VERIFICA_1.3_TEORIA.md#risultati-offline) |
 | Costruire e identificare triadi e settime | Sei profili condivisi con il compilatore, pila di terze scritte, basso effettivo e confronto con la scala dichiarata | Qualità e bassi verificati su 168 disposizioni di settima. Provati rivolti di triade, raddoppi e accordi cromatici. Verificate sull'EXE le minori armonica e melodica e il trasporto del V7 in terzo rivolto. [Test e comando](VERIFICA_1.3_TEORIA.md#ripetere-la-prova) |
+
+## Sviluppo 1.3 · Tonalità e progressione · 1° dicembre 2026
+
+| Capacità | Fonte e modalità di accesso | Prova offline |
+| --- | --- | --- |
+| Interpretare una finestra del documento | Comando locale Native AOT su note, parti e mappe del documento v1. Ogni lettura cita eventi, basso e posizione metrica | 40 ID nelle due revisioni, 20 gruppi e quattro accordi nelle misure 18–21. Identificati I–IV–V–I e il ritorno Sol → Do. Stessi gradi in Re e stesso rapporto al riordino degli eventi. [Evidenze per misura](VERIFICA_1.3_ARMONIA.md) |
+| Stimare la tonalità ed esplicitare letture alternative | Sei profili su dodici toniche, confronto delle classi e dei bassi. Spelling degli accordi dedotto dal MIDI | A tonalità omessa Do maggiore precede le alternative. L'estratto Do–Mi conserva più tonalità e accordi compatibili, con i membri mancanti espliciti. [Controprove](VERIFICA_1.3_ARMONIA.md#controprove) |

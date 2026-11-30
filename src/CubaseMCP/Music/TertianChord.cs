@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-30
-// Last-Modified: 2026-11-30
+// Last-Modified: 2026-12-01
 // Costruisce e identifica triadi e settime per terze scritte, con basso e rivolto della disposizione.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -15,6 +15,21 @@ internal enum ChordQuality
 {
    Major, Minor, Augmented, Diminished, MajorSeventh, DominantSeventh, MinorSeventh,
    MinorMajorSeventh, HalfDiminishedSeventh, DiminishedSeventh, AugmentedMajorSeventh, AugmentedSeventh
+}
+
+/// <summary>Intervalli cromatici dalla fondamentale di ciascuna triade o settima supportata.</summary>
+internal sealed record ChordShape(ChordQuality Quality, int Third, int Fifth, int? Seventh = null)
+{
+   /// <summary>Vocabolario comune al riconoscimento su note scritte e alle ipotesi su classi MIDI.</summary>
+   internal static readonly ImmutableArray<ChordShape> All =
+   [
+      new(ChordQuality.Major, 4, 7), new(ChordQuality.Minor, 3, 7),
+      new(ChordQuality.Diminished, 3, 6), new(ChordQuality.Augmented, 4, 8),
+      new(ChordQuality.MajorSeventh, 4, 7, 11), new(ChordQuality.DominantSeventh, 4, 7, 10),
+      new(ChordQuality.MinorSeventh, 3, 7, 10), new(ChordQuality.MinorMajorSeventh, 3, 7, 11),
+      new(ChordQuality.HalfDiminishedSeventh, 3, 6, 10), new(ChordQuality.DiminishedSeventh, 3, 6, 9),
+      new(ChordQuality.AugmentedMajorSeventh, 4, 8, 11), new(ChordQuality.AugmentedSeventh, 4, 8, 10)
+   ];
 }
 
 /// <summary>Accordo per terze completo con fondamentale scritta e disposizione in ordine di altezza.</summary>
@@ -60,9 +75,10 @@ internal sealed class TertianChord
             var stack = members.OrderBy(Steps).ToArray();
             if (stack.Where((note, index) => Steps(note) != 2 * index).Any()) continue;
             int? seventh = stack.Length == 4 ? Semitones(stack[3]) : null;
-            var quality = QualityOf(Semitones(stack[1]), Semitones(stack[2]), seventh);
-            if (quality.HasValue)
-               return new(tones, root.Name, quality.Value, Steps(tones[0]) / 2);
+            int third = Semitones(stack[1]), fifth = Semitones(stack[2]);
+            var shape = ChordShape.All.FirstOrDefault(s => s.Third == third && s.Fifth == fifth && s.Seventh == seventh);
+            if (shape != null)
+               return new(tones, root.Name, shape.Quality, Steps(tones[0]) / 2);
          }
       }
       throw new ArgumentException("Expected a complete supported tertian triad or seventh with consistent spelling.", nameof(notes));
@@ -73,15 +89,4 @@ internal sealed class TertianChord
 
    /// <summary>Trasporta tutte le note della disposizione, conservando registri relativi, spelling e rivolto.</summary>
    internal TertianChord Transpose(MusicalInterval interval) => Identify(Tones.Select(note => note.Transpose(interval)));
-
-   private static ChordQuality? QualityOf(int third, int fifth, int? seventh) => (third, fifth, seventh) switch
-   {
-      (4, 7, null) => ChordQuality.Major, (3, 7, null) => ChordQuality.Minor,
-      (3, 6, null) => ChordQuality.Diminished, (4, 8, null) => ChordQuality.Augmented,
-      (4, 7, 11) => ChordQuality.MajorSeventh, (4, 7, 10) => ChordQuality.DominantSeventh,
-      (3, 7, 10) => ChordQuality.MinorSeventh, (3, 7, 11) => ChordQuality.MinorMajorSeventh,
-      (3, 6, 10) => ChordQuality.HalfDiminishedSeventh, (3, 6, 9) => ChordQuality.DiminishedSeventh,
-      (4, 8, 11) => ChordQuality.AugmentedMajorSeventh, (4, 8, 10) => ChordQuality.AugmentedSeventh,
-      _ => null
-   };
 }

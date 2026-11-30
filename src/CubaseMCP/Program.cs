@@ -27,6 +27,23 @@ internal static class Program
       try
       {
          if (args is ["--chord", ..] && args.Length is 6 or 7) return DescribeChord(args);
+         if (args is ["--analyze-harmony", var filePath, var from, var to])
+         {
+            try
+            {
+               if (!int.TryParse(from, out int start) || !int.TryParse(to, out int end))
+                  throw new ArgumentException("Expected integer startTick and endTick.");
+               using var file = File.OpenRead(filePath);
+               var report = HarmonicAnalysis.Analyze(MusicalDocument.Read(file), start, end);
+               Console.Error.WriteLine(JsonSerializer.Serialize(report, MusicJsonContext.Default.HarmonyReport));
+               return 0;
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentException)
+            {
+               Console.Error.WriteLine(ex.Message);
+               return 1;
+            }
+         }
          if (args is ["--validate-document", var path])
          {
             try
@@ -59,7 +76,7 @@ internal static class Program
          }
          if (args.Length != 0)
          {
-            Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
+            Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --analyze-harmony <file.json> <startTick> <endTick> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
             return 1;
          }
          using var input = Console.OpenStandardInput();
