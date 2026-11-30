@@ -122,3 +122,10 @@ Il responsabile del progetto ha approvato la chiusura della 1.2 nel perimetro as
 | --- | --- | --- |
 | Recuperare la frase dopo il salvataggio | Backup e «File → Salva» in Artist, apertura dal percorso completo, nuova discovery e associazione, cattura passiva a 120 BPM | Locatori 17–23 ripristinati. Le due parti selezionate separatamente hanno gli stessi bordi di sei misure. Confronto prima/dopo di 40/40 note, primo Do2 a 96, zero attacchi o rilasci spaiati. [Progetto e catture](VERIFICA_1.2_CHIUSURA.md#salvataggio-identità-e-prove-ripetibili) |
 | Recuperare routing, preset e media sulla workstation | Banco MIDI Remote e DirectAccess, Inspector ed editor VST per i nomi dei preset, Pool e meter per il WAV | Confermati i canali MIDI 1 e 2 sul ritorno, «House Piano Chords» e «Basic Saw Bass» nelle due istanze. Ring05.wav in uso dalla cartella Audio della copia, zero esterni e segnale su Audio 01. [Riscontri dopo la riapertura](VERIFICA_1.2_CHIUSURA.md#confronto-dopo-la-riapertura) |
+
+## Sviluppo 1.3 · Documento musicale · 30 novembre 2026
+
+| Capacità | Fonte e modalità di accesso | Prova offline |
+| --- | --- | --- |
+| Leggere, scrivere e validare una revisione musicale | Schema JSON v1, metadati generati .NET, comando locale Native AOT per la lettura | Round-trip di entrambe le revisioni. Verificati identità, mappe, riferimenti, intervalli semiaperti e rifiuto della versione sconosciuta. [Contratto e test](VERIFICA_1.3_DOCUMENTO.md#contratto-della-versione-1) |
+| Confrontare la frase rivista nota per nota | Spartito 0.6, righe degli editor e bordi delle parti in Artist, due catture passive 1.2 incorporate nel corpus xUnit | Due parti 17–23, 24 note di accordi e 16 di basso in entrambe le revisioni. Un solo campo diverso, velocity di `bass-01` da 104 a 96. [Fonti e misure](VERIFICA_1.3_DOCUMENTO.md#come-si-ricostruiscono-le-revisioni) |

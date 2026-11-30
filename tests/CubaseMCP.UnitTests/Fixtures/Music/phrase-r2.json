@@ -1,0 +1,66 @@
+{
+   "schemaVersion": 1,
+   "documentId": "artist-phrase-17",
+   "revision": 2,
+   "source": "Editor elenco di Frase verificata.cpr riaperto e riga info delle due parti in docs/VERIFICA_1.2_CHIUSURA.md.",
+   "ticksPerQuarter": 480,
+   "tempoMap": [
+      { "tick": 0, "bpm": 120 }
+   ],
+   "meterMap": [
+      { "tick": 0, "numerator": 4, "denominator": 4 }
+   ],
+   "keyMap": [
+      { "tick": 0, "tonic": "C", "mode": "major" }
+   ],
+   "voices": [
+      { "id": "chords", "role": "chords", "channel": 1 },
+      { "id": "bass", "role": "bass", "channel": 2 }
+   ],
+   "parts": [
+      { "id": "chords-17", "voiceId": "chords", "startTick": 30720, "endTick": 42240 },
+      { "id": "bass-17", "voiceId": "bass", "startTick": 30720, "endTick": 42240 }
+   ],
+   "notes": [
+      { "id": "chord-01", "partId": "chords-17", "offsetTick": 1922, "durationTicks": 720, "pitch": 60, "velocity": 90 },
+      { "id": "chord-02", "partId": "chords-17", "offsetTick": 1922, "durationTicks": 720, "pitch": 64, "velocity": 90 },
+      { "id": "chord-03", "partId": "chords-17", "offsetTick": 1922, "durationTicks": 720, "pitch": 67, "velocity": 90 },
+      { "id": "chord-04", "partId": "chords-17", "offsetTick": 2880, "durationTicks": 719, "pitch": 60, "velocity": 78 },
+      { "id": "chord-05", "partId": "chords-17", "offsetTick": 2881, "durationTicks": 719, "pitch": 64, "velocity": 78 },
+      { "id": "chord-06", "partId": "chords-17", "offsetTick": 2881, "durationTicks": 719, "pitch": 67, "velocity": 78 },
+      { "id": "chord-07", "partId": "chords-17", "offsetTick": 3840, "durationTicks": 721, "pitch": 65, "velocity": 90 },
+      { "id": "chord-08", "partId": "chords-17", "offsetTick": 3840, "durationTicks": 721, "pitch": 69, "velocity": 90 },
+      { "id": "chord-09", "partId": "chords-17", "offsetTick": 3840, "durationTicks": 722, "pitch": 72, "velocity": 90 },
+      { "id": "chord-10", "partId": "chords-17", "offsetTick": 4802, "durationTicks": 718, "pitch": 65, "velocity": 78 },
+      { "id": "chord-11", "partId": "chords-17", "offsetTick": 4802, "durationTicks": 718, "pitch": 69, "velocity": 78 },
+      { "id": "chord-12", "partId": "chords-17", "offsetTick": 4802, "durationTicks": 719, "pitch": 72, "velocity": 78 },
+      { "id": "chord-13", "partId": "chords-17", "offsetTick": 5761, "durationTicks": 719, "pitch": 67, "velocity": 90 },
+      { "id": "chord-14", "partId": "chords-17", "offsetTick": 5762, "durationTicks": 718, "pitch": 71, "velocity": 90 },
+      { "id": "chord-15", "partId": "chords-17", "offsetTick": 5762, "durationTicks": 718, "pitch": 74, "velocity": 90 },
+      { "id": "chord-16", "partId": "chords-17", "offsetTick": 6720, "durationTicks": 719, "pitch": 67, "velocity": 78 },
+      { "id": "chord-17", "partId": "chords-17", "offsetTick": 6721, "durationTicks": 718, "pitch": 71, "velocity": 78 },
+      { "id": "chord-18", "partId": "chords-17", "offsetTick": 6721, "durationTicks": 718, "pitch": 74, "velocity": 78 },
+      { "id": "chord-19", "partId": "chords-17", "offsetTick": 7682, "durationTicks": 719, "pitch": 60, "velocity": 90 },
+      { "id": "chord-20", "partId": "chords-17", "offsetTick": 7682, "durationTicks": 720, "pitch": 64, "velocity": 90 },
+      { "id": "chord-21", "partId": "chords-17", "offsetTick": 7682, "durationTicks": 720, "pitch": 67, "velocity": 90 },
+      { "id": "chord-22", "partId": "chords-17", "offsetTick": 8641, "durationTicks": 719, "pitch": 60, "velocity": 78 },
+      { "id": "chord-23", "partId": "chords-17", "offsetTick": 8641, "durationTicks": 720, "pitch": 64, "velocity": 78 },
+      { "id": "chord-24", "partId": "chords-17", "offsetTick": 8641, "durationTicks": 720, "pitch": 67, "velocity": 78 },
+      { "id": "bass-01", "partId": "bass-17", "offsetTick": 1922, "durationTicks": 239, "pitch": 48, "velocity": 96 },
+      { "id": "bass-02", "partId": "bass-17", "offsetTick": 2401, "durationTicks": 241, "pitch": 48, "velocity": 92 },
+      { "id": "bass-03", "partId": "bass-17", "offsetTick": 3121, "durationTicks": 238, "pitch": 48, "velocity": 92 },
+      { "id": "bass-04", "partId": "bass-17", "offsetTick": 3359, "durationTicks": 241, "pitch": 48, "velocity": 92 },
+      { "id": "bass-05", "partId": "bass-17", "offsetTick": 3841, "durationTicks": 241, "pitch": 53, "velocity": 104 },
+      { "id": "bass-06", "partId": "bass-17", "offsetTick": 4320, "durationTicks": 241, "pitch": 53, "velocity": 92 },
+      { "id": "bass-07", "partId": "bass-17", "offsetTick": 5040, "durationTicks": 240, "pitch": 53, "velocity": 92 },
+      { "id": "bass-08", "partId": "bass-17", "offsetTick": 5281, "durationTicks": 239, "pitch": 53, "velocity": 92 },
+      { "id": "bass-09", "partId": "bass-17", "offsetTick": 5762, "durationTicks": 239, "pitch": 55, "velocity": 104 },
+      { "id": "bass-10", "partId": "bass-17", "offsetTick": 6241, "durationTicks": 239, "pitch": 55, "velocity": 92 },
+      { "id": "bass-11", "partId": "bass-17", "offsetTick": 6960, "durationTicks": 240, "pitch": 55, "velocity": 92 },
+      { "id": "bass-12", "partId": "bass-17", "offsetTick": 7201, "durationTicks": 238, "pitch": 55, "velocity": 92 },
+      { "id": "bass-13", "partId": "bass-17", "offsetTick": 7682, "durationTicks": 239, "pitch": 48, "velocity": 104 },
+      { "id": "bass-14", "partId": "bass-17", "offsetTick": 8160, "durationTicks": 242, "pitch": 48, "velocity": 92 },
+      { "id": "bass-15", "partId": "bass-17", "offsetTick": 8880, "durationTicks": 242, "pitch": 48, "velocity": 92 },
+      { "id": "bass-16", "partId": "bass-17", "offsetTick": 9122, "durationTicks": 239, "pitch": 48, "velocity": 92 }
+   ]
+}

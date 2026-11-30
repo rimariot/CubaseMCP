@@ -1,0 +1,114 @@
+{
+   "$schema": "https://json-schema.org/draft/2020-12/schema",
+   "title": "Documento musicale CubaseMCP, versione 1",
+   "description": "Tick assoluti dalla misura 1 per mappe e parti. offsetTick è relativo alla parte. Il lettore verifica anche ordine delle mappe, riferimenti, identità e contenimento degli eventi.",
+   "type": "object",
+   "additionalProperties": false,
+   "required": ["schemaVersion", "documentId", "revision", "source", "ticksPerQuarter", "tempoMap", "meterMap", "keyMap", "voices", "parts", "notes"],
+   "properties": {
+      "schemaVersion": { "const": 1 },
+      "documentId": { "$ref": "#/$defs/text" },
+      "revision": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+      "source": { "$ref": "#/$defs/text" },
+      "ticksPerQuarter": { "const": 480 },
+      "tempoMap": {
+         "type": "array",
+         "items": { "$ref": "#/$defs/tempo" },
+         "minItems": 1
+      },
+      "meterMap": {
+         "type": "array",
+         "items": { "$ref": "#/$defs/meter" },
+         "minItems": 1
+      },
+      "keyMap": {
+         "type": "array",
+         "items": { "$ref": "#/$defs/key" }
+      },
+      "voices": {
+         "type": "array",
+         "items": { "$ref": "#/$defs/voice" }
+      },
+      "parts": {
+         "type": "array",
+         "items": { "$ref": "#/$defs/part" }
+      },
+      "notes": {
+         "type": "array",
+         "items": { "$ref": "#/$defs/note" }
+      }
+   },
+   "$defs": {
+      "text": {
+         "type": "string",
+         "minLength": 1,
+         "pattern": "^\\S(?:[\\s\\S]*\\S)?$"
+      },
+      "tick": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+      "tempo": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": ["tick", "bpm"],
+         "properties": {
+            "tick": { "$ref": "#/$defs/tick" },
+            "bpm": { "type": "number", "exclusiveMinimum": 0 }
+         }
+      },
+      "meter": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": ["tick", "numerator", "denominator"],
+         "properties": {
+            "tick": { "$ref": "#/$defs/tick" },
+            "numerator": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+            "denominator": {
+               "enum": [1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, 4194304, 8388608, 16777216, 33554432, 67108864, 134217728, 268435456, 536870912, 1073741824]
+            }
+         }
+      },
+      "key": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": ["tick", "tonic", "mode"],
+         "properties": {
+            "tick": { "$ref": "#/$defs/tick" },
+            "tonic": { "$ref": "#/$defs/text" },
+            "mode": { "$ref": "#/$defs/text" }
+         }
+      },
+      "voice": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": ["id", "role", "channel"],
+         "properties": {
+            "id": { "$ref": "#/$defs/text" },
+            "role": { "$ref": "#/$defs/text" },
+            "channel": { "type": "integer", "minimum": 1, "maximum": 16 }
+         }
+      },
+      "part": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": ["id", "voiceId", "startTick", "endTick"],
+         "properties": {
+            "id": { "$ref": "#/$defs/text" },
+            "voiceId": { "$ref": "#/$defs/text" },
+            "startTick": { "$ref": "#/$defs/tick" },
+            "endTick": { "$ref": "#/$defs/tick" }
+         }
+      },
+      "note": {
+         "type": "object",
+         "additionalProperties": false,
+         "required": ["id", "partId", "offsetTick", "durationTicks", "pitch", "velocity"],
+         "properties": {
+            "id": { "$ref": "#/$defs/text" },
+            "partId": { "$ref": "#/$defs/text" },
+            "offsetTick": { "$ref": "#/$defs/tick" },
+            "durationTicks": { "type": "integer", "minimum": 1, "maximum": 2147483647 },
+            "pitch": { "type": "integer", "minimum": 0, "maximum": 127 },
+            "velocity": { "type": "integer", "minimum": 1, "maximum": 127 }
+         }
+      }
+   }
+}

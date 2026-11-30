@@ -17,6 +17,8 @@ Il compilatore esistente genera `ScoreNote` a 480 tick per quarto da quattro sca
 
 ### 1. Rappresentare la frase rivista
 
+**Completato il 30 novembre 2026.** Il documento versione 1 conserva le due parti e i tick dell'editor. La suite offline confronta 40 note per revisione e isola il passaggio da 104 a 96 sul primo Do2 del basso. [Corpus, prove e istruzioni](VERIFICA_1.3_DOCUMENTO.md)
+
 Partire sul branch `codex/milestone-1.3` dal commit che registra l'approvazione 1.2. Acquisire come riferimenti il collaudo `2c0d5f9`, il catalogo dei 70 strumenti e il verbale della copia riaperta. Definire la prima versione dello schema JSON con identità e revisione del documento, unità di tempo, mappe di tempo, metrica e tonalità, voci logiche, parti ed eventi. Assegnare identificatori stabili a voci ed eventi per riferire analisi e revisioni. Dichiarare l'origine dei dati e conservare la relazione tra la posizione locale di una nota e la posizione della sua parte nel brano.
 
 **Prima consegna.** Un caso xUnit autonomo e riproducibile nel repository, ricavato dallo spartito e dalle letture di Artist. Usare intervalli semiaperti, 480 tick per quarto e una convenzione di ottava esplicita (nel progetto Artist MIDI 60 è Do3). Serializzare, rileggere, validare e confrontare il documento. Il confronto deve ritrovare entrambe le parti nell'intervallo `[17.1.1.0, 23.1.1.0)`, 24 + 16 note e un solo campo musicale diverso tra le revisioni, la velocity del MIDI 48 sul primo attacco del basso. Provare versione di schema sconosciuta, riferimento a parte o voce inesistente e durata invalida. La suite deve funzionare anche su un checkout privo dei CPR e dei log locali.
