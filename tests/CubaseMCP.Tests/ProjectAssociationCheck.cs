@@ -31,7 +31,7 @@ internal static class ProjectAssociationCheck
    }
 
    /// <summary>Ascolta il progetto MIDI di riferimento nella sessione associata mentre l'operatore avvia Play in Artist.</summary>
-   internal static async Task PassivePlayback(string exe, bool changeExpectedBass)
+   internal static async Task PassivePlayback(string exe, bool changeExpectedBass, int startBar = 6, JsonObject? baseline = null)
    {
       await using var peer = new JsonProcess(exe);
       var discovery = await CallTool(peer, "project_discover");
@@ -45,7 +45,7 @@ internal static class ProjectAssociationCheck
       var ids = new JsonArray();
       foreach (int channel in new[] { 1, 2 })
          ids.Add(tracks.Single(t => (string?)t?["routing"]?["input"] == "CubaseMCP Notes " + channel)!["channelId"]!.DeepClone());
-      var args = new JsonObject { ["context"] = bound["context"]?.DeepClone(), ["targets"] = ids, ["startBar"] = 6,
+      var args = new JsonObject { ["context"] = bound["context"]?.DeepClone(), ["targets"] = ids, ["startBar"] = startBar,
          ["score"] = JsonNode.Parse("""
             {"root":60,"scale":"major","progression":[1,4,5,1],"tracks":[
             {"channel":1,"role":"chords","pattern":"X.......x.......","gateSteps":6,"velocity":78},
@@ -63,6 +63,8 @@ internal static class ProjectAssociationCheck
                (int?)r!["expected"]?["channel"] == 2 && (string?)r["kind"] == "changed" &&
                r["fields"] is JsonArray { Count: 1 } fields && (string?)fields[0] == "velocity"),
             "Only the 16 bass velocities differ in the deliberately changed score");
+      else if (baseline is not null)
+         NoteRevisionCheck.Verify(baseline, result);
       else
          Program.Check((string?)result["status"] == "verified" && (int?)comparison["matchedCount"] == 40 &&
             (int?)comparison["differenceCount"] == 0, "All 40 notes match the reference");

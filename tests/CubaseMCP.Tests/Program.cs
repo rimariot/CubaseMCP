@@ -48,11 +48,20 @@ internal static partial class Program
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --interrupt-master <insert> --confirmed");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --compare-catalog <stable.exe> | --association-lab <legacy-journal-id>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --inventory-lab | --passive-lab [--expect-mismatch] | --compare-catalog-1.1 <1.1.exe>");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --revision-lab <start-bar> [before.log]");
          return 2;
       }
       try
       {
          string exe = Path.GetFullPath(args[0]);
+         if (args.ElementAtOrDefault(1) == "--revision-lab")
+         {
+            if (args.Length is < 3 or > 4 || !int.TryParse(args[2], out int startBar) || startBar is < 2 or > 9990)
+               throw new ArgumentException("Use --revision-lab <start-bar> [before.log].");
+            var baseline = args.Length == 4 ? NoteRevisionCheck.ReadBaseline(args[3], startBar) : null;
+            await ProjectAssociationCheck.PassivePlayback(exe, false, startBar, baseline);
+            return 0;
+         }
          if (args is [_, "--inventory-lab"])
          {
             await ProjectAssociationCheck.Inventory(exe);

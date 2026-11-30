@@ -89,3 +89,10 @@ I verbali riportano ambiente, operazioni e osservazioni lette dalla DAW. [Collau
 | --- | --- | --- |
 | Cattura MIDI con Play e Stop in Artist | `midi_capture_playback`, ingresso WinMM «CubaseMCP Playback», posizione e routing letti dal bridge installato 0.8.0. | In sessione associata su Artist 16.0.5, 40/40 note verificate a 120 BPM in 4/4. Origine osservata nel pre-roll e trasporto lasciato all'operatore. L'identità della parte richiede l'editor. [Verbale](VERIFICA_1.2_CATTURA.md) |
 | Confronto nota per nota | Spartito in tick e coppie Note On/Off temporizzate dal driver. Diagnostica condivisa con `midi_readback`. | Alterando solo l'atteso, individuate le 16 velocity del basso e confermate le 24 note di accordi. Casi ambigui e messaggi spaiati coperti da xUnit. [Contratto del confronto](VERIFICA_1.2_CATTURA.md#come-leggere-il-confronto) |
+
+## Sviluppo 1.2 · Revisione di una nota · 30 novembre 2026
+
+| Capacità | Fonte e accesso | Prova su Artist 16.0.5 |
+| --- | --- | --- |
+| Realizzare due parti e identificare il basso | Copia e incolla nella finestra Progetto, selezione per traccia e riga info. | Entrambe le parti hanno bordi 17–23. Dopo aver annullato la selezione multipla, l'Editor elenco di «MIDI 02» ha mostrato le sole 16 note di basso sul canale 2. Controllati anche i bordi della parte esterna 13–15. [Selezione e revisione](VERIFICA_1.2_REVISIONE.md#realizzazione-in-artist) |
+| Correggere una velocity e verificare il resto della frase | Editing assistito nell'Editor elenco. Cattura passiva su «CubaseMCP Playback» con il bridge installato 0.8.0. | Do2 a `18.1.1.2` da 104 a 96, altre 39 note confermate. La riproduzione dopo il salvataggio e la riapertura ha confermato la correzione. La frase originale alle misure 6–9 ha conservato il primo Do a 104. [Quattro riproduzioni misurate](VERIFICA_1.2_REVISIONE.md#risultati-delle-catture) |

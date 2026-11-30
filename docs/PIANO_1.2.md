@@ -25,6 +25,8 @@ La 1.1 protegge la sessione associata anche dalle chiamate che muovono il traspo
 
 ### 2. Realizzare la frase e correggere una nota
 
+**Completato il 30 novembre 2026.** Nella copia «Frase rivista» le due nuove parti vanno dalla misura 17 alla 23. L'Editor elenco e due riproduzioni della versione corretta, di cui una dopo la riapertura, confermano il primo Do del basso a velocity 96. Il confronto con la cattura iniziale ha verificato le altre 39 note. Anche la frase originale nella stessa copia ha superato il controllo 40/40. [Verbale e procedura](VERIFICA_1.2_REVISIONE.md)
+
 Su una nuova zona libera della copia, il musicista identifica le due tracce e verifica lo spazio per il pre-roll e l'arresto. Realizzare la frase nel progetto, con presa MIDI solo dopo conferma esplicita sul bersaglio e sulla finestra. Nel percorso assistito sono disponibili la registrazione nativa e il Disegno nell'editor di Artist. Acquisire la prima versione e i bordi delle due parti. Per la revisione proposta cambiare solo la velocity del primo Do del basso da 104 a 96, poi rileggere la singola parte e riprodurre entrambe le voci.
 
 **Accettazione.** Una sola differenza voluta fra le due versioni, tutte le 24 note degli accordi e le altre 15 del basso confermate. Verificare anche la posizione e la durata delle parti e un oggetto di controllo fuori dalla zona. Ripetere la selezione con parti sovrapposte su tracce diverse. Se l'oggetto è ambiguo, fermare l'editing e farlo identificare nella finestra Progetto. Un eventuale comando per creare o modificare una parte richiede una prova indipendente del bersaglio e dell'effetto. [Editing selezionato](VERIFICA_0.7.md) · [Limiti della timeline](VERIFICA_1.1_INVENTARIO.md)
