@@ -1,6 +1,6 @@
 # Milestone 1.1 · Verifica di chiusura e rischi per la 1.2
 
-**30 novembre 2026, Cubase Artist 16.0.5 su Windows x64.** I criteri tecnici della 1.1 sono soddisfatti nel perimetro assistito. Il musicista identifica la copia, seleziona la parte e verifica il salvataggio alla riapertura. Il server può osservare l'attivazione, misurare la selezione e impedire la ripresa di un workflow ambiguo. Per la chiusura formale si sottopone questo perimetro al responsabile. L'identità persistente del progetto, l'accesso diretto alle singole parti e il salvataggio via MCP restano aperti. [Criteri del piano](PIANO_1.1.md) · [Priorità della visione](VISION_2.0.md)
+**30 novembre 2026, Cubase Artist 16.0.5 su Windows x64.** Il responsabile del progetto ha approvato la chiusura della milestone 1.1 nel perimetro assistito verificato. Il musicista identifica la copia, seleziona la parte e verifica il salvataggio alla riapertura. Il server può osservare l'attivazione, misurare la selezione e impedire la ripresa di un workflow ambiguo. L'identità persistente del progetto, l'accesso diretto alle singole parti e il salvataggio via MCP restano aperti. [Decisione di chiusura](DECISIONS.md#chiusura-della-milestone-11-nel-perimetro-assistito) · [Criteri del piano](PIANO_1.1.md) · [Priorità della visione](VISION_2.0.md)
 
 ## Criteri e prove
 

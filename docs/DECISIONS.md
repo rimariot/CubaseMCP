@@ -1,5 +1,11 @@
 # Decisioni architetturali
 
+## Chiusura della milestone 1.1 nel perimetro assistito
+
+Il 30 novembre 2026 il responsabile del progetto ha approvato la chiusura della **1.1 Advanced Cubase Integration** nel perimetro verificato su Cubase Artist 16.0.5. Il commit di collaudo è `53c1206` sul branch `codex/piano-milestone-1.1`. L'approvazione riguarda la milestone di sviluppo. La versione distribuita di riferimento resta la 1.0.0 al tag `v1.0.0`.
+
+Il musicista conferma la copia fisica, identifica la parte nella finestra Progetto e salva da Artist. Il server riconosce l'attivazione, dichiara la copertura dell'inventario e blocca la ripresa su un progetto ambiguo. Le prove su copie omonime, parti coincidenti e backup con due WAV motivano questi limiti. Alla riapertura serve una nuova associazione. L'identità persistente, l'accesso diretto alle note di una parte e il salvataggio via MCP passano alla 1.2 come capacità da qualificare. [Verbale approvato](VERIFICA_1.1_CHIUSURA.md) · [Piano 1.2](PIANO_1.2.md)
+
 ## Coordinamento della DAW nella 1.0
 
 Un mutex nominato nella sessione Windows protegge per tutta la chiamata i comandi di modifica, le acquisizioni che cambiano temporaneamente selezione, le prese MIDI e i passaggi di mastering. Due istanze 1.0, anche con archivi diversi, ottengono così un esito esplicito se tentano di pilotare contemporaneamente la DAW. Le consultazioni, lo stop, il lock dell’archivio e il controllo dei binding mantengono i rispettivi compiti. La mappatura 0.8.0 e il formato dei dati salvati restano compatibili.
