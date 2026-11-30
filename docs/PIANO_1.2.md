@@ -33,6 +33,8 @@ Su una nuova zona libera della copia, il musicista identifica le due tracce e ve
 
 ### 3. Verificare routing, strumenti e audio della frase
 
+**Completato il 30 novembre 2026.** Nella copia della frase rivista, Artist ha riprodotto gli accordi con «House Piano Chords» e il basso con «Basic Saw Bass». Il musicista ha sentito le due voci separate e insieme. I meter dei due strumenti e di Stereo Out hanno confermato il percorso. Dopo il ritorno delle parti su «MIDI 01» e «MIDI 02», la cattura ha confermato tutte le 40 note rispetto alla versione rivista prima dell'ascolto. [Verbale, progetti e procedura](VERIFICA_1.2_AUDIO.md)
+
 Distinguere due passaggi di riproduzione. Nel primo verificare le note dalla porta MIDI di ritorno. Nel secondo il musicista collega le voci agli strumenti del template e conferma ingresso, canale, destinazione e preset nell'Inspector e nell'editor VST. Annotare i due routing. Usare Retrologue con «Basic Saw Bass» e HALion Sonic con «House Piano Chords» quando disponibili. Leggere con `vst_slots` il canale selezionato e con `vst_parameter_read` un parametro dell'istanza risolta. Cambiare selezione per verificare il rifiuto del vecchio bersaglio.
 
 **Accettazione.** Ascoltare ciascuna voce e verificare segnale sul relativo canale e sull'uscita in MixConsole, poi riprodurre le due voci insieme. Documentare da dove proviene il nome del preset e l'eventuale indisponibilità dell'istanza. Dopo il ripristino del routing MIDI, verificare di nuovo le note. Il caricamento generico via MCP rimane un esperimento distinto dal percorso tramite template. [Prova delle istanze](VERIFICA_1.1_CHIUSURA.md#strumenti-routing-e-preset) · [Meter e riproduzione](VERIFICA_0.4.md)
