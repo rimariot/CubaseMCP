@@ -1,5 +1,11 @@
 # Decisioni architetturali
 
+## Chiusura della milestone 1.2 nel perimetro assistito
+
+Il 30 novembre 2026 il responsabile del progetto ha approvato la chiusura della **1.2 Deep MIDI & Audio Integration** nel perimetro assistito verificato su Cubase Artist 16.0.5 con il bridge installato 0.8.0. Il commit di collaudo è `2c0d5f9` sul branch `codex/milestone-1.2`. La release distribuita di riferimento è la 1.0.0, tag `v1.0.0`, commit `b382634`.
+
+L'approvazione comprende identificazione della copia, selezione ed editing delle parti, salvataggio e riapertura in Artist. Dopo una nuova associazione, la cattura passiva ha confermato 40/40 note, compreso il primo Do2 del basso a velocity 96. Sono stati riletti i bordi 17–23, il routing, i preset «House Piano Chords» e «Basic Saw Bass» e il WAV del Pool. Il confronto temporale automatico è qualificato in 4/4 a tempo fisso. Le prove con cambi di tempo e metrica hanno richiesto la lettura delle mappe in Artist. Identità persistente, salvataggio via MCP, caricamento generico dei preset e portabilità delle librerie VST restano da qualificare. La 1.3 prende la frase riaperta come riferimento per il modello e l'analisi musicale offline. [Verbale approvato](VERIFICA_1.2_CHIUSURA.md) · [Piano 1.3](PIANO_1.3.md)
+
 ## Chiusura della milestone 1.1 nel perimetro assistito
 
 Il 30 novembre 2026 il responsabile del progetto ha approvato la chiusura della **1.1 Advanced Cubase Integration** nel perimetro verificato su Cubase Artist 16.0.5. Il commit di collaudo è `53c1206` sul branch `codex/piano-milestone-1.1`. L'approvazione riguarda la milestone di sviluppo. La versione distribuita di riferimento resta la 1.0.0 al tag `v1.0.0`.

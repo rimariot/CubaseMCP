@@ -1,6 +1,6 @@
 # Milestone 1.2 · Riapertura della frase rivista e valutazione di chiusura
 
-**30 novembre 2026, Cubase Artist 16.0.5.** Dopo «File → Salva», la chiusura del progetto e la riapertura di `Frase verificata.cpr` dal percorso completo, il ritorno MIDI ha confermato **40/40 note** rispetto alla riproduzione immediatamente precedente al salvataggio. La valutazione tecnica è favorevole alla chiusura della 1.2 nel perimetro assistito. La decisione formale spetta al responsabile del progetto. [Criteri del piano](PIANO_1.2.md#consegna-della-12)
+**30 novembre 2026, Cubase Artist 16.0.5.** Dopo «File → Salva», la chiusura del progetto e la riapertura di `Frase verificata.cpr` dal percorso completo, il ritorno MIDI ha confermato **40/40 note** rispetto alla riproduzione immediatamente precedente al salvataggio. Il responsabile del progetto ha approvato la chiusura della milestone 1.2 nel perimetro assistito verificato. [Decisione](DECISIONS.md#chiusura-della-milestone-12-nel-perimetro-assistito) · [Criteri del piano](PIANO_1.2.md#consegna-della-12)
 
 ## Confronto dopo la riapertura
 
@@ -52,4 +52,4 @@ Le evidenze locali in `artifacts/1.2/chiusura/` comprendono `prima.log`, `riaper
 
 Il tag `v1.0.0` punta a `b3826345f8ad867cc230dec014a4d0f1f7c103a4`. Gli SHA-256 dello ZIP 1.0.0, dell'EXE stabile, dell'EXE candidato e del bridge 0.8.0 installato coincidono con i rispettivi verbali. I log della regressione sono `xunit.trx`, `integrazione-codex.log`, `catalogo-1.0.log` e `catalogo-1.1.log`.
 
-La proposta di chiusura comprende identificazione assistita della copia, editing e salvataggio nativi, verifica passiva delle note e uso dei due preset su questa workstation. Il salvataggio via MCP, il caricamento generico dei preset e la portabilità delle librerie VST su un'altra macchina restano da qualificare.
+Il perimetro approvato comprende identificazione assistita della copia, editing e salvataggio nativi, verifica passiva delle note e uso dei due preset su questa workstation. Il salvataggio via MCP, il caricamento generico dei preset e la portabilità delle librerie VST su un'altra macchina restano da qualificare.

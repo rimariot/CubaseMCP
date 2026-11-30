@@ -116,6 +116,8 @@ I verbali riportano ambiente, operazioni e osservazioni lette dalla DAW. [Collau
 
 ## Sviluppo 1.2 · Frase rivista dopo la riapertura · 30 novembre 2026
 
+Il responsabile del progetto ha approvato la chiusura della 1.2 nel perimetro assistito descritto dalle prove su Artist. [Decisione e limiti](DECISIONS.md#chiusura-della-milestone-12-nel-perimetro-assistito)
+
 | Capacità | Fonte e accesso | Riscontro su Artist 16.0.5 |
 | --- | --- | --- |
 | Recuperare la frase dopo il salvataggio | Backup e «File → Salva» in Artist, apertura dal percorso completo, nuova discovery e associazione, cattura passiva a 120 BPM | Locatori 17–23 ripristinati. Le due parti selezionate separatamente hanno gli stessi bordi di sei misure. Confronto prima/dopo di 40/40 note, primo Do2 a 96, zero attacchi o rilasci spaiati. [Progetto e catture](VERIFICA_1.2_CHIUSURA.md#salvataggio-identità-e-prove-ripetibili) |
