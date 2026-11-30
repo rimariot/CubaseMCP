@@ -117,23 +117,36 @@ internal static class ProjectAssociationCheck
       var a = await Call("project_discover");
       var bind = await Call("project_associate", new() { ["observationId"] = a["observationId"]?.DeepClone(),
          ["logicalProjectId"] = "laboratorio-A", ["confirmed"] = true });
-      Program.Check((string?)bind["association"]?["state"] == "assisted" && (string?)bind["status"] == "verified", "A associated by operator");
+      var activationA = (string?)a["context"];
+      Program.Check(!string.IsNullOrEmpty(activationA) && (string?)bind["context"] == activationA &&
+         (string?)bind["status"] == "verified" && (string?)bind["association"]?["state"] == "assisted" &&
+         (string?)bind["association"]?["logicalProjectId"] == "laboratorio-A" &&
+         (bool?)bind["association"]?["observationOnly"] == true, "A associated by operator in the observed activation");
       await Call("tracks_list");
       WaitForOperator("Attivare la copia omonima B in Artist. Digitare OK.");
       var b = await Call("project_discover");
-      Program.Check((string?)b["status"] == "verified" && (bool?)b["association"]?["automaticResumeAllowed"] == false,
-         "B observed with resume disabled");
+      var activationB = (string?)b["context"];
+      Program.Check((string?)b["status"] == "verified" && !string.IsNullOrEmpty(activationB) && activationB != activationA &&
+         IsProtectedAndUnbound(b), "B has a different activation and has lost the association with A");
       await BlockResume();
       await Call("tracks_list");
       WaitForOperator("Chiudere i progetti di prova e verificare che il bridge sia scollegato. Digitare OK.");
       var offline = await Call("project_discover");
       Program.Check((string?)offline["status"] == "unavailable" && offline["capabilities"] is null &&
-         offline["context"] is null && offline["association"]?["logicalProjectId"] is null, "Unavailable bridge clears association");
+         offline["context"] is null && IsProtectedAndUnbound(offline), "Unavailable bridge clears association and preserves protection");
       WaitForOperator("Riaprire A e verificare il percorso in Artist. Digitare OK.");
       var reopened = await Call("project_discover");
-      Program.Check((string?)reopened["status"] == "verified" && (string?)reopened["association"]?["state"] == "unbound",
+      var reopenedActivation = (string?)reopened["context"];
+      Program.Check((string?)reopened["status"] == "verified" && !string.IsNullOrEmpty(reopenedActivation) &&
+         reopenedActivation != activationA && reopenedActivation != activationB && IsProtectedAndUnbound(reopened),
          "Reopened A requires fresh confirmation");
       await BlockResume();
       await peer.Finish();
    }
+
+   /// <summary>Verifica la perdita dell'identità dichiarata e il mantenimento della protezione nella stessa sessione.</summary>
+   private static bool IsProtectedAndUnbound(JsonObject discovery) =>
+      discovery["association"] is JsonObject association && (string?)association["state"] == "unbound" &&
+      association.ContainsKey("logicalProjectId") && association["logicalProjectId"] is null &&
+      (bool?)association["observationOnly"] == true && (bool?)association["automaticResumeAllowed"] == false;
 }
