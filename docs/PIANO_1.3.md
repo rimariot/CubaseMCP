@@ -41,6 +41,8 @@ Per una finestra musicale restituire ipotesi ordinate di tonalità, accordo, riv
 
 ### 4. Valutare conduzione delle voci e contrappunto
 
+**Completato il 1° dicembre 2026.** Il confronto Am → Fa/La conserva il basso e ordina due disposizioni con costi 3 e 17. Verificati i moti fra linee identificate, la valutazione delle quinte nei due profili, gli accoppiamenti ambigui e i registri incompatibili. [Prove offline e comando](VERIFICA_1.3_VOCI.md)
+
 Con voci identificate, confrontare disposizioni per note comuni, distanza in semitoni, estensione e incroci. Descrivere i moti contrari, obliqui e paralleli. Rendere espliciti il profilo stilistico e i suoi pesi. Consentire un basso vincolato e motivare le alternative praticabili. Su dati polifonici privi di identità di voce, rendere visibili gli accoppiamenti ambigui prima di attribuire incroci o parallele.
 
 **Accettazione.** Nell'esempio Am → F/La della visione, una disposizione conserva La e Do mentre Mi sale a Fa. Confrontarla con una seconda disposizione ammissibile e spiegare la preferenza del profilo scelto. Su due linee esplicite, Do–Sol → Re–La produce quinte parallele. Il passaggio Do–Mi → Do–Fa produce moto obliquo. Un profilo contrappuntistico segnala le quinte, un profilo che le ammette conserva la stessa osservazione con una valutazione diversa. In ogni alternativa verificare identità, altezze e tempi della voce bloccata. Se i registri imposti escludono ogni soluzione, restituire il vincolo incompatibile.

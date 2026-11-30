@@ -1,0 +1,11 @@
+{
+   "fromTick": 0,
+   "toTick": 480,
+   "profile": "contrapuntal",
+   "lockedBassVoiceId": "bass",
+   "registers": [
+      { "voiceId": "bass", "minPitch": 69, "maxPitch": 69 },
+      { "voiceId": "middle", "minPitch": 72, "maxPitch": 77 },
+      { "voiceId": "upper", "minPitch": 76, "maxPitch": 84 }
+   ]
+}

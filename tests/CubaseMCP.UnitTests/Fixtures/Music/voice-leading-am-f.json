@@ -1,0 +1,27 @@
+{
+   "schemaVersion": 1,
+   "documentId": "vision-am-f-over-a",
+   "revision": 1,
+   "source": "Prime due disposizioni della tabella in docs/VISION_2.0.md §6.1. Esempio simbolico con tre voci identificate e La3 tenuto.",
+   "ticksPerQuarter": 480,
+   "tempoMap": [{ "tick": 0, "bpm": 120 }],
+   "meterMap": [{ "tick": 0, "numerator": 4, "denominator": 4 }],
+   "keyMap": [{ "tick": 0, "tonic": "A", "mode": "natural_minor" }],
+   "voices": [
+      { "id": "bass", "role": "bass", "channel": 1 },
+      { "id": "middle", "role": "melody", "channel": 2 },
+      { "id": "upper", "role": "melody", "channel": 3 }
+   ],
+   "parts": [
+      { "id": "low-part", "voiceId": "bass", "startTick": 0, "endTick": 960 },
+      { "id": "mid-part", "voiceId": "middle", "startTick": 0, "endTick": 960 },
+      { "id": "high-part", "voiceId": "upper", "startTick": 0, "endTick": 960 }
+   ],
+   "notes": [
+      { "id": "bass-a", "partId": "low-part", "offsetTick": 0, "durationTicks": 960, "pitch": 69, "velocity": 88 },
+      { "id": "mid-c1", "partId": "mid-part", "offsetTick": 0, "durationTicks": 480, "pitch": 72, "velocity": 80 },
+      { "id": "mid-c2", "partId": "mid-part", "offsetTick": 480, "durationTicks": 480, "pitch": 72, "velocity": 76 },
+      { "id": "high-e", "partId": "high-part", "offsetTick": 0, "durationTicks": 480, "pitch": 76, "velocity": 84 },
+      { "id": "high-f", "partId": "high-part", "offsetTick": 480, "durationTicks": 480, "pitch": 77, "velocity": 82 }
+   ]
+}

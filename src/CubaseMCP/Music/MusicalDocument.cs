@@ -138,4 +138,6 @@ internal sealed record MusicalDocument(int SchemaVersion, string DocumentId, int
    AllowDuplicateProperties = false)]
 [JsonSerializable(typeof(MusicalDocument))]
 [JsonSerializable(typeof(HarmonyReport))]
+[JsonSerializable(typeof(VoiceLeadingQuery))]
+[JsonSerializable(typeof(VoiceLeadingReport))]
 internal partial class MusicJsonContext : JsonSerializerContext;

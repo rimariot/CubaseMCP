@@ -143,3 +143,10 @@ Il responsabile del progetto ha approvato la chiusura della 1.2 nel perimetro as
 | --- | --- | --- |
 | Interpretare una finestra del documento | Comando locale Native AOT su note, parti e mappe del documento v1. Ogni lettura cita eventi, basso e posizione metrica | 40 ID nelle due revisioni, 20 gruppi e quattro accordi nelle misure 18–21. Identificati I–IV–V–I e il ritorno Sol → Do. Stessi gradi in Re e stesso rapporto al riordino degli eventi. [Evidenze per misura](VERIFICA_1.3_ARMONIA.md) |
 | Stimare la tonalità ed esplicitare letture alternative | Sei profili su dodici toniche, confronto delle classi e dei bassi. Spelling degli accordi dedotto dal MIDI | A tonalità omessa Do maggiore precede le alternative. L'estratto Do–Mi conserva più tonalità e accordi compatibili, con i membri mancanti espliciti. [Controprove](VERIFICA_1.3_ARMONIA.md#controprove) |
+
+## Sviluppo 1.3 · Conduzione delle voci e contrappunto · 1° dicembre 2026
+
+| Capacità | Fonte e modalità di accesso | Prova offline |
+| --- | --- | --- |
+| Confrontare disposizioni con basso e registri vincolati | Documento v1 con voci identificate, richiesta locale Native AOT e pesi stilistici espliciti | Su Am → Fa/La la prima disposizione conserva due note e muove Mi4 di un semitono. La seconda muove le voci superiori di 5 e 8 semitoni. Basso identico per evento, altezza e tempi. Provata anche l'incompatibilità dei registri. [Risultati e vincoli](VERIFICA_1.3_VOCI.md) |
+| Descrivere i moti e valutare le quinte parallele | Coppie di eventi collegate per identità di voce, fatti musicali e costo per profilo | Do–Sol → Re–La produce una quinta parallela con penalità 12 oppure 0. Do–Mi → Do–Fa produce moto obliquo. Nel corpus Artist gli ID delle triadi rendono esplicita l'ambiguità delle linee interne. [Profili e controprove](VERIFICA_1.3_VOCI.md#vincoli-e-controprove) |

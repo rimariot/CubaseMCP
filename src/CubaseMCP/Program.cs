@@ -27,6 +27,24 @@ internal static class Program
       try
       {
          if (args is ["--chord", ..] && args.Length is 6 or 7) return DescribeChord(args);
+         if (args is ["--voice-leading", var documentPath, var queryPath])
+         {
+            try
+            {
+               using var source = File.OpenRead(documentPath);
+               using var options = File.OpenRead(queryPath);
+               var query = JsonSerializer.Deserialize(options, MusicJsonContext.Default.VoiceLeadingQuery)
+                  ?? throw new JsonException("Missing voice-leading query.");
+               var result = VoiceLeading.Compare(MusicalDocument.Read(source), query);
+               Console.Error.WriteLine(JsonSerializer.Serialize(result, MusicJsonContext.Default.VoiceLeadingReport));
+               return 0;
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentException)
+            {
+               Console.Error.WriteLine(ex.Message);
+               return 1;
+            }
+         }
          if (args is ["--analyze-harmony", var filePath, var from, var to])
          {
             try
@@ -76,7 +94,7 @@ internal static class Program
          }
          if (args.Length != 0)
          {
-            Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --analyze-harmony <file.json> <startTick> <endTick> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
+            Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --analyze-harmony <file.json> <startTick> <endTick> | --voice-leading <file.json> <query.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
             return 1;
          }
          using var input = Console.OpenStandardInput();
