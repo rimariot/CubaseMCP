@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-30
+// Last-Modified: 2026-12-01
 // Avvia il server MCP su STDIO e gestisce la chiusura della sessione.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -19,13 +19,14 @@ namespace CubaseMCP;
 /// <summary>Collega i flussi standard del processo alla sessione MCP.</summary>
 internal static class Program
 {
-   /// <summary>Serve richieste MCP o esegue un comando locale sul bridge o sul documento musicale.</summary>
+   /// <summary>Serve richieste MCP o esegue un comando locale sul bridge, sul documento o sulla teoria musicale.</summary>
    /// <param name="args">Nessun argomento per MCP, altrimenti il comando locale con i suoi argomenti.</param>
    /// <returns>Zero per successo, uno per errore, due per una sonda senza connessione verificata.</returns>
    internal static int Main(string[] args)
    {
       try
       {
+         if (args is ["--chord", ..] && args.Length is 6 or 7) return DescribeChord(args);
          if (args is ["--validate-document", var path])
          {
             try
@@ -58,7 +59,7 @@ internal static class Program
          }
          if (args.Length != 0)
          {
-            Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json>]");
+            Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
             return 1;
          }
          using var input = Console.OpenStandardInput();
@@ -74,6 +75,35 @@ internal static class Program
          return 0;
       }
       catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+      {
+         Console.Error.WriteLine(ex.Message);
+         return 1;
+      }
+   }
+
+   /// <summary>Costruisce un accordo sul grado richiesto ed eventualmente trasporta scala e disposizione alla tonica data.</summary>
+   private static int DescribeChord(string[] args)
+   {
+      try
+      {
+         var pattern = ScalePattern.Find(args[2]) ?? throw new ArgumentException("Unknown scale: " + args[2]);
+         if (!int.TryParse(args[3], out int degree) || !int.TryParse(args[4], out int size) || !int.TryParse(args[5], out int inversion))
+            throw new ArgumentException("Expected integer degree, size and inversion.");
+         var scale = new MusicalScale(SpelledPitch.Parse(args[1]), pattern);
+         var chord = TertianChord.FromDegree(scale, degree, size, inversion);
+         if (args.Length == 7)
+         {
+            var interval = MusicalInterval.Between(scale.Tonic, SpelledPitch.Parse(args[6]));
+            scale = scale.Transpose(interval);
+            chord = chord.Transpose(interval);
+            Console.Error.WriteLine($"Transposition: {interval.LetterSteps} letter steps, {interval.Semitones} semitones");
+         }
+         Console.Error.WriteLine($"Scale: {string.Join(" ", scale.Tones)}");
+         Console.Error.WriteLine($"Degree {scale.DegreeOf(chord.Root).Number}, root {chord.Root}, {chord.Quality}, bass {chord.Bass}, inversion {chord.Inversion}");
+         Console.Error.WriteLine(string.Join(" ", chord.Tones.Select(tone => $"{tone}({tone.Midi})")));
+         return 0;
+      }
+      catch (ArgumentException ex)
       {
          Console.Error.WriteLine(ex.Message);
          return 1;

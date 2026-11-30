@@ -129,3 +129,10 @@ Il responsabile del progetto ha approvato la chiusura della 1.2 nel perimetro as
 | --- | --- | --- |
 | Leggere, scrivere e validare una revisione musicale | Schema JSON v1, metadati generati .NET, comando locale Native AOT per la lettura | Round-trip di entrambe le revisioni. Verificati identità, mappe, riferimenti, intervalli semiaperti e rifiuto della versione sconosciuta. [Contratto e test](VERIFICA_1.3_DOCUMENTO.md#contratto-della-versione-1) |
 | Confrontare la frase rivista nota per nota | Spartito 0.6, righe degli editor e bordi delle parti in Artist, due catture passive 1.2 incorporate nel corpus xUnit | Due parti 17–23, 24 note di accordi e 16 di basso in entrambe le revisioni. Un solo campo diverso, velocity di `bass-01` da 104 a 96. [Fonti e misure](VERIFICA_1.3_DOCUMENTO.md#come-si-ricostruiscono-le-revisioni) |
+
+## Sviluppo 1.3 · Intervalli, scale e accordi · 1° dicembre 2026
+
+| Capacità | Fonte e modalità di accesso | Prova offline |
+| --- | --- | --- |
+| Misurare intervalli e trasporre preservando lo spelling | Lettera, alterazione e ottava nel dominio C#. Comando locale Native AOT con tonica di arrivo facoltativa | Tutte le 128 altezze MIDI, ritorno esatto nei casi ammessi, errori ai limiti del registro. Do diesis e Re bemolle mantengono grafie distinte a MIDI 61. [Convenzioni e casi](VERIFICA_1.3_TEORIA.md#risultati-offline) |
+| Costruire e identificare triadi e settime | Sei profili condivisi con il compilatore, pila di terze scritte, basso effettivo e confronto con la scala dichiarata | Qualità e bassi verificati su 168 disposizioni di settima. Provati rivolti di triade, raddoppi e accordi cromatici. Verificate sull'EXE le minori armonica e melodica e il trasporto del V7 in terzo rivolto. [Test e comando](VERIFICA_1.3_TEORIA.md#ripetere-la-prova) |

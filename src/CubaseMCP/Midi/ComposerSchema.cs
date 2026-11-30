@@ -6,6 +6,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
+using System.Collections.Immutable;
 using System.Text.Json.Nodes;
 
 namespace CubaseMCP.Midi;
@@ -13,6 +14,9 @@ namespace CubaseMCP.Midi;
 /// <summary>Contratti musicali esposti a Codex; tutti gli schemi oggetto rifiutano proprietà estranee.</summary>
 internal static class ComposerSchema
 {
+   /// <summary>Scale dichiarate, nello stesso ordine, dai contratti MCP pubblicati dalla 1.0.0.</summary>
+   internal static readonly ImmutableArray<string> ScaleNames = ["major", "natural_minor", "dorian", "mixolydian"];
+
    /// <summary>Descrive gli argomenti, le precondizioni e gli effetti del singolo comando.</summary>
    internal static JsonObject Definition(string name)
    {
@@ -23,7 +27,7 @@ internal static class ComposerSchema
             ["description"] = "Sixteen sixteenths per bar. Dot rests, x plays and X accents." },
          ["velocity"] = Integer(1, 127), ["gateSteps"] = Integer(1, 16), ["octave"] = Integer(-3, 3), ["drumNote"] = Integer(0, 127)
       }, ["channel", "role", "pattern"]);
-      var score = Object(new() { ["root"] = Integer(0, 127), ["scale"] = Choices(Composition.Scales.Keys),
+      var score = Object(new() { ["root"] = Integer(0, 127), ["scale"] = Choices(ScaleNames),
          ["progression"] = ArrayOf(Integer(1, 7), 8), ["tracks"] = ArrayOf(track, 16) }, ["root", "scale", "progression", "tracks"]);
       var fields = new JsonObject { ["score"] = score };
       if (name != ComposerSession.Preview)

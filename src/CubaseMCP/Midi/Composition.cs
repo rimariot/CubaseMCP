@@ -1,12 +1,13 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-11-30
 // Genera voci MIDI diatoniche, accordi e pattern sulla griglia comune in sedicesimi.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
 using System.Text.Json.Nodes;
+using CubaseMCP.Music;
 
 namespace CubaseMCP.Midi;
 
@@ -22,18 +23,14 @@ internal sealed record Composition(int Bars, int[] Channels, ScoreNote[] Notes)
 {
    /// <summary>Durate del quarto, della misura in 4/4 e del sedicesimo in tick.</summary>
    internal const int Quarter = 480, Bar = Quarter * 4, Step = Quarter / 4;
-   /// <summary>Intervalli in semitoni dalla tonica di ciascuna scala.</summary>
-   internal static readonly Dictionary<string, int[]> Scales = new(StringComparer.Ordinal)
-   {
-      ["major"] = [0, 2, 4, 5, 7, 9, 11], ["natural_minor"] = [0, 2, 3, 5, 7, 8, 10],
-      ["dorian"] = [0, 2, 3, 5, 7, 9, 10], ["mixolydian"] = [0, 2, 4, 5, 7, 9, 10]
-   };
 
-   /// <summary>Genera le note con intervalli semiaperti; tronca la durata al successivo attacco della stessa voce.</summary>
-   internal static Composition Compile(JsonNode? input)
+   /// <summary>Genera le note con intervalli semiaperti, rispettando le scale ammesse dal chiamante.</summary>
+   internal static Composition Compile(JsonNode? input, IReadOnlyCollection<string>? allowedScales = null)
    {
-      if (input is not JsonObject score || !Only(score, "root", "scale", "progression", "tracks") ||
-         !Scales.TryGetValue(Str(score, "scale"), out var scale) || score["progression"] is not JsonArray { Count: >= 1 and <= 8 } progression ||
+      if (input is not JsonObject score || !Only(score, "root", "scale", "progression", "tracks")) throw Invalid("score");
+      string scaleName = Str(score, "scale");
+      if (ScalePattern.Find(scaleName) is not { } scale || (allowedScales != null && !allowedScales.Contains(scaleName)) ||
+         score["progression"] is not JsonArray { Count: >= 1 and <= 8 } progression ||
          score["tracks"] is not JsonArray { Count: >= 1 and <= 16 } tracks) throw Invalid("score");
       int root = Int(score["root"], 0, 127, "root");
       int[] degrees = progression.Select(n => Int(n, 1, 7, "progression") - 1).ToArray();
@@ -69,7 +66,7 @@ internal sealed record Composition(int Bars, int[] Channels, ScoreNote[] Notes)
                   {
                      "chords" => voice * 2, "arpeggio" => hit % 3 * 2, "melody" => hit % 7, _ => 0
                   });
-                  int pitch = role == "drums" ? drum : root + 12 * (octave + degree / 7) + scale[degree % 7];
+                  int pitch = role == "drums" ? drum : root + 12 * octave + scale.SemitonesAt(degree);
                   if (pitch is < 0 or > 127) throw Invalid("pitch_out_of_range");
                   notes.Add(new(bar * Bar + step * Step, duration, channel, pitch,
                      Math.Min(127, velocity + (pattern[step] == 'X' ? 12 : 0))));

@@ -27,7 +27,7 @@ internal sealed partial class ComposerSession(IMidiDeviceCatalog catalog, Bridge
    {
       try
       {
-         var score = Composition.Compile(args["score"]);
+         var score = Composition.Compile(args["score"], ComposerSchema.ScaleNames);
          if (name == Preview)
             return Composition.Only(args, "score") ? score.Preview() : Failure("invalid_arguments");
          bool record = name == Record;

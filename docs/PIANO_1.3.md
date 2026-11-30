@@ -25,6 +25,8 @@ Partire sul branch `codex/milestone-1.3` dal commit che registra l'approvazione 
 
 ### 2. Calcolare intervalli, scale e accordi
 
+**Completato il 1° dicembre 2026.** Verificati offline i sei profili di scala, le qualità delle triadi e delle settime, i rivolti e la trasposizione con conservazione dello spelling al ritorno. [Casi musicali e prova Native AOT](VERIFICA_1.3_TEORIA.md)
+
 Rappresentare nome della nota, alterazione e registro, con conversione esplicita in altezza MIDI. Costruire e trasporre scale, triadi e accordi di settima. Aggiungere alle quattro scale del compilatore la minore armonica e la minore melodica, dichiarando la convenzione direzionale scelta. Verificare grado, qualità, fondamentale e rivolto, compresi accordi fuori dalla tonalità dichiarata.
 
 **Accettazione.** Do–Mi–Sol e Mi–Sol–Do condividono la fondamentale e hanno bassi e rivolti diversi. In La minore armonica il settimo grado è Sol diesis. Do diesis e Re bemolle coincidono come numero MIDI e mantengono lo spelling fornito. Trasporre di un intervallo e del suo inverso recupera le altezze nel registro valido. Una trasposizione oltre 0–127 restituisce un errore esplicito. Ripetere i casi storici del compilatore con le quattro scale già supportate.
