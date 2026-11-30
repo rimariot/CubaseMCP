@@ -48,3 +48,11 @@ Il livello di prova distingue **Documentata**, **Implementata** e **Collaudata**
 | Accesso CPR, audio offline, esportazione MIDI intermedia | Non supportata | Esclusioni del progetto |
 
 I verbali riportano ambiente, operazioni e osservazioni lette dalla DAW. [Collaudo 0.3](VERIFICA_0.3.md) · [Collaudo 0.2](CUBASE_INTEGRATION.md) · [Command binding](https://steinbergmedia.github.io/midiremote_api_doc/examples/commandbindings/) · [DirectAccess](https://steinbergmedia.github.io/midiremote_api_doc/advanced-topics/direct-access/) · [WinMM input](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-midiingetdevcapsw) · [WinMM output](https://learn.microsoft.com/en-us/windows/win32/api/mmeapi/nf-mmeapi-midioutgetdevcapsw)
+
+## Sviluppo 1.1 · Discovery e associazione · 30 novembre 2026
+
+| Capacità | Via e livello di prova | Riscontro e copertura |
+| --- | --- | --- |
+| `project_discover` | Implementata e collaudata con l'EXE Native AOT e Artist 16.0.5. Handshake MIDI Remote e lettura di `transport_state` con bridge 0.8.0. | Host, versione, capacità e contesto letti nelle due copie. Con l'hub aperto e i progetti chiusi, timeout con campi indisponibili. L'edizione è stata osservata nella finestra di Cubase. [Verbale](VERIFICA_1.1_DISCOVERY.md) |
+| `project_associate` e protezione della ripresa | Implementate nel server e collaudate nella stessa sessione STDIO con ricevuta, conferma assistita e riserva DAW. | A associato, attivazione di B con nome e ID di traccia uguali, associazione invalidata, `workflow_recover` rifiutato. A riaperto richiede conferma. Dopo ricarica dello script Artist la vecchia ricevuta è stata rifiutata. Zero comandi di modifica nella prova con trasporto simulato. [Verbale](VERIFICA_1.1_DISCOVERY.md) |
+| Identità persistente del progetto | Non supportata dal percorso qualificato. Fonti esaminate: dichiarazioni MIDI Remote installate, handshake e risposta del bridge in Artist. | Le attivazioni distinguono i passaggi osservati in questa prova. Il client che richiede un'identità persistente rimane in osservazione, con ripresa automatica bloccata. [Piano e fonti](PIANO_1.1.md) |
