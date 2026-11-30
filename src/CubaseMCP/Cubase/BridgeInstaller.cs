@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-11-30
 // Estrae in modo atomico la risorsa ES5 nella directory Local del MIDI Remote.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -42,7 +42,8 @@ internal static class BridgeInstaller
             const string version050 = "69F9F8F578FB62F50516E7AF05FC01B998AD58A4E54F57490EC8D7F9225B11B9";
             const string version060 = "CEA1373C49975E549C6640A2165227389ED82D75C5132618CDFC33B71A884EF8";
             const string version070 = "3823CF09D24106F1C2A2B626BD0F4A04B3994B9CCF693535944D6DF846EE473B";
-            if (installed is not (version020 or version030 or version040 or version050 or version060 or version070))
+            const string version080 = "A7AA8E8017861A272AF17D4D6073BC2370504129F31BC652AA1BAA81555E40F1";
+            if (installed is not (version020 or version030 or version040 or version050 or version060 or version070 or version080))
                throw new IOException($"A different bridge already exists: {target}");
             candidate.Close();
             existing.Close();

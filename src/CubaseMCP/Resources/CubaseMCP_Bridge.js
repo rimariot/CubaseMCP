@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-11-30
 // Controlla progetto, mixer e plugin tramite MIDI Remote e verifica le risposte SysEx.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -61,7 +61,7 @@ function appendText(bytes, value) {
 function reply(device, challenge, flags) {
    var bytes = [240, 125, 67, 77, 80, 2]
    for (var i = 0; i < 4; i++) bytes.push(Number(challenge[i]))
-   bytes.push(1, 0, 8, 0, flags)
+   bytes.push(1, 0, 9, 0, flags)
    var name = '', version = ''
    try { name = api.mDefaults.getAppName() } catch (unavailable) {}
    try { version = api.mDefaults.mAppVersion.getVersionString() } catch (unavailable) {}
@@ -110,9 +110,14 @@ page.mOnIdle = function (device, mapping) {
 var feedbackKeys = []
 var controls = {}
 var times = {}
-var channelBank = host.mMixConsole.makeMixerBankZone('CubaseMCP Tracks')
-channelBank.includeAudioChannels().includeMIDIChannels().includeInstrumentChannels().includeSamplerChannels()
-   .includeGroupChannels().includeFXChannels().setFollowVisibility(true)
+function visibleBank(name, mixer) {
+   var bank = host.mMixConsole.makeMixerBankZone(name)
+   bank.includeAudioChannels().includeMIDIChannels().includeInstrumentChannels().includeSamplerChannels()
+      .includeGroupChannels().includeFXChannels().setFollowVisibility(true)
+   if (mixer) bank.includeVCAChannels().includeInputChannels().includeOutputChannels()
+   return bank
+}
+var channelBank = visibleBank('CubaseMCP Tracks', false)
 var slots = []
 var addTracks = {}
 
@@ -166,9 +171,7 @@ display.mOnChangeTempoBPM = function (device, mapping, bpm) { device.setState('t
 observeTime('cursor', display.mPrimary.mTransportLocator)
 observeTime('left', display.mPrimary.mCycleLocatorLeft)
 observeTime('right', display.mPrimary.mCycleLocatorRight)
-var mixerBank = host.mMixConsole.makeMixerBankZone('CubaseMCP MixConsole')
-mixerBank.includeAudioChannels().includeMIDIChannels().includeInstrumentChannels().includeSamplerChannels()
-   .includeGroupChannels().includeFXChannels().includeVCAChannels().includeInputChannels().includeOutputChannels().setFollowVisibility(true)
+var mixerBank = visibleBank('CubaseMCP MixConsole', true)
 var mixerSlots = []
 for (var slot = 0; slot < 8; slot++) {
    bindBankSlot(channelBank, slots, 'track' + slot)
@@ -176,6 +179,52 @@ for (var slot = 0; slot < 8; slot++) {
 }
 addCommand('midi', 'MIDI')
 addCommand('audio_mono', 'Audio Mono')
+
+// Zone fisse di sola osservazione. Ogni titolo è valido soltanto per l'ID del suo callback.
+var inventoryCapacity = 64
+function inventoryZone(view) {
+   var bank = visibleBank('CubaseMCP Inventory ' + view, view === 'mixconsole'), members = []
+   function add(index) {
+      var channel = bank.makeMixerBankChannel(), key = 'inventory_' + view + index
+      feedbackKeys.push(key, key + 'Id')
+      channel.mOnTitleChange = function (device, mapping, title) {
+         device.setState(key + 'Id', channelId(channel, mapping) || '')
+         device.setState(key, title)
+      }
+      members.push({ channel: channel, key: key })
+   }
+   for (var i = 0; i < inventoryCapacity; i++) add(i)
+   return { members: members, overflow: bank.makeMixerBankChannel() }
+}
+var inventoryZones = { tracks: inventoryZone('tracks'), mixconsole: inventoryZone('mixconsole') }
+
+function inventoryPage(device, mapping, args) {
+   if (!args || args.context !== device.getState('context')) return { status: 'failed', reason: 'stale_context' }
+   if ((args.view !== 'tracks' && args.view !== 'mixconsole') || typeof args.offset !== 'number' ||
+      args.offset < 0 || args.offset >= inventoryCapacity || args.offset % 8 !== 0)
+      return { status: 'failed', reason: 'invalid_arguments' }
+   var zone = inventoryZones[args.view], rows = [], last = -1
+   zone.members.forEach(function (member, slot) {
+      var id = channelId(member.channel, mapping)
+      if (!id) return
+      var name = device.getState(member.key + 'Id') === id ? device.getState(member.key) : null
+      rows.push({ slot: slot, channelId: id, name: name || null })
+      last = slot
+   })
+   var extra = channelId(zone.overflow, mapping)
+   var current = trackState(device, mapping, args.view === 'tracks' ? slots : mixerSlots)
+   var signature = JSON.stringify([rows, extra, current]), key = 'inventorySnapshot_' + args.view
+   var revision = Number(device.getState(key + 'Version')) || 0
+   if (device.getState(key) !== signature) {
+      device.setState(key, signature)
+      device.setState(key + 'Version', String(++revision))
+   }
+   if (args.offset && args.revision !== String(revision)) return { status: 'failed', reason: 'inventory_changed' }
+   var end = args.offset + 8
+   return { status: 'verified', observed: { offset: args.offset, revision: String(revision),
+      selectedId: current.selectedId, overflow: !!extra, hasNext: last >= end,
+      tracks: rows.filter(function (row) { return row.slot >= args.offset && row.slot < end }) } }
+}
 
 // Banchi fissi indipendenti dalla selezione e dalla visibilità della MixConsole.
 var recordBank = host.mMixConsole.makeMixerBankZone('Composer record enable')
@@ -1157,6 +1206,7 @@ function serviceProject(device, mapping) {
          result = { status: job.sent ? 'unknown' : 'failed', reason: 'stopped_transport_required' }
       else if ((job.tool === 'snapshot_record_set' || job.tool === 'snapshot_select') && job.args.context !== device.getState('context'))
          result = { status: job.sent ? 'unknown' : 'failed', reason: 'stale_context' }
+      else if (job.tool === 'inventory_page') result = inventoryPage(device, mapping, job.args)
       else if (job.tool === 'snapshot_record_set') result = serviceSwitch(device, mapping, job, null, null)
       else if (job.tool === 'snapshot_select') {
          job.tool = 'mixconsole_select'

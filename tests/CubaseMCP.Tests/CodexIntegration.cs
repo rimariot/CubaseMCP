@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-11-30
 // Verifica discovery e invocazioni attraverso un profilo temporaneo di Codex.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -83,6 +83,14 @@ internal static class CodexIntegration
             if (name == "server_info")
                Console.WriteLine($"Codex negotiated {data!["protocolVersion"]} with {data["compilation"]}.");
          }
+         if (requireBridge)
+         {
+            var channels = await Call("mcpServer/tool/call", new JsonObject { ["threadId"] = thread,
+               ["server"] = "cubase-local", ["tool"] = "project_track_inventory", ["arguments"] = new JsonObject { ["view"] = "tracks" } });
+            var data = JsonNode.Parse((string)channels["content"]![0]!["text"]!);
+            Program.Check(data?["currentBank"] is JsonObject && (string?)data["status"] is "verified" or "partial",
+               "Codex reads live project track inventory");
+         }
          var preview = await Call("mcpServer/tool/call", new JsonObject
          {
             ["threadId"] = thread, ["server"] = "cubase-local", ["tool"] = "midi_compose",
@@ -102,6 +110,14 @@ internal static class CodexIntegration
          for (int attempt = 0; ; attempt++)
          {
             try { Directory.Delete(profile, recursive: true); break; }
+            catch (UnauthorizedAccessException) when (attempt < 20 && Directory.Exists(profile))
+            {
+               // Il profilo temporaneo può contenere pack Git marcati in sola lettura su Windows.
+               var options = new EnumerationOptions { RecurseSubdirectories = true, AttributesToSkip = FileAttributes.ReparsePoint };
+               foreach (var file in new DirectoryInfo(profile).EnumerateFiles("*", options))
+                  if (file.IsReadOnly) file.IsReadOnly = false;
+               await Task.Delay(100);
+            }
             catch (IOException ex) when (attempt < 20 && (ex.HResult & 0xffff) is 32 or 33 or 145)
             {
                await Task.Delay(100);

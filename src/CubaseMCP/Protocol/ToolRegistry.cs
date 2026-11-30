@@ -24,6 +24,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
 {
    private readonly ComposerSession composer = new(midi, bridge);
    private readonly ProjectDiscovery discovery = new(bridge);
+   private readonly TrackInventory inventory = new(bridge);
    private readonly StudioSession studio = new(bridge, new StudioStore(StudioStore.DefaultRoot));
    private readonly AudioSession audio = new(bridge, new StudioStore(StudioStore.DefaultRoot));
    internal ToolRegistry(IMidiDeviceCatalog midi) : this(midi, new BridgeProbe(new WinMmBridgeTransport(midi))) { }
@@ -73,13 +74,14 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
       foreach (var name in AudioSchema.Names) list.Add((JsonNode)AudioSchema.Definition(name));
       list.Add((JsonNode)ProjectDiscovery.Definition(ProjectDiscovery.Discover));
       list.Add((JsonNode)ProjectDiscovery.Definition(ProjectDiscovery.Associate));
+      list.Add((JsonNode)TrackInventory.Definition());
       return new JsonObject { ["tools"] = list };
    }
 
    /// <summary>Verifica se il nome identifica uno strumento del catalogo.</summary>
    internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name) ||
       Array.Exists(ProjectTool.All, t => t.Name == name) || ComposerSession.Names.Contains(name) || StudioSchema.Names.Contains(name) ||
-      AudioSchema.Names.Contains(name) || name is ProjectDiscovery.Discover or ProjectDiscovery.Associate;
+      AudioSchema.Names.Contains(name) || name is ProjectDiscovery.Discover or ProjectDiscovery.Associate or TrackInventory.Name;
 
    /// <summary>Esegue uno strumento già validato e prepara il risultato MCP.</summary>
    /// <param name="name">Nome dello strumento presente nel registro.</param>
@@ -109,6 +111,11 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
 
    private JsonObject Dispatch(string name, string version, CancellationToken cancellation, JsonObject? arguments, ProjectTool? operation)
    {
+      if (name == TrackInventory.Name)
+      {
+         var result = inventory.Read(arguments ?? new(), cancellation);
+         return Wrap(result, (string?)result["status"] is "failed" or "unavailable");
+      }
       if (name is ProjectDiscovery.Discover or ProjectDiscovery.Associate)
       {
          var result = discovery.Run(name, arguments ?? new(), cancellation);

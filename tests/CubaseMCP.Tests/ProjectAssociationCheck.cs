@@ -19,6 +19,56 @@ internal static class ProjectAssociationCheck
    private static string Request(string method, JsonObject args) => new JsonObject
       { ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = method, ["params"] = args }.ToJsonString();
 
+   private static async Task<JsonObject> CallTool(JsonProcess peer, string name, JsonObject? args = null)
+   {
+      var parameters = Parameters();
+      parameters["name"] = name;
+      parameters["arguments"] = args ?? new JsonObject();
+      var reply = await peer.Exchange(Request("tools/call", parameters));
+      var data = reply["result"]!["structuredContent"]!.AsObject();
+      Console.WriteLine(name + " " + data.ToJsonString());
+      return data;
+   }
+
+   /// <summary>Confronta le due viste di un progetto multibanco e le precondizioni prima e dopo la lettura protetta.</summary>
+   internal static async Task Inventory(string exe)
+   {
+      await using var peer = new JsonProcess(exe);
+      var discovery = await CallTool(peer, "project_discover");
+      var bound = await CallTool(peer, "project_associate", new() { ["observationId"] = discovery["observationId"]?.DeepClone(),
+         ["logicalProjectId"] = "laboratorio-inventario", ["confirmed"] = true });
+      Program.Check((string?)bound["status"] == "verified" && (bool?)bound["association"]?["observationOnly"] == true,
+         "Inventory uses an observation-only session");
+      var before = await CallTool(peer, "transport_state");
+      Program.Check((bool?)before["observed"]?["stopped"] == true, "Lab transport stopped");
+      foreach (string view in new[] { "tracks", "mixconsole" })
+      {
+         var bank = view == "tracks" ? "tracks_list" : "mixconsole_channels";
+         var initial = await CallTool(peer, bank);
+         var inventory = await CallTool(peer, "project_track_inventory", new() { ["view"] = view,
+            ["context"] = before["context"]!.DeepClone() });
+         var final = await CallTool(peer, bank);
+         Program.Check(JsonNode.DeepEquals(initial, final) && JsonNode.DeepEquals(initial["observed"], inventory["currentBank"]),
+            view + " bank and selected channel preserved");
+         if ((string?)discovery["bridgeVersion"] == "0.8.0")
+            Program.Check((string?)inventory["status"] == "partial" && (string?)inventory["reason"] == "current_bank_only",
+               view + " stable bridge reports current bank only");
+         else
+         {
+            Program.Check((string?)inventory["status"] == "verified" && (bool?)inventory["complete"] == true &&
+               inventory["pages"] is JsonArray { Count: > 1 }, view + " complete multi-page observation");
+            var rows = inventory["pages"]!.AsArray().SelectMany(p => p!["tracks"]!.AsArray()).ToArray();
+            Program.Check(rows.Length == (int?)inventory["observedCount"] &&
+               rows.Select(t => (string?)t!["channelId"]).Distinct().Count() == rows.Length,
+               view + " unique runtime channel IDs across pages");
+         }
+      }
+      var after = await CallTool(peer, "transport_state");
+      foreach (string key in new[] { "stopped", "recording", "left", "right", "cursor" })
+         Program.Check(JsonNode.DeepEquals(before["observed"]![key], after["observed"]![key]), key + " preserved");
+      await peer.Finish();
+   }
+
    /// <summary>Confronta tutti i campi delle prime 66 definizioni con l'eseguibile stabile sotto entrambi i protocolli.</summary>
    internal static async Task CompareCatalog(string candidate, string stable)
    {
@@ -39,7 +89,7 @@ internal static class ProjectAssociationCheck
       {
          var original = await Read(stable, modern);
          var current = await Read(candidate, modern);
-         Program.Check(original.Count == 66 && current.Count == 68 && original.Select((tool, i) =>
+         Program.Check(original.Count == 66 && current.Count == Program.Names.Length && original.Select((tool, i) =>
             JsonNode.DeepEquals(tool, current[i])).All(equal => equal), "66 complete definitions and order match v1.0.0, modern=" + modern);
       }
    }
@@ -49,16 +99,7 @@ internal static class ProjectAssociationCheck
    {
       if (!Guid.TryParseExact(journal, "N", out _)) throw new ArgumentException("Expected a copied legacy workflow ID.");
       await using var peer = new JsonProcess(exe);
-      async Task<JsonObject> Call(string name, JsonObject? args = null)
-      {
-         var parameters = Parameters();
-         parameters["name"] = name;
-         parameters["arguments"] = args ?? new JsonObject();
-         var reply = await peer.Exchange(Request("tools/call", parameters));
-         var data = reply["result"]!["structuredContent"]!.AsObject();
-         Console.WriteLine(name + " " + data.ToJsonString());
-         return data;
-      }
+      Task<JsonObject> Call(string name, JsonObject? args = null) => CallTool(peer, name, args);
       static void WaitForOperator(string message)
       {
          Console.WriteLine(message);

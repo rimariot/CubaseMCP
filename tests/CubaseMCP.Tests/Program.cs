@@ -22,7 +22,7 @@ internal static partial class Program
       "mixconsole_read", "mixconsole_set", "mixconsole_meters", "vst_slots", "vst_parameters", "vst_parameter_read", "vst_parameter_set",
       "midi_record_targets", "midi_track_route", "automation_state", "automation_vst_bindings", "automation_read_curve", "automation_set", "automation_write_curve", "arrangement_state", "arrangement_chain_observe", "arrangement_section_add", "arrangement_section_recall", "arrangement_event_trigger", "editing_selection", "editing_apply", "recording_state", "recording_set", "recording_punch_locate", "recording_start", "midi_compose", "midi_record_composition", "midi_readback",
       "snapshot_capture", "snapshot_list", "snapshot_get", "snapshot_compare", "snapshot_restore", "workflow_plan", "workflow_list", "workflow_status", "workflow_validate", "workflow_run", "workflow_recover", "mixing_analyze", "mixing_balance_plan", "supervision_read", "mastering_capture", "mastering_compare", "mastering_chain_plan",
-      "project_discover", "project_associate"];
+      "project_discover", "project_associate", "project_track_inventory"];
    private const string Legacy = "2025-11-25";
    private const string Modern = "2026-07-28";
    private static int checks;
@@ -47,11 +47,17 @@ internal static partial class Program
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --production-take <free-start-bar> --confirmed");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --interrupt-master <insert> --confirmed");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --compare-catalog <stable.exe> | --association-lab <legacy-journal-id>");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --inventory-lab");
          return 2;
       }
       try
       {
          string exe = Path.GetFullPath(args[0]);
+         if (args is [_, "--inventory-lab"])
+         {
+            await ProjectAssociationCheck.Inventory(exe);
+            return 0;
+         }
          if (args is [_, "--compare-catalog", var stable])
          {
             await ProjectAssociationCheck.CompareCatalog(exe, Path.GetFullPath(stable));
@@ -97,7 +103,7 @@ internal static partial class Program
    {
       Check((bool?)status["connectionVerified"] == true && (string?)status["connection"] == "verified"
          && (string?)status["hostApplication"] == "Cubase" && ((string?)status["hostVersion"])?.StartsWith("16.") == true
-         && (int?)status["wireVersion"] == 1 && (string?)status["bridgeVersion"] == "0.8.0"
+         && (int?)status["wireVersion"] == 1 && (string?)status["bridgeVersion"] is "0.8.0" or "0.9.0"
          && (bool?)status["capabilities"]?["mappingActive"] == true, "Correlated bridge handshake with active Cubase 16 mapping");
       Console.WriteLine(status.ToJsonString());
    }
@@ -136,7 +142,7 @@ internal static partial class Program
       Check(list.Select(t => (string?)t!["name"]).SequenceEqual(Names), "Expected tool catalog in deterministic order");
       Check(list.All(t => (bool?)t!["inputSchema"]!["additionalProperties"] == false &&
          (bool?)t["annotations"]!["readOnlyHint"] == (ReadOnlyNames.Contains((string?)t["name"]) || (string?)t["name"] is
-            "track_create_verify" or "mixconsole_read" or "mixconsole_meters" or "vst_slots" or "vst_parameters" or "vst_parameter_read" or "midi_compose" or "automation_state" or "automation_vst_bindings" or "automation_read_curve" or "arrangement_chain_observe" or "snapshot_get" or "snapshot_compare" or "workflow_status" or "mixing_analyze" or "supervision_read" or "mastering_compare")),
+            "project_track_inventory" or "track_create_verify" or "mixconsole_read" or "mixconsole_meters" or "vst_slots" or "vst_parameters" or "vst_parameter_read" or "midi_compose" or "automation_state" or "automation_vst_bindings" or "automation_read_curve" or "arrangement_chain_observe" or "snapshot_get" or "snapshot_compare" or "workflow_status" or "mixing_analyze" or "supervision_read" or "mastering_compare")),
          "Closed schemas and accurate write annotations");
       foreach (var name in Names)
       {
