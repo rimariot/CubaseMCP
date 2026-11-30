@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-11-30
 // Esegue una sonda correlata e descrive lo stato osservato del collegamento con la DAW.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -34,10 +34,27 @@ internal sealed class BridgeProbe(IBridgeTransport transport)
    internal const string ToCubase = "CubaseMCP Control In";
    internal const string FromCubase = "CubaseMCP Control Out";
    private readonly SemaphoreSlim gate = new(1, 1);
+   private string? observedContext;
+   private long mappingGeneration;
+
+   /// <summary>Contatore locale delle discontinuità rilevate da tutte le operazioni sul bridge.</summary>
+   internal long MappingGeneration => Interlocked.Read(ref mappingGeneration);
+
+   private void ObserveContext(string? context)
+   {
+      if (context == observedContext) return;
+      observedContext = context;
+      Interlocked.Increment(ref mappingGeneration);
+   }
 
    /// <summary>Esegue una singola transazione senza ripetere una scrittura priva di riscontro.</summary>
-   internal JsonObject Execute(ProjectTool tool, JsonObject arguments, CancellationToken token)
+   internal JsonObject Execute(ProjectTool tool, JsonObject arguments, CancellationToken token) =>
+      Execute(tool, arguments, token, out _);
+
+   /// <summary>Consegna la generazione osservata nella stessa sezione critica della risposta MIDI.</summary>
+   internal JsonObject Execute(ProjectTool tool, JsonObject arguments, CancellationToken token, out long observedGeneration)
    {
+      observedGeneration = MappingGeneration;
       if (!tool.Accepts(arguments)) return Failure("failed", "invalid_arguments");
       if (!gate.Wait(TimeSpan.FromSeconds(3), token)) return Failure("failed", "busy");
       try
@@ -52,6 +69,7 @@ internal sealed class BridgeProbe(IBridgeTransport transport)
             var remaining = timeout - clock.Elapsed;
             if (remaining <= TimeSpan.Zero) return Failure("failed", "busy");
             var reply = transport.ExchangeProject(request, remaining, token);
+            ObserveContext(reply?["context"] is JsonValue value && value.TryGetValue<string>(out var context) ? context : null);
             if (reply is null) return Failure(tool.Writes ? "unknown" : "failed", "timeout");
             // Il bridge invia failed/busy prima di accettare il comando. Una risposta persa resta ambigua.
             if ((string?)reply["status"] != "failed" || (string?)reply["reason"] != "busy" ||
@@ -63,13 +81,16 @@ internal sealed class BridgeProbe(IBridgeTransport transport)
       }
       catch (BridgeException ex)
       {
+         ObserveContext(null);
          return Failure(tool.Writes && ex.State == "midi_error" ? "unknown" : "failed", ex.State);
       }
       catch (Exception ex) when (ex is DllNotFoundException or EntryPointNotFoundException or BadImageFormatException)
       {
+         ObserveContext(null);
          return Failure("failed", "winmm_unavailable");
       }
-      finally { gate.Release(); }
+      catch (OperationCanceledException) { ObserveContext(null); throw; }
+      finally { observedGeneration = MappingGeneration; gate.Release(); }
    }
 
    private static JsonObject Failure(string status, string reason) => new() { ["status"] = status, ["reason"] = reason };
@@ -120,6 +141,10 @@ internal sealed class BridgeProbe(IBridgeTransport transport)
          status["detail"] = ex.GetType().Name;
          return status;
       }
-      finally { gate.Release(); }
+      finally
+      {
+         if ((bool?)status["capabilities"]?["mappingActive"] != true) ObserveContext(null);
+         gate.Release();
+      }
    }
 }

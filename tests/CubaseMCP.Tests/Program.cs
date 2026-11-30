@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-11-30
 // Collauda il server eseguibile e confronta i conteggi MIDI con WinMM.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -15,13 +15,14 @@ namespace CubaseMCP.Tests;
 internal static partial class Program
 {
    /// <summary>Nomi attesi degli strumenti nell’ordine esposto dal registro MCP.</summary>
-   internal static readonly string[] ReadOnlyNames = ["server_info", "system_info", "diagnostics", "midi_list_devices", "cubase_status", "transport_state", "tracks_list", "mixconsole_channels", "midi_record_targets", "arrangement_state", "recording_state", "snapshot_list", "workflow_list"];
+   internal static readonly string[] ReadOnlyNames = ["server_info", "system_info", "diagnostics", "midi_list_devices", "cubase_status", "transport_state", "tracks_list", "mixconsole_channels", "midi_record_targets", "arrangement_state", "recording_state", "snapshot_list", "workflow_list", "project_discover"];
    internal static readonly string[] Names = [.. ReadOnlyNames[..5], "transport_state", "transport_play", "transport_stop",
       "transport_record", "transport_set_cycle", "transport_set_metronome", "transport_set_tempo", "project_locate",
       "tracks_list", "tracks_bank", "track_select", "track_create", "track_create_verify", "mixconsole_channels", "mixconsole_bank", "mixconsole_select",
       "mixconsole_read", "mixconsole_set", "mixconsole_meters", "vst_slots", "vst_parameters", "vst_parameter_read", "vst_parameter_set",
       "midi_record_targets", "midi_track_route", "automation_state", "automation_vst_bindings", "automation_read_curve", "automation_set", "automation_write_curve", "arrangement_state", "arrangement_chain_observe", "arrangement_section_add", "arrangement_section_recall", "arrangement_event_trigger", "editing_selection", "editing_apply", "recording_state", "recording_set", "recording_punch_locate", "recording_start", "midi_compose", "midi_record_composition", "midi_readback",
-      "snapshot_capture", "snapshot_list", "snapshot_get", "snapshot_compare", "snapshot_restore", "workflow_plan", "workflow_list", "workflow_status", "workflow_validate", "workflow_run", "workflow_recover", "mixing_analyze", "mixing_balance_plan", "supervision_read", "mastering_capture", "mastering_compare", "mastering_chain_plan"];
+      "snapshot_capture", "snapshot_list", "snapshot_get", "snapshot_compare", "snapshot_restore", "workflow_plan", "workflow_list", "workflow_status", "workflow_validate", "workflow_run", "workflow_recover", "mixing_analyze", "mixing_balance_plan", "supervision_read", "mastering_capture", "mastering_compare", "mastering_chain_plan",
+      "project_discover", "project_associate"];
    private const string Legacy = "2025-11-25";
    private const string Modern = "2026-07-28";
    private static int checks;
@@ -45,11 +46,22 @@ internal static partial class Program
          Console.Error.WriteLine("Usage: CubaseMCP.Tests <server.exe> [--expect-aot] [--require-bridge] [--codex] [--stability]");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --production-take <free-start-bar> --confirmed");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --interrupt-master <insert> --confirmed");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --compare-catalog <stable.exe> | --association-lab <legacy-journal-id>");
          return 2;
       }
       try
       {
          string exe = Path.GetFullPath(args[0]);
+         if (args is [_, "--compare-catalog", var stable])
+         {
+            await ProjectAssociationCheck.CompareCatalog(exe, Path.GetFullPath(stable));
+            return 0;
+         }
+         if (args is [_, "--association-lab", var journal])
+         {
+            await ProjectAssociationCheck.Run(exe, journal);
+            return 0;
+         }
          if (args.Contains("--interrupt-master"))
          {
             if (args is not [_, "--interrupt-master", var index, "--confirmed"] || !int.TryParse(index, out int insert) || insert is < 1 or > 16)
@@ -248,6 +260,13 @@ internal static partial class Program
    {
       switch (name)
       {
+         case "project_discover":
+            Check((int?)data["schemaVersion"] == 1 && data.ContainsKey("persistentProjectId") && data["persistentProjectId"] is null &&
+               (bool?)data["association"]?["automaticResumeAllowed"] == false &&
+               ((string?)data["status"] == "verified" ? data["observationId"] is JsonValue && data["context"] is JsonValue :
+               (string?)data["status"] == "unavailable" && data["context"] is null && data["reason"] is JsonValue),
+               "Project discovery distinguishes observed activation and persistent identity");
+            break;
          case "server_info":
             Check((string?)data["version"] == typeof(Program).Assembly.GetName().Version!.ToString(3) && (string?)data["architecture"] == "X64"
                && (!expectAot || (string?)data["compilation"] == "NativeAOT"), "Version, architecture and compilation");

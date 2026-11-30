@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-11-30
 // Descrive gli strumenti MCP di consultazione e ne prepara i risultati.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -23,6 +23,7 @@ namespace CubaseMCP.Protocol;
 internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
 {
    private readonly ComposerSession composer = new(midi, bridge);
+   private readonly ProjectDiscovery discovery = new(bridge);
    private readonly StudioSession studio = new(bridge, new StudioStore(StudioStore.DefaultRoot));
    private readonly AudioSession audio = new(bridge, new StudioStore(StudioStore.DefaultRoot));
    internal ToolRegistry(IMidiDeviceCatalog midi) : this(midi, new BridgeProbe(new WinMmBridgeTransport(midi))) { }
@@ -70,12 +71,15 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
       foreach (var name in ComposerSession.Names) list.Add((JsonNode)ComposerSchema.Definition(name));
       foreach (var name in StudioSchema.Names) list.Add((JsonNode)StudioSchema.Definition(name));
       foreach (var name in AudioSchema.Names) list.Add((JsonNode)AudioSchema.Definition(name));
+      list.Add((JsonNode)ProjectDiscovery.Definition(ProjectDiscovery.Discover));
+      list.Add((JsonNode)ProjectDiscovery.Definition(ProjectDiscovery.Associate));
       return new JsonObject { ["tools"] = list };
    }
 
    /// <summary>Verifica se il nome identifica uno strumento del catalogo.</summary>
    internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name) ||
-      Array.Exists(ProjectTool.All, t => t.Name == name) || ComposerSession.Names.Contains(name) || StudioSchema.Names.Contains(name) || AudioSchema.Names.Contains(name);
+      Array.Exists(ProjectTool.All, t => t.Name == name) || ComposerSession.Names.Contains(name) || StudioSchema.Names.Contains(name) ||
+      AudioSchema.Names.Contains(name) || name is ProjectDiscovery.Discover or ProjectDiscovery.Associate;
 
    /// <summary>Esegue uno strumento già validato e prepara il risultato MCP.</summary>
    /// <param name="name">Nome dello strumento presente nel registro.</param>
@@ -89,17 +93,27 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
       bool writes = (operation?.Writes == true && name != "transport_stop") ||
          name is ComposerSession.Record or ComposerSession.Readback or "mastering_capture" or "mixing_balance_plan" or "mastering_chain_plan" ||
          (StudioSchema.Names.Contains(name) && !StudioSchema.IsOffline(name));
-      if (!writes) return Dispatch(name, version, cancellation, arguments, operation);
+      if (!writes && name != ProjectDiscovery.Associate) return Dispatch(name, version, cancellation, arguments, operation);
       // I client MCP possono avviare più processi per la stessa DAW. Le letture e lo Stop restano accessibili.
       using var lease = new Mutex(false, @"Local\CubaseMCP-DawOperation");
       try { if (!lease.WaitOne(0)) return Wrap(new JsonObject { ["status"] = "failed", ["reason"] = "daw_operation_busy" }, true); }
       catch (AbandonedMutexException) { /* Il sistema ha assegnato il mutex al chiamante. */ }
-      try { return Dispatch(name, version, cancellation, arguments, operation); }
+      try
+      {
+         if (writes && discovery.ObservationOnly)
+            return Wrap(new JsonObject { ["status"] = "failed", ["reason"] = "project_identity_unverified" }, true);
+         return Dispatch(name, version, cancellation, arguments, operation);
+      }
       finally { lease.ReleaseMutex(); }
    }
 
    private JsonObject Dispatch(string name, string version, CancellationToken cancellation, JsonObject? arguments, ProjectTool? operation)
    {
+      if (name is ProjectDiscovery.Discover or ProjectDiscovery.Associate)
+      {
+         var result = discovery.Run(name, arguments ?? new(), cancellation);
+         return Wrap(result, (string?)result["status"] == "failed");
+      }
       if (AudioSchema.Names.Contains(name))
       {
          var result = audio.Run(name, arguments ?? new(), cancellation);
