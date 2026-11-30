@@ -50,11 +50,17 @@ internal static partial class Program
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --inventory-lab | --passive-lab [--expect-mismatch] | --compare-catalog-1.1 <1.1.exe>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --revision-lab <start-bar> [before.log]");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --routing-lab <start-bar> <revised-before.log>");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --observe-midi-lab");
          return 2;
       }
       try
       {
          string exe = Path.GetFullPath(args[0]);
+         if (args is [_, "--observe-midi-lab"])
+         {
+            await PlaybackObservation.Run();
+            return 0;
+         }
          if (args.ElementAtOrDefault(1) is "--revision-lab" or "--routing-lab")
          {
             bool restored = args[1] == "--routing-lab";

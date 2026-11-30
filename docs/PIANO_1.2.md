@@ -41,6 +41,8 @@ Distinguere due passaggi di riproduzione. Nel primo verificare le note dalla por
 
 ### 4. Qualificare tempo, metrica e automazioni
 
+**Completato il 30 novembre 2026.** Alla misura 20, due copie indipendenti hanno riprodotto il cambio a 90 BPM e il passaggio a 3/4. Su una terza copia sono stati verificati il richiamo del marker 18–20 e la rilettura della curva di volume di Audio 02 con il panorama al centro. Sulla quarta, il ritorno MIDI ha confermato i due pitch bend del basso e la rampa CC1 con uno scarto iniziale di un'unità. Il confronto a tempo fisso ha ritrovato 40/40 note. [Misure, limiti e procedura](VERIFICA_1.2_ESTENSIONI.md)
+
 Usare una copia separata per ogni variazione che alteri il riferimento temporale. Partire dal caso fisso già verificato e qualificare le estensioni singolarmente.
 
 | Esperimento | Misura e decisione |

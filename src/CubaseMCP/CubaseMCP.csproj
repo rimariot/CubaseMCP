@@ -12,6 +12,7 @@
       <EmbeddedResource Include="../../LICENSE" LogicalName="CubaseMCP.LICENSE" />
       <EmbeddedResource Include="Resources/CubaseMCP_Bridge.js" LogicalName="CubaseMCP_Bridge.js" />
       <InternalsVisibleTo Include="CubaseMCP.UnitTests" />
+      <InternalsVisibleTo Include="CubaseMCP.Tests" />
       <KnownILCompilerPack Update="Microsoft.DotNet.ILCompiler" ILCompilerPackVersion="$(RuntimeFrameworkVersion)" />
    </ItemGroup>
 </Project>

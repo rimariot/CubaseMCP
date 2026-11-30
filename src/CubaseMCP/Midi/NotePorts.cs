@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-11-30
 // Invia le note sulle porte musicali e acquisisce messaggi brevi dalla sola uscita di Cubase.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -15,7 +15,7 @@ using static CubaseMCP.Midi.WinMmBridgeTransport;
 
 namespace CubaseMCP.Midi;
 
-/// <summary>Messaggio di nota con timestamp del driver in millisecondi da midiInStart.</summary>
+/// <summary>Messaggio breve con timestamp del driver in millisecondi da midiInStart.</summary>
 internal readonly record struct TimedMessage(uint Message, uint Milliseconds);
 
 /// <summary>Tiene traccia dei tasti per cui il driver deve ancora ricevere un Note Off.</summary>
@@ -56,6 +56,7 @@ internal sealed class NotePorts : IDisposable
    private readonly object sync = new();
    private int count;
    private bool overflow;
+   private bool includeExpression;
    private nint input;
    private GCHandle receiver;
    /// <summary>Istante monotono di avvio della ricezione, origine dei timestamp WinMM.</summary>
@@ -64,9 +65,9 @@ internal sealed class NotePorts : IDisposable
    private NotePorts() => active = new((channel, message) => WinMm.MidiOutShortMsg(outputs[channel], message));
 
    /// <summary>Apre gli endpoint necessari prima di muovere il trasporto; un’apertura parziale viene annullata.</summary>
-   internal static NotePorts Open(MidiInventory inventory, int[] channels, bool record)
+   internal static NotePorts Open(MidiInventory inventory, int[] channels, bool record, bool includeExpression = false)
    {
-      var ports = new NotePorts();
+      var ports = new NotePorts { includeExpression = includeExpression };
       try
       {
          if (record)
@@ -105,7 +106,9 @@ internal sealed class NotePorts : IDisposable
       lock (owner.sync)
       {
          if (kind != 0x3C3) { owner.overflow = true; return; }
-         if ((data & 0xF0) is not (0x80 or 0x90)) return;
+         var status = data & 0xF0;
+         bool expression = status == 0xE0 || (status == 0xB0 && ((data >> 8) & 127) == 1);
+         if (status is not (0x80 or 0x90) && !(owner.includeExpression && expression)) return;
          if (owner.count == owner.capture.Length) owner.overflow = true;
          else owner.capture[owner.count++] = new((uint)data, (uint)milliseconds);
       }
