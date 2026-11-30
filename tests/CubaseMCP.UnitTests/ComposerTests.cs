@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-11-30
 // Tests diatonic composition, routing checks and independent playback comparison.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -66,6 +66,68 @@ public sealed class ComposerTests
       Assert.Equal(matches ? "verified" : "failed", (string?)result["status"]);
       Assert.Equal(1, (int?)result["observedCount"]);
       Assert.Equal("failed", (string?)NoteReadback.Compare(score, capture[..1], -10, 120)["status"]);
+   }
+
+   /// <summary>Localizes a missing attack in a repeated line and an extra note without shifting the other voice.</summary>
+   [Fact]
+   public void LocalizesMissingAndExtraNotesAcrossTwoVoices()
+   {
+      var score = new Composition(1, [1, 2], [new(0, 120, 1, 60, 90), new(480, 120, 1, 60, 90), new(0, 120, 2, 48, 104)]);
+      var messages = Note(2, 48, 104, 0).Concat(Note(1, 60, 90, 500)).Concat(Note(2, 49, 80, 750)).ToArray();
+      var diff = NoteReadback.Compare(score, messages, 0, 120)["comparison"]!;
+      Assert.Equal(2, (int?)diff["matchedCount"]);
+      Assert.Equal(2, (int?)diff["differenceCount"]);
+      Assert.Contains(diff["differences"]!.AsArray(), row => (string?)row!["kind"] == "missing" && (int?)row["expected"]!["tick"] == 0);
+      Assert.Contains(diff["differences"]!.AsArray(), row => (string?)row!["kind"] == "unexpected" && (int?)row["observed"]!["pitch"] == 49);
+   }
+
+   private static TimedMessage[] Note(int channel, int pitch, int velocity, uint start, uint duration = 125) =>
+      [new((uint)(0x90 + channel - 1 | pitch << 8 | velocity << 16), start),
+       new((uint)(0x80 + channel - 1 | pitch << 8), start + duration)];
+
+   /// <summary>Keeps ambiguous chord substitutions separate and identifies a release without an attack.</summary>
+   [Fact]
+   public void DoesNotInventPairsInsideAnAmbiguousChord()
+   {
+      var score = new Composition(1, [1], [new(0, 120, 1, 60, 90), new(0, 120, 1, 64, 90)]);
+      var notes = Note(1, 61, 90, 0).Concat(Note(1, 65, 90, 0)).Append(new(0x4880, 200)).ToArray();
+      var result = NoteReadback.Compare(score, notes, 0, 120);
+      var rows = result["comparison"]!["differences"]!.AsArray();
+      Assert.Equal(2, rows.Count(r => (string?)r!["kind"] == "missing"));
+      Assert.Equal(2, rows.Count(r => (string?)r!["kind"] == "unexpected"));
+      Assert.Equal(72, (int?)Assert.Single(result["unpairedMessages"]!.AsArray())!["pitch"]);
+   }
+
+   /// <summary>Reports the differing musical property alongside both notes.</summary>
+   [Theory]
+   [InlineData(2, 48, 96, 0, 125, "velocity")]
+   [InlineData(2, 49, 104, 0, 125, "pitch")]
+   [InlineData(3, 48, 104, 0, 125, "channel")]
+   [InlineData(2, 48, 104, 80, 125, "onset")]
+   [InlineData(2, 48, 104, 0, 250, "duration")]
+   public void IdentifiesChangedField(int channel, int pitch, int velocity, int start, int duration, string field)
+   {
+      var score = new Composition(1, [2], [new(0, 120, 2, 48, 104)]);
+      var diff = NoteReadback.Compare(score, Note(channel, pitch, velocity, (uint)start, (uint)duration), 0, 120)["comparison"]!;
+      var row = Assert.Single(diff["differences"]!.AsArray());
+      Assert.Equal("changed", (string?)row!["kind"]);
+      Assert.Equal(field, (string?)Assert.Single(row["fields"]!.AsArray()));
+   }
+
+   /// <summary>Requires distinct progressing samples before the phrase and detects jumps and stale timestamps.</summary>
+   [Fact]
+   public void PassiveClockRequiresIndependentPreRollSamples()
+   {
+      var clock = new PlaybackClock(1920, 120);
+      Assert.Null(clock.Observe(960, 12, 1012));
+      Assert.Null(clock.Observe(960, 100, 1100));
+      Assert.Equal(1, clock.PreRollSamples);
+      Assert.Equal("pre_roll_unverified", clock.Observe(1920, 0, 2000));
+      Assert.Null(clock.Observe(1440, 10, 1510));
+      Assert.Equal(2000d, clock.OriginMs);
+      Assert.Null(clock.Observe(2208, 0, 2300));
+      Assert.Equal("clock_discontinuity", clock.Observe(2300, 0, 3300));
+      Assert.Equal("clock_discontinuity", clock.Observe(2400, 400, 2900));
    }
 
    /// <summary>Checks conversion from the four musical fields supplied by Cubase.</summary>

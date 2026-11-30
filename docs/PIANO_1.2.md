@@ -15,6 +15,8 @@
 
 ### 1. Verificare la frase di riferimento senza registrare
 
+**Completato il 30 novembre 2026.** La candidata Native AOT ha verificato 40/40 note in sessione associata usando il bridge installato 0.8.0 e il playback avviato da Artist. La prova con spartito di controllo ha localizzato tutte le 16 velocity discordanti del basso. [Verbale e procedura](VERIFICA_1.2_CATTURA.md)
+
 Preparare la candidata in una directory 1.2 con `CUBASEMCP_STATE_DIR` separata. Usare il bridge installato 0.8.0. Su una copia del progetto MIDI del collaudo, annotare percorso, attivazione, ID delle due tracce, banco registrabile completo, porte, armamento, monitor, locatori e cursore. Partire da 4/4 a 120 BPM fissi, con ingressi «CubaseMCP Notes 1» e «CubaseMCP Notes 2» e uscita «CubaseMCP Playback» sui rispettivi canali 1 e 2. La frase comincia a misura 6 e dura quattro misure. [Configurazione e spartito](VERIFICA_0.6.md)
 
 Il primo sviluppo è un confronto ripetibile fra note attese e osservate che indichi **quale evento differisce** per canale, altezza, velocity, attacco o durata. Riusare il confronto e i limiti di dettaglio di `NoteReadback`. Conservare l'esito aggregato storico. Provare una nota mancante, una in più, una velocity errata e due voci simultanee. Sul progetto noto il confronto deve ritrovare 24 + 16 note, zero attacchi o rilasci spaiati e scarti entro la tolleranza dichiarata per quella lettura (60 ms a 120 BPM). [Confronto esistente](../src/CubaseMCP/Midi/NoteReadback.cs) · [Test del sequencer](../tests/CubaseMCP.UnitTests/ComposerTests.cs)

@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-11-30
 // Pubblica gli schemi MCP della composizione, della registrazione e della rilettura.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -36,11 +36,12 @@ internal static class ComposerSchema
       string description = name switch
       {
          ComposerSession.Preview => "Generate a multitrack 4/4 score at 480 PPQ. Use one scale degree per bar and a unique MIDI channel per voice. Preview all notes without opening ports.",
+         ComposerSession.Passive => "Listen only on CubaseMCP Playback. In fixed 4/4, stop in the preceding bar, disarm tracks, turn monitoring and cycle off. Start playback manually within 45 seconds and let it run beyond the phrase. Verifies timing, routing and individual notes. Never starts, stops or locates transport.",
          ComposerSession.Record => "Record the score after explicit confirmation into the supplied armed MIDI track IDs in score order. Use fixed tempo, a clear recording range starting one bar before startBar and dedicated Notes N ports. Stops afterwards. Run midi_readback separately.",
          _ => "Play the recorded range from Cubase, capture notes on CubaseMCP Playback and compare them with the score. Disarm the target tracks and switch their input monitoring off first. Moves and stops transport. Supply track IDs in score order."
       };
       return new() { ["name"] = name, ["description"] = description, ["inputSchema"] = Object(fields, fields.Select(p => p.Key)),
-         ["annotations"] = new JsonObject { ["readOnlyHint"] = name == ComposerSession.Preview,
+         ["annotations"] = new JsonObject { ["readOnlyHint"] = name is ComposerSession.Preview or ComposerSession.Passive,
             ["destructiveHint"] = name == ComposerSession.Record, ["openWorldHint"] = false } };
    }
 

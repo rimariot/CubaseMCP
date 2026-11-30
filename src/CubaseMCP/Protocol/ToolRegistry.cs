@@ -75,13 +75,14 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
       list.Add((JsonNode)ProjectDiscovery.Definition(ProjectDiscovery.Discover));
       list.Add((JsonNode)ProjectDiscovery.Definition(ProjectDiscovery.Associate));
       list.Add((JsonNode)TrackInventory.Definition());
+      list.Add((JsonNode)ComposerSchema.Definition(ComposerSession.Passive));
       return new JsonObject { ["tools"] = list };
    }
 
    /// <summary>Verifica se il nome identifica uno strumento del catalogo.</summary>
    internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name) ||
       Array.Exists(ProjectTool.All, t => t.Name == name) || ComposerSession.Names.Contains(name) || StudioSchema.Names.Contains(name) ||
-      AudioSchema.Names.Contains(name) || name is ProjectDiscovery.Discover or ProjectDiscovery.Associate or TrackInventory.Name;
+      AudioSchema.Names.Contains(name) || name is ProjectDiscovery.Discover or ProjectDiscovery.Associate or TrackInventory.Name or ComposerSession.Passive;
 
    /// <summary>Esegue uno strumento già validato e prepara il risultato MCP.</summary>
    /// <param name="name">Nome dello strumento presente nel registro.</param>
@@ -131,7 +132,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
          var result = studio.Run(name, arguments ?? new(), cancellation);
          return Wrap(result, (string?)result["status"] != "verified");
       }
-      if (ComposerSession.Names.Contains(name))
+      if (ComposerSession.Names.Contains(name) || name == ComposerSession.Passive)
       {
          var result = composer.Run(name, arguments ?? new(), cancellation);
          return Wrap(result, (string?)result["status"] is not ("verified" or "sent"));

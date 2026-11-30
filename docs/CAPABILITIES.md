@@ -82,3 +82,10 @@ I verbali riportano ambiente, operazioni e osservazioni lette dalla DAW. [Collau
 | Creazione di una parte | Strumento Disegno, riga info e `editing_selection`. | Parte vuota creata su «MIDI 01» dalle misure 13 a 15, bordi confermati dopo la riapertura. Creazione e selezione assistite, accesso MCP alle singole parti indisponibile. [Prova della parte](VERIFICA_1.1_CHIUSURA.md#note-e-parti-midi) |
 | Strumento, routing e preset | Inspector, rack Media, editor VST, `vst_slots` e `vst_parameter_read`. | HALion Sonic caricato con istanza indisponibile. Due istanze Retrologue distinte e leggibili. Caricamento assistito di «Basic Saw Bass» su nuova traccia e conferma del preset nell'editor. Caricamento generico via MCP da dimostrare. [Prove con i due strumenti](VERIFICA_1.1_CHIUSURA.md#strumenti-routing-e-preset) |
 | Salvataggio via MCP | Catalogo e richiesta `project_save` all'EXE Native AOT con la copia modificata. | Strumento sconosciuto (`-32602`), digest invariato. «File → Salva» in Artist e riapertura hanno verificato la persistenza della parte. Il binding per il salvataggio resta da provare. [Prova del salvataggio](VERIFICA_1.1_CHIUSURA.md#salvataggio-via-mcp) |
+
+## Sviluppo 1.2 · Cattura passiva · 30 novembre 2026
+
+| Capacità | Fonte e accesso | Prova e limite |
+| --- | --- | --- |
+| Cattura MIDI con Play e Stop in Artist | `midi_capture_playback`, ingresso WinMM «CubaseMCP Playback», posizione e routing letti dal bridge installato 0.8.0. | In sessione associata su Artist 16.0.5, 40/40 note verificate a 120 BPM in 4/4. Origine osservata nel pre-roll e trasporto lasciato all'operatore. L'identità della parte richiede l'editor. [Verbale](VERIFICA_1.2_CATTURA.md) |
+| Confronto nota per nota | Spartito in tick e coppie Note On/Off temporizzate dal driver. Diagnostica condivisa con `midi_readback`. | Alterando solo l'atteso, individuate le 16 velocity del basso e confermate le 24 note di accordi. Casi ambigui e messaggi spaiati coperti da xUnit. [Contratto del confronto](VERIFICA_1.2_CATTURA.md#come-leggere-il-confronto) |

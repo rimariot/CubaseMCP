@@ -19,15 +19,60 @@ internal static class ProjectAssociationCheck
    private static string Request(string method, JsonObject args) => new JsonObject
       { ["jsonrpc"] = "2.0", ["id"] = 1, ["method"] = method, ["params"] = args }.ToJsonString();
 
-   private static async Task<JsonObject> CallTool(JsonProcess peer, string name, JsonObject? args = null)
+   private static async Task<JsonObject> CallTool(JsonProcess peer, string name, JsonObject? args = null, TimeSpan? timeout = null)
    {
       var parameters = Parameters();
       parameters["name"] = name;
       parameters["arguments"] = args ?? new JsonObject();
-      var reply = await peer.Exchange(Request("tools/call", parameters));
+      var reply = await peer.Exchange(Request("tools/call", parameters), timeout);
       var data = reply["result"]!["structuredContent"]!.AsObject();
       Console.WriteLine(name + " " + data.ToJsonString());
       return data;
+   }
+
+   /// <summary>Ascolta il progetto MIDI di riferimento nella sessione associata mentre l'operatore avvia Play in Artist.</summary>
+   internal static async Task PassivePlayback(string exe, bool changeExpectedBass)
+   {
+      await using var peer = new JsonProcess(exe);
+      var discovery = await CallTool(peer, "project_discover");
+      var bound = await CallTool(peer, "project_associate", new() { ["observationId"] = discovery["observationId"]?.DeepClone(),
+         ["logicalProjectId"] = "laboratorio-cattura", ["confirmed"] = true });
+      Program.Check((string?)bound["status"] == "verified" && (bool?)bound["association"]?["observationOnly"] == true &&
+         (string?)bound["bridgeVersion"] == "0.8.0", "Protected session on installed bridge");
+      var before = await CallTool(peer, "transport_state");
+      var bank = await CallTool(peer, "midi_record_targets");
+      var tracks = bank["observed"]!["tracks"]!.AsArray();
+      var ids = new JsonArray();
+      foreach (int channel in new[] { 1, 2 })
+         ids.Add(tracks.Single(t => (string?)t?["routing"]?["input"] == "CubaseMCP Notes " + channel)!["channelId"]!.DeepClone());
+      var args = new JsonObject { ["context"] = bound["context"]?.DeepClone(), ["targets"] = ids, ["startBar"] = 6,
+         ["score"] = JsonNode.Parse("""
+            {"root":60,"scale":"major","progression":[1,4,5,1],"tracks":[
+            {"channel":1,"role":"chords","pattern":"X.......x.......","gateSteps":6,"velocity":78},
+            {"channel":2,"role":"bass","pattern":"X...x.....x.x...","gateSteps":2,"velocity":92}]}
+            """) };
+      if (changeExpectedBass) args["score"]!["tracks"]![1]!["velocity"] = 84;
+      Console.WriteLine("Avviare Play in Artist durante il pre-roll e attendere il risultato prima di Stop.");
+      var result = await CallTool(peer, "midi_capture_playback", args, TimeSpan.FromSeconds(65));
+      Program.Check((int?)result["observedCount"] == 40 && (int?)result["preRollSamples"] >= 2 &&
+         (int?)result["unmatchedOn"] == 0 && (int?)result["unmatchedOff"] == 0, "40 complete notes captured passively");
+      var comparison = result["comparison"]!;
+      if (changeExpectedBass)
+         Program.Check((string?)result["reason"] == "playback_mismatch" && (int?)comparison["matchedCount"] == 24 &&
+            comparison["differences"] is JsonArray { Count: 16 } rows && rows.All(r =>
+               (int?)r!["expected"]?["channel"] == 2 && (string?)r["kind"] == "changed" &&
+               r["fields"] is JsonArray { Count: 1 } fields && (string?)fields[0] == "velocity"),
+            "Only the 16 bass velocities differ in the deliberately changed score");
+      else
+         Program.Check((string?)result["status"] == "verified" && (int?)comparison["matchedCount"] == 40 &&
+            (int?)comparison["differenceCount"] == 0, "All 40 notes match the reference");
+      var after = await CallTool(peer, "transport_state");
+      Program.Check((bool?)after["observed"]?["playing"] == true && (bool?)after["observed"]?["recording"] == false &&
+         JsonNode.DeepEquals(before["context"], after["context"]) &&
+         JsonNode.DeepEquals(before["observed"]?["left"], after["observed"]?["left"]) &&
+         JsonNode.DeepEquals(before["observed"]?["right"], after["observed"]?["right"]) &&
+         JsonNode.DeepEquals(bank, await CallTool(peer, "midi_record_targets")), "Playback still running, context, locators and routing preserved");
+      await peer.Finish();
    }
 
    /// <summary>Confronta le due viste di un progetto multibanco e le precondizioni prima e dopo la lettura protetta.</summary>
@@ -70,7 +115,7 @@ internal static class ProjectAssociationCheck
    }
 
    /// <summary>Confronta tutti i campi delle prime 66 definizioni con l'eseguibile stabile sotto entrambi i protocolli.</summary>
-   internal static async Task CompareCatalog(string candidate, string stable)
+   internal static async Task CompareCatalog(string candidate, string stable, int previousCount = 66)
    {
       static async Task<JsonArray> Read(string exe, bool modern)
       {
@@ -89,8 +134,8 @@ internal static class ProjectAssociationCheck
       {
          var original = await Read(stable, modern);
          var current = await Read(candidate, modern);
-         Program.Check(original.Count == 66 && current.Count == Program.Names.Length && original.Select((tool, i) =>
-            JsonNode.DeepEquals(tool, current[i])).All(equal => equal), "66 complete definitions and order match v1.0.0, modern=" + modern);
+         Program.Check(original.Count == previousCount && current.Count == Program.Names.Length && original.Select((tool, i) =>
+            JsonNode.DeepEquals(tool, current[i])).All(equal => equal), previousCount + " complete definitions and order match, modern=" + modern);
       }
    }
 

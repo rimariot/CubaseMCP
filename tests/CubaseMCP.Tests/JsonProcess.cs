@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-11-30
 // Scambia messaggi JSON con un processo figlio durante il collaudo.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -60,19 +60,19 @@ internal sealed class JsonProcess : IAsyncDisposable
    }
 
    /// <summary>Legge un oggetto JSON da STDOUT entro il timeout di prova.</summary>
-   internal async Task<JsonObject> Read()
+   internal async Task<JsonObject> Read(TimeSpan? timeout = null)
    {
-      string? line = await process.StandardOutput.ReadLineAsync().WaitAsync(Timeout);
+      string? line = await process.StandardOutput.ReadLineAsync().WaitAsync(timeout ?? Timeout);
       if (line is null)
          throw new InvalidDataException("Unexpected EOF. " + await stderr.WaitAsync(Timeout));
       return JsonNode.Parse(line)?.AsObject() ?? throw new InvalidDataException("Expected JSON object on stdout.");
    }
 
    /// <summary>Invia una richiesta e verifica versione JSON-RPC e ID della risposta.</summary>
-   internal async Task<JsonObject> Exchange(string request)
+   internal async Task<JsonObject> Exchange(string request, TimeSpan? timeout = null)
    {
       await Send(request);
-      var reply = await Read();
+      var reply = await Read(timeout);
       var id = JsonNode.Parse(request)!["id"];
       if (!JsonNode.DeepEquals(id, reply["id"]) || (string?)reply["jsonrpc"] != "2.0")
          throw new InvalidDataException("Uncorrelated JSON-RPC response: " + reply);

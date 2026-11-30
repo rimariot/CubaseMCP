@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-11-30
 // Coordina clock musicale, trasporto di Cubase, emissione e rilettura indipendente delle parti.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -13,10 +13,12 @@ using System.Text.Json.Nodes;
 namespace CubaseMCP.Midi;
 
 /// <summary>Esegue una singola registrazione o riproduzione con porta di ritorno indipendente.</summary>
-internal sealed class ComposerSession(IMidiDeviceCatalog catalog, BridgeProbe bridge)
+internal sealed partial class ComposerSession(IMidiDeviceCatalog catalog, BridgeProbe bridge)
 {
    /// <summary>Nomi pubblicati per anteprima, registrazione e riproduzione delle parti.</summary>
    internal const string Preview = "midi_compose", Record = "midi_record_composition", Readback = "midi_readback";
+   /// <summary>Cattura le note mentre il musicista controlla il trasporto.</summary>
+   internal const string Passive = "midi_capture_playback";
    /// <summary>Elenco dei comandi gestiti dal sequencer.</summary>
    internal static readonly string[] Names = [Preview, Record, Readback];
 
@@ -42,7 +44,7 @@ internal sealed class ComposerSession(IMidiDeviceCatalog catalog, BridgeProbe br
          using var lease = new Mutex(false, @"Local\CubaseMCP-Composer");
          try { if (!lease.WaitOne(0)) return Failure("composer_busy"); }
          catch (AbandonedMutexException) { /* La successiva verifica del trasporto precede qualsiasi invio. */ }
-         try { return Execute(context, bar, ids, score, record, token); }
+         try { return name == Passive ? CapturePlayback(context, bar, ids, score, token) : Execute(context, bar, ids, score, record, token); }
          finally { lease.ReleaseMutex(); }
       }
       catch (ArgumentException ex) { return new() { ["status"] = "failed", ["reason"] = "invalid_arguments", ["detail"] = ex.Message }; }
