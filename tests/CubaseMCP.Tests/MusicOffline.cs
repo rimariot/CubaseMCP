@@ -13,7 +13,7 @@ namespace CubaseMCP.Tests;
 internal static partial class Program
 {
    /// <summary>Carica gli esempi incorporati nel client di collaudo.</summary>
-   private static JsonNode MusicFixture(string name)
+   internal static JsonNode MusicFixture(string name)
    {
       using var file = typeof(Program).Assembly.GetManifestResourceStream("Music." + name + ".json")!;
       return JsonNode.Parse(file)!;
@@ -50,7 +50,7 @@ internal static partial class Program
    }
 
    /// <summary>Esegue soltanto richieste locali di teoria sul processo indicato.</summary>
-   private static async Task RunMusicOffline(string exe)
+   private static async Task RunMusicOffline(string exe, ArrangementCheck? arrangement = null)
    {
       foreach (bool modern in new[] { false, true })
       {
@@ -79,6 +79,12 @@ internal static partial class Program
             return data;
          }
          const string harmony = "music_analyze_harmony", voices = "music_compare_voicings";
+         if (arrangement is not null)
+         {
+            await arrangement.Verify(Analyze, modern ? Modern : Legacy);
+            await peer.Finish();
+            continue;
+         }
          Console.WriteLine("Composition workflow on " + (modern ? Modern : Legacy));
          await CheckCompositionWorkflow(Analyze);
          foreach (string name in new[] { harmony, voices })

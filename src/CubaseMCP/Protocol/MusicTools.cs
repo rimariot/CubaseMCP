@@ -17,7 +17,7 @@ internal static class MusicTools
 {
    internal const string Harmony = "music_analyze_harmony";
    internal const string Voicings = "music_compare_voicings";
-   internal static readonly string[] Names = [Harmony, Voicings, CompositionTools.Phrase, CompositionTools.Compare, CompositionTools.Preview];
+   internal static readonly string[] Names = [Harmony, Voicings, CompositionTools.Phrase, CompositionTools.Compare, CompositionTools.Preview, CompositionTools.Arrange];
 
    /// <summary>Incorpora lo schema canonico v1 risolvendo i suoi riferimenti alla radice degli argomenti.</summary>
    internal static JsonObject Definition(string name)

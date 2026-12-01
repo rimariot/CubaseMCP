@@ -16,7 +16,7 @@ internal static partial class Program
 {
    /// <summary>Nomi attesi degli strumenti nell’ordine esposto dal registro MCP.</summary>
    internal static readonly string[] ReadOnlyNames = ["server_info", "system_info", "diagnostics", "midi_list_devices", "cubase_status", "transport_state", "tracks_list", "mixconsole_channels", "midi_record_targets", "arrangement_state", "recording_state", "snapshot_list", "workflow_list", "project_discover"];
-   internal static readonly string[] CompositionNames = ["music_compose_phrase", "music_compare_revisions", "music_preview_midi"];
+   internal static readonly string[] CompositionNames = ["music_compose_phrase", "music_compare_revisions", "music_preview_midi", "music_arrange_theme"];
    internal static readonly string[] Names = [.. ReadOnlyNames[..5], "transport_state", "transport_play", "transport_stop",
       "transport_record", "transport_set_cycle", "transport_set_metronome", "transport_set_tempo", "project_locate",
       "tracks_list", "tracks_bank", "track_select", "track_create", "track_create_verify", "mixconsole_channels", "mixconsole_bank", "mixconsole_select",
@@ -50,16 +50,26 @@ internal static partial class Program
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --interrupt-master <insert> --confirmed");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --compare-catalog <stable.exe> | --association-lab <legacy-journal-id>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --inventory-lab | --passive-lab [--expect-mismatch] | --compare-catalog-1.1 <1.1.exe>");
-         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --compare-catalog-1.2 <1.2.exe> | --compare-catalog-1.3 <1.3.exe>");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --compare-catalog-1.2 <1.2.exe> | --compare-catalog-1.3 <1.3.exe> | --compare-catalog-1.4 <1.4.exe>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --revision-lab <start-bar> [before.log]");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --routing-lab <start-bar> <revised-before.log>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --observe-midi-lab");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --music-offline [--codex]");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --arrangement-offline <r3.json> <r4.json> <evidence-dir> [--codex]");
          return 2;
       }
       try
       {
          string exe = Path.GetFullPath(args[0]);
+         if (args is [_, "--arrangement-offline", var r3, var r4, var evidence, .. var options])
+         {
+            if (options is not ([] or ["--codex"])) throw new ArgumentException("Expected optional --codex.");
+            var arrangement = new ArrangementCheck(r3, r4, evidence);
+            await RunMusicOffline(exe, arrangement);
+            if (options.Length != 0) await CodexIntegration.Run(exe, false, musicOnly: true, arrangement: arrangement);
+            Console.WriteLine($"{checks} checks passed.");
+            return 0;
+         }
          if (args is [_, "--music-offline"] or [_, "--music-offline", "--codex"])
          {
             await RunMusicOffline(exe);
@@ -92,9 +102,10 @@ internal static partial class Program
             await ProjectAssociationCheck.PassivePlayback(exe, args.Length == 3);
             return 0;
          }
-         if (args is [_, "--compare-catalog" or "--compare-catalog-1.1" or "--compare-catalog-1.2" or "--compare-catalog-1.3", var stable])
+         if (args is [_, "--compare-catalog" or "--compare-catalog-1.1" or "--compare-catalog-1.2" or "--compare-catalog-1.3" or "--compare-catalog-1.4", var stable])
          {
-            int count = args[1] switch { "--compare-catalog" => 66, "--compare-catalog-1.1" => 69, "--compare-catalog-1.2" => 70, _ => 72 };
+            int count = args[1] switch { "--compare-catalog" => 66, "--compare-catalog-1.1" => 69, "--compare-catalog-1.2" => 70,
+               "--compare-catalog-1.3" => 72, _ => 75 };
             await ProjectAssociationCheck.CompareCatalog(exe, Path.GetFullPath(stable), count);
             return 0;
          }

@@ -18,7 +18,8 @@ internal static class CodexIntegration
    /// <param name="serverExe">Percorso assoluto dell’eseguibile da registrare nel profilo di prova.</param>
    /// <param name="requireBridge">Richiede una risposta correlata da una mapping page attiva su Cubase 16.</param>
    /// <param name="musicOnly">Limita le invocazioni al server_info e al percorso musicale offline.</param>
-   internal static async Task Run(string serverExe, bool requireBridge, bool musicOnly = false)
+   /// <param name="arrangement">Collaudo sulle revisioni di riferimento della 1.5, quando richiesto.</param>
+   internal static async Task Run(string serverExe, bool requireBridge, bool musicOnly = false, ArrangementCheck? arrangement = null)
    {
       string profile = Directory.CreateTempSubdirectory("CubaseMCP-Codex-").FullName;
       string cli = Environment.GetEnvironmentVariable("CODEX_APP_RUNTIME_CLI_PATH") ?? "codex.exe";
@@ -86,20 +87,25 @@ internal static class CodexIntegration
             if (musicAnalysis) Program.CheckMusicReport(name, data!);
             if (requireBridge && name == "cubase_status") Program.CheckLiveBridge(data!.AsObject());
             if (name == "server_info")
+            {
                Console.WriteLine($"Codex negotiated {data!["protocolVersion"]} with {data["compilation"]}.");
+               if (arrangement is not null) Program.Check((string?)data["compilation"] == "NativeAOT", "Codex is connected to the native executable");
+            }
          }
-         await Program.CheckCompositionWorkflow(async (name, args, expectError) =>
+         async Task<JsonNode> MusicCall(string name, JsonObject args, bool expectError)
          {
             var result = await Call("mcpServer/tool/call", new JsonObject
             {
-               ["threadId"] = thread, ["server"] = "cubase-local", ["tool"] = name, ["arguments"] = args
+               ["threadId"] = thread, ["server"] = "cubase-local", ["tool"] = name, ["arguments"] = args.DeepClone()
             });
             var data = JsonNode.Parse((string)result["content"]![0]!["text"]!)!;
             Program.Check(((bool?)result["isError"] == true) == expectError &&
                (result["structuredContent"] is null || JsonNode.DeepEquals(data, result["structuredContent"])),
                "Codex invokes " + name + (expectError ? " (expected rejection)" : ""));
             return data;
-         });
+         }
+         if (arrangement is not null) await arrangement.Verify(MusicCall, "codex");
+         else await Program.CheckCompositionWorkflow(MusicCall);
          if (musicOnly) return;
          if (requireBridge)
          {

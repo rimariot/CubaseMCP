@@ -58,6 +58,7 @@ public sealed class SessionTests
    [InlineData("music_compose_phrase", "motif")]
    [InlineData("music_compare_revisions", "before")]
    [InlineData("music_preview_midi", "document")]
+   [InlineData("music_arrange_theme", "motif")]
    public void CompositionContractsAreStrictAndOffline(string name, string input)
    {
       var registry = new ToolRegistry(new OfflineCatalog());

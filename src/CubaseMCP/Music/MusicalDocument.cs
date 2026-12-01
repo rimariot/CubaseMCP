@@ -156,6 +156,10 @@ internal sealed record BriefArguments(CompositionBrief Brief);
 /// <summary>Motivo e regola ritmica da sviluppare in proposta e risposta.</summary>
 internal sealed record MotifArguments(MusicalDocument Motif, RhythmVariationQuery Variation);
 
+/// <summary>Motivo da orchestrare e revisioni opzionali da applicare in ordine di velocity, transizione e densità.</summary>
+internal sealed record ArrangementArguments(MusicalDocument Motif, RhythmVariationQuery Variation,
+   VelocityEdit? VelocityEdit = null, bool Transition = false, DensityEdit? DensityEdit = null);
+
 /// <summary>Revisioni ordinate del medesimo documento per il confronto.</summary>
 internal sealed record RevisionArguments(MusicalDocument Before, MusicalDocument After);
 
@@ -180,6 +184,7 @@ internal sealed record PreviewArguments(MusicalDocument Document);
 [JsonSerializable(typeof(BriefComposition))]
 [JsonSerializable(typeof(BriefArguments))]
 [JsonSerializable(typeof(MotifArguments))]
+[JsonSerializable(typeof(ArrangementArguments))]
 [JsonSerializable(typeof(RevisionArguments))]
 [JsonSerializable(typeof(PreviewArguments))]
 [JsonSerializable(typeof(DocumentPreview))]

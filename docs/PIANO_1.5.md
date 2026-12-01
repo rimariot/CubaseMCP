@@ -111,8 +111,6 @@ $edit = 'tests/CubaseMCP.UnitTests/Fixtures/Music/four-section-return-density.js
 & $exe --revise-density $source $edit 2> "$lab/r4.json"
 ```
 
-## Incrementi successivi
+## Quarto incremento · Consegna al client
 
-| Incremento | Consegna e criterio di accettazione |
-| --- | --- |
-| 4 · Consegna al client | Far leggere a Codex forma, ruoli e differenze e ricostruire l'anteprima multitraccia sull'EXE Native AOT estratto. Confrontare il catalogo con le 75 definizioni della 1.4 su entrambi i protocolli. Un eventuale riscontro in Artist avrà un verbale proprio con copia del progetto, routing per voce ed eventi riletti. |
+Il 1° dicembre 2026, a Cubase chiuso, il client Codex ha letto dall’EXE Native AOT estratto le quattro sezioni, le otto parti e i ruoli delle tre voci. Ha confrontato i sei ID del basso tra r3 e r4 e ricostruito le anteprime multitraccia di 178 e 180 note. Su entrambi i protocolli le 75 definizioni della 1.4 coincidono con le prime 75 della candidata. Il nuovo strumento è `music_arrange_theme`. [Verbale, evidenze e comandi di ripetizione](VERIFICA_1.5_MCP.md)
