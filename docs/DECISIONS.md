@@ -1,5 +1,11 @@
 # Decisioni architetturali
 
+## Chiusura della milestone 1.3 nel perimetro collaudato
+
+Il 1° dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.3 Musical Theory Engine**. Il perimetro comprende il documento musicale v1, intervalli, scale e accordi, analisi di tonalità e progressione, conduzione delle voci con profili e vincoli espliciti. La candidata Native AOT win-x64 espone le due analisi di sola lettura tramite MCP. Il catalogo conta 72 strumenti e conserva campi e ordine delle definizioni 1.0 e 1.2 su entrambe le revisioni del protocollo. [Piano e criteri di chiusura](PIANO_1.3.md) · [Matrice delle capacità](CAPABILITIES.md)
+
+Con Artist chiuso, il client Codex ha ottenuto I–IV–V–I per la frase rivista, con i riferimenti ai 40 eventi, e due disposizioni di La minore → Fa/La con basso vincolato. Su una copia identificata e associata in Artist 16.0.5 con il bridge 0.8.0, la cattura passiva ha confermato 40/40 note in 4/4 a 120 BPM. L'Editor elenco ha confermato le triadi e la riga info i bordi delle due parti. I cambi di tempo e metrica della 1.3 sono stati verificati sulle mappe simboliche. Il verbale distingue le prove offline, le invocazioni del client e le osservazioni nella DAW. [Collaudo approvato](VERIFICA_1.3_MCP.md)
+
 ## Chiusura della milestone 1.2 nel perimetro assistito
 
 Il 30 novembre 2026 il responsabile del progetto ha approvato la chiusura della **1.2 Deep MIDI & Audio Integration** nel perimetro assistito verificato su Cubase Artist 16.0.5 con il bridge installato 0.8.0. Il commit di collaudo è `2c0d5f9` sul branch `codex/milestone-1.2`. La release distribuita di riferimento è la 1.0.0, tag `v1.0.0`, commit `b382634`.

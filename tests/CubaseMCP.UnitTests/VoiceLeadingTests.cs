@@ -15,6 +15,9 @@ namespace CubaseMCP.UnitTests;
 /// <summary>Exercises the offline comparison through the versioned document and the native command's query format.</summary>
 public sealed class VoiceLeadingTests
 {
+   private static VoiceLeadingReport Compare(MusicalDocument document, VoiceLeadingQuery query) =>
+      VoiceLeading.Compare(document, query, TestContext.Current.CancellationToken);
+
    private static Stream Fixture(string name) => typeof(VoiceLeadingTests).Assembly.GetManifestResourceStream("Music." + name + ".json")!;
    private static MusicalDocument Document(string name = "voice-leading-am-f")
    {
@@ -40,7 +43,7 @@ public sealed class VoiceLeadingTests
    {
       var doc = Document();
       var query = Request();
-      var report = VoiceLeading.Compare(doc, query);
+      var report = Compare(doc, query);
       Assert.Equal("ranked", report.Status);
       Assert.True(report.Search!.Complete);
       var bass = Assert.Single(report.LockedBassEvents);
@@ -73,7 +76,7 @@ public sealed class VoiceLeadingTests
             Assert.Equal(Math.Max(line.From.Pitch, line.To.Pitch), line.HighestPitch);
          }
       });
-      var reordered = VoiceLeading.Compare(doc with { Notes = [.. doc.Notes.Reverse()], Parts = [.. doc.Parts.Reverse()] }, query);
+      var reordered = Compare(doc with { Notes = [.. doc.Notes.Reverse()], Parts = [.. doc.Parts.Reverse()] }, query);
       Assert.Equal(JsonSerializer.Serialize(report, MusicJsonContext.Default.VoiceLeadingReport),
          JsonSerializer.Serialize(reordered, MusicJsonContext.Default.VoiceLeadingReport));
    }
@@ -92,8 +95,8 @@ public sealed class VoiceLeadingTests
    public void StyleChangesTheJudgmentButNotTheMotion(int a, int b, int c, int d, string motion, bool fifth, bool crossing)
    {
       var doc = TwoLines(a, b, c, d);
-      var strict = VoiceLeading.Compare(doc, new(100, 580, "contrapuntal"));
-      var free = VoiceLeading.Compare(doc, new(100, 580, "parallel-friendly"));
+      var strict = Compare(doc, new(100, 580, "contrapuntal"));
+      var free = Compare(doc, new(100, 580, "parallel-friendly"));
       Assert.Equal("observed", strict.Status);
       var pair = Assert.Single(strict.Written!.Pairs);
       Assert.Equal(new PairMotion("a2", "b2", b - a, d - c, motion, crossing, fifth), pair);
@@ -108,7 +111,7 @@ public sealed class VoiceLeadingTests
    [Fact]
    public void PolyphonicReturnCannotImplyAnInnerVoiceMapping()
    {
-      var report = VoiceLeading.Compare(Document("phrase-r2"), new(32642, 34561, "contrapuntal", "bass"));
+      var report = Compare(Document("phrase-r2"), new(32642, 34561, "contrapuntal", "bass"));
       Assert.Equal("ambiguous", report.Status);
       var issue = Assert.Single(report.Unresolved);
       Assert.Equal(("chords", "ambiguousPairing"), (issue.VoiceId, issue.Reason));
@@ -124,7 +127,7 @@ public sealed class VoiceLeadingTests
    {
       var doc = TwoLines(60, 67, 62, 69);
       doc = doc with { Notes = doc.Notes.Add(new("extra", "one", 200, 80, 65, 75)) };
-      var report = VoiceLeading.Compare(doc, new(100, 580, "contrapuntal"));
+      var report = Compare(doc, new(100, 580, "contrapuntal"));
       var issue = Assert.Single(report.Unresolved);
       Assert.Equal("ambiguous", report.Status);
       Assert.Equal(new[] { "a1", "extra" }, issue.OverlappingIds);
@@ -137,8 +140,8 @@ public sealed class VoiceLeadingTests
    {
       var doc = TwoLines(60, 67, 62, 69);
       var query = new VoiceLeadingQuery(100, 580, "contrapuntal", Registers: [new("a", 57, 62), new("b", 62, 69)]);
-      var strict = VoiceLeading.Compare(doc, query);
-      var free = VoiceLeading.Compare(doc, query with { Profile = "parallel-friendly" });
+      var strict = Compare(doc, query);
+      var free = Compare(doc, query with { Profile = "parallel-friendly" });
       Assert.Equal(new long[] { 12, 20 }, strict.Alternatives.Select(a => a.Cost.Total));
       Assert.Equal(new long[] { 8, 12 }, free.Alternatives.Select(a => a.Cost.Total));
       Assert.False(strict.Alternatives[0].IsWritten);
@@ -153,14 +156,14 @@ public sealed class VoiceLeadingTests
    {
       var doc = Document();
       var query = Request();
-      var partial = VoiceLeading.Compare(doc, query with { ChoiceLimit = 2 });
+      var partial = Compare(doc, query with { ChoiceLimit = 2 });
       Assert.Equal("searchIncomplete", partial.Status);
       Assert.Equal(new VoicingSearchInfo(2, 2, false), partial.Search);
       Assert.True(Assert.Single(partial.Alternatives).LockedBassPreserved);
       Assert.Empty(partial.Conflicts);
       Assert.Null(partial.Preference);
-      Assert.Equal("ranked", VoiceLeading.Compare(doc, query with { ChoiceLimit = 6 }).Status);
-      Assert.Throws<ArgumentException>(() => VoiceLeading.Compare(doc, query with { ChoiceLimit = 0 }));
+      Assert.Equal("ranked", Compare(doc, query with { ChoiceLimit = 6 }).Status);
+      Assert.Throws<ArgumentException>(() => Compare(doc, query with { ChoiceLimit = 0 }));
    }
 
    /// <summary>A sustained event resolves its own correspondence in a polyphonic voice and cannot be revoiced.</summary>
@@ -170,7 +173,7 @@ public sealed class VoiceLeadingTests
       var doc = TwoLines(60, 64, 62, 65);
       doc = doc with { Parts = [doc.Parts[0], doc.Parts[1] with { VoiceId = "a" }],
          Notes = [doc.Notes[0] with { DurationTicks = 960 }, doc.Notes[1], doc.Notes[3]] };
-      var report = VoiceLeading.Compare(doc, new(100, 580, "contrapuntal", Registers: [new("a", 48, 77)]));
+      var report = Compare(doc, new(100, 580, "contrapuntal", Registers: [new("a", 48, 77)]));
       Assert.Equal("ranked", report.Status);
       foreach (var option in report.Alternatives)
       {
@@ -184,7 +187,7 @@ public sealed class VoiceLeadingTests
    [Fact]
    public void RegisterCapacityExplainsWhyNoSolutionExists()
    {
-      var report = VoiceLeading.Compare(Document(), Request() with { Registers = [new("middle", 72, 72), new("upper", 72, 76)] });
+      var report = Compare(Document(), Request() with { Registers = [new("middle", 72, 72), new("upper", 72, 76)] });
       Assert.Equal("incompatible", report.Status);
       Assert.Empty(report.Alternatives);
       var issue = Assert.Single(report.Conflicts);
@@ -199,7 +202,7 @@ public sealed class VoiceLeadingTests
    public void RegistersCanExcludeTheWrittenTargetButStillAdmitASolution()
    {
       var query = Request() with { Registers = [new("middle", 72, 77), new("upper", 72, 76)] };
-      var report = VoiceLeading.Compare(Document(), query);
+      var report = Compare(Document(), query);
       Assert.Equal("ranked", report.Status);
       var solution = Assert.Single(report.Alternatives);
       Assert.False(solution.IsWritten);
@@ -215,7 +218,7 @@ public sealed class VoiceLeadingTests
    public void EqualDistanceInEitherOctaveIsReportedAsATie()
    {
       var doc = TwoLines(48, 66, 48, 72);
-      var report = VoiceLeading.Compare(doc, new(100, 580, "contrapuntal", "a", [new("b", 60, 72)]));
+      var report = Compare(doc, new(100, 580, "contrapuntal", "a", [new("b", 60, 72)]));
       Assert.Equal(new[] { 60, 72 }, report.Alternatives.Select(v => v.Lines[1].To.Pitch));
       Assert.Equal(new VoicingPreference("equalCost", new(0, 0, 0, 0)), report.Preference);
    }
@@ -227,7 +230,7 @@ public sealed class VoiceLeadingTests
       var doc = TwoLines(48, 67, 50, 69);
       doc = doc with { Parts = doc.Parts.Add(new("later", "a", 1000, 1300)),
          Notes = doc.Notes.Add(new("a3", "later", 61, 190, 53, 78)) };
-      var report = VoiceLeading.Compare(doc, new(100, 580, "contrapuntal", "a", [new("b", 48, 81)]));
+      var report = Compare(doc, new(100, 580, "contrapuntal", "a", [new("b", 48, 81)]));
       Assert.Equal("ranked", report.Status);
       Assert.Equal(new[] { "a1", "a2", "a3" }, report.LockedBassEvents.Select(e => e.Id));
       Assert.Equal((1061, 1251), (report.LockedBassEvents[2].StartTick, report.LockedBassEvents[2].EndTick));
@@ -240,7 +243,7 @@ public sealed class VoiceLeadingTests
          Assert.Equal(2, low.Semitones);
          Assert.All(option.Lines, l => Assert.True(l.To.Pitch >= low.To.Pitch));
       });
-      var impossible = VoiceLeading.Compare(doc, new(100, 580, "contrapuntal", "a", [new("a", 48, 49)]));
+      var impossible = Compare(doc, new(100, 580, "contrapuntal", "a", [new("a", 48, 49)]));
       Assert.Contains(impossible.Conflicts, c => c is { Reason: "fixedTargetOutsideRegister", VoiceId: "a", EventId: "a2" });
    }
 
@@ -257,7 +260,7 @@ public sealed class VoiceLeadingTests
          new("b1", "low-part", 0, 480, a, 80), new("b2", "low-part", 480, 480, x, 80),
          new("m1", "mid-part", 0, 480, b, 80), new("m2", "mid-part", 480, 480, y, 80),
          new("u1", "high-part", 0, 480, c, 80), new("u2", "high-part", 480, 480, z, 80)] };
-      var report = VoiceLeading.Compare(doc, new(0, 480, "contrapuntal", Registers: [.. doc.Voices.Select(v => new VoiceRegister(v.Id, 53, 76))]));
+      var report = Compare(doc, new(0, 480, "contrapuntal", Registers: [.. doc.Voices.Select(v => new VoiceRegister(v.Id, 53, 76))]));
       int[] classes = [.. target.Select(n => n % 12).Order()];
       var costs = new List<long>();
       for (int i = 53; i <= 76; i++)
@@ -290,17 +293,17 @@ public sealed class VoiceLeadingTests
    public void FailsExplicitlyOnUnmatchedOrInvalidRequests()
    {
       var doc = Document();
-      Assert.Equal("insufficientEvidence", VoiceLeading.Compare(doc, new(960, 961, "contrapuntal")).Status);
-      var exits = VoiceLeading.Compare(doc, new(479, 960, "contrapuntal"));
+      Assert.Equal("insufficientEvidence", Compare(doc, new(960, 961, "contrapuntal")).Status);
+      var exits = Compare(doc, new(479, 960, "contrapuntal"));
       Assert.Null(exits.Written);
       Assert.All(exits.Unresolved, u => Assert.Equal("entryOrExit", u.Reason));
-      Assert.Throws<ArgumentException>(() => VoiceLeading.Compare(doc, new(480, 480, "contrapuntal")));
-      Assert.Throws<ArgumentException>(() => VoiceLeading.Compare(doc, new(0, 480, "unknown")));
-      Assert.Throws<ArgumentException>(() => VoiceLeading.Compare(doc, new(0, 480, "contrapuntal", "absent")));
-      Assert.Throws<ArgumentException>(() => VoiceLeading.Compare(doc, Request() with { Registers = [new("upper", 90, 80)] }));
-      Assert.Throws<ArgumentException>(() => VoiceLeading.Compare(doc, Request() with { Registers = [new("upper", 0, 127), new("upper", 0, 127)] }));
-      var conflict = VoiceLeading.Compare(doc, Request() with { Registers = [new("upper", 77, 80)] });
+      Assert.Throws<ArgumentException>(() => Compare(doc, new(480, 480, "contrapuntal")));
+      Assert.Throws<ArgumentException>(() => Compare(doc, new(0, 480, "unknown")));
+      Assert.Throws<ArgumentException>(() => Compare(doc, new(0, 480, "contrapuntal", "absent")));
+      Assert.Throws<ArgumentException>(() => Compare(doc, Request() with { Registers = [new("upper", 90, 80)] }));
+      Assert.Throws<ArgumentException>(() => Compare(doc, Request() with { Registers = [new("upper", 0, 127), new("upper", 0, 127)] }));
+      var conflict = Compare(doc, Request() with { Registers = [new("upper", 77, 80)] });
       Assert.Contains(conflict.Conflicts, c => c is { Reason: "sourceOutsideRegister", EventId: "high-e" });
-      Assert.Equal("incompatible", VoiceLeading.Compare(doc, Request() with { LockedBassVoiceId = "upper" }).Status);
+      Assert.Equal("incompatible", Compare(doc, Request() with { LockedBassVoiceId = "upper" }).Status);
    }
 }

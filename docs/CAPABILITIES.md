@@ -150,3 +150,11 @@ Il responsabile del progetto ha approvato la chiusura della 1.2 nel perimetro as
 | --- | --- | --- |
 | Confrontare disposizioni con basso e registri vincolati | Documento v1 con voci identificate, richiesta locale Native AOT e pesi stilistici espliciti | Su Am → Fa/La la prima disposizione conserva due note e muove Mi4 di un semitono. La seconda muove le voci superiori di 5 e 8 semitoni. Basso identico per evento, altezza e tempi. Provata anche l'incompatibilità dei registri. [Risultati e vincoli](VERIFICA_1.3_VOCI.md) |
 | Descrivere i moti e valutare le quinte parallele | Coppie di eventi collegate per identità di voce, fatti musicali e costo per profilo | Do–Sol → Re–La produce una quinta parallela con penalità 12 oppure 0. Do–Mi → Do–Fa produce moto obliquo. Nel corpus Artist gli ID delle triadi rendono esplicita l'ambiguità delle linee interne. [Profili e controprove](VERIFICA_1.3_VOCI.md#vincoli-e-controprove) |
+
+## Sviluppo 1.3 · Analisi via MCP e confronto in Artist · 1° dicembre 2026
+
+| Capacità | Fonte e modalità di accesso | Prova effettuata |
+| --- | --- | --- |
+| Analizzare una frase e confrontare disposizioni da Codex a Cubase chiuso | Documento v1 in linea, due strumenti MCP di sola lettura, EXE Native AOT estratto e client Codex con profilo temporaneo | I–IV–V–I alle misure 18–21 con i 40 ID originali, lettura ambigua di Do–Mi, costi 3 e 17 con basso vincolato. Ripetibilità e diagnostica verificate sui due protocolli. [Contratto ed esempi](VERIFICA_1.3_MCP.md) |
+| Interpretare finestre su mappe esplicite | Tick del documento, segmenti a BPM costante per la durata e metrica attiva per ogni gruppo | Un quarto a 90 BPM dura 666,7 ms. Provati una finestra a cavallo del cambio di tempo e il passaggio da 20.3 a 21.1 in 3/4. [Mappe e riscontri storici](VERIFICA_1.3_MCP.md) |
+| Confrontare analisi e riproduzione della copia rivista | Percorso confermato in Artist, nuova associazione del bridge 0.8.0, cattura passiva, riga info ed Editor elenco | 40/40 note corrispondenti al documento, entrambe le parti da misura 17 a 23, 24 note di triadi sul canale 1. [Prova su Artist 16.0.5](VERIFICA_1.3_MCP.md#confronto-in-cubase-artist-1605) |

@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-30
+// Last-Modified: 2026-12-01
 // Descrive gli strumenti MCP di consultazione e ne prepara i risultati.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -76,13 +76,16 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
       list.Add((JsonNode)ProjectDiscovery.Definition(ProjectDiscovery.Associate));
       list.Add((JsonNode)TrackInventory.Definition());
       list.Add((JsonNode)ComposerSchema.Definition(ComposerSession.Passive));
+      list.Add((JsonNode)MusicTools.Definition(MusicTools.Harmony));
+      list.Add((JsonNode)MusicTools.Definition(MusicTools.Voicings));
       return new JsonObject { ["tools"] = list };
    }
 
    /// <summary>Verifica se il nome identifica uno strumento del catalogo.</summary>
    internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name) ||
       Array.Exists(ProjectTool.All, t => t.Name == name) || ComposerSession.Names.Contains(name) || StudioSchema.Names.Contains(name) ||
-      AudioSchema.Names.Contains(name) || name is ProjectDiscovery.Discover or ProjectDiscovery.Associate or TrackInventory.Name or ComposerSession.Passive;
+      AudioSchema.Names.Contains(name) || name is ProjectDiscovery.Discover or ProjectDiscovery.Associate or TrackInventory.Name or
+         ComposerSession.Passive or MusicTools.Harmony or MusicTools.Voicings;
 
    /// <summary>Esegue uno strumento già validato e prepara il risultato MCP.</summary>
    /// <param name="name">Nome dello strumento presente nel registro.</param>
@@ -112,6 +115,8 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
 
    private JsonObject Dispatch(string name, string version, CancellationToken cancellation, JsonObject? arguments, ProjectTool? operation)
    {
+      if (name is MusicTools.Harmony or MusicTools.Voicings)
+         return MusicTools.Call(name, arguments ?? new(), cancellation);
       if (name == TrackInventory.Name)
       {
          var result = inventory.Read(arguments ?? new(), cancellation);

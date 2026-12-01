@@ -14,7 +14,7 @@ internal static class VoicingSearch
    private sealed record Slot(int Index, int[] Pitches, int ClassMask);
 
    /// <summary>Applica prima i vincoli inderogabili e poi ordina le alternative ammissibili per costo stilistico.</summary>
-   internal static void Apply(VoiceLeading.Link[] links, Dictionary<string, VoiceRegister> registers, VoiceLeadingReport report)
+   internal static void Apply(VoiceLeading.Link[] links, Dictionary<string, VoiceRegister> registers, VoiceLeadingReport report, CancellationToken cancellation)
    {
       var problems = new List<VoicingConflict>();
       int floor = 0;
@@ -76,7 +76,7 @@ internal static class VoicingSearch
          report.Status = "observed";
          return;
       }
-      Rank(links, [.. slots.OrderBy(s => s.Pitches.Length).ThenBy(s => s.Index)], remaining, report);
+      Rank(links, [.. slots.OrderBy(s => s.Pitches.Length).ThenBy(s => s.Index)], remaining, report, cancellation);
    }
 
    // Per il criterio di Hall, ogni sottoinsieme delle classi richieste deve trovare abbastanza eventi distinti.
@@ -95,7 +95,7 @@ internal static class VoicingSearch
       return null;
    }
 
-   private static void Rank(VoiceLeading.Link[] links, Slot[] slots, int[] remaining, VoiceLeadingReport report)
+   private static void Rank(VoiceLeading.Link[] links, Slot[] slots, int[] remaining, VoiceLeadingReport report, CancellationToken cancellation)
    {
       int[] pitches = [.. links.Select(l => l.To.Pitch)];
       var best = new List<VoicingEvaluation>(2);
@@ -115,9 +115,10 @@ internal static class VoicingSearch
       int examined = 0, depth = 0;
       while (depth >= 0)
       {
+         cancellation.ThrowIfCancellationRequested();
          if (depth == slots.Length)
          {
-            var candidate = VoiceLeading.Evaluate(links, pitches, report);
+            var candidate = VoiceLeading.Evaluate(links, pitches, report, cancellation);
             int position = best.FindIndex(c => candidate.Cost.Total < c.Cost.Total);
             if (position < 0) position = best.Count;
             if (position < 2)

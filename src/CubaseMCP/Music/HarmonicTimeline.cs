@@ -78,7 +78,7 @@ internal sealed class HarmonicTimeline
    }
 
    /// <summary>Campiona agli attacchi, all'ingresso della finestra e ai cambi di metrica con note tenute.</summary>
-   internal HarmonicFrame[] Frames(int start, int end)
+   internal HarmonicFrame[] Frames(int start, int end, CancellationToken cancellation = default)
    {
       var visible = events.Where(e => e.Start < end && e.End > start).ToArray();
       var neighbors = PassingNeighbors(visible);
@@ -89,6 +89,7 @@ internal sealed class HarmonicTimeline
       var active = new List<Event>();
       for (int i = 0; i < ticks.Length; i++)
       {
+         cancellation.ThrowIfCancellationRequested();
          int first = ticks[i];
          active.RemoveAll(e => e.End <= first);
          active.AddRange(attacks[first]);

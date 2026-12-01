@@ -105,7 +105,7 @@ internal static class VoiceLeading
    internal sealed record Link(VoiceEvent From, VoiceEvent To);
 
    /// <summary>Analizza la disposizione scritta e cerca alternative nei registri specificati dal chiamante.</summary>
-   internal static VoiceLeadingReport Compare(MusicalDocument document, VoiceLeadingQuery query)
+   internal static VoiceLeadingReport Compare(MusicalDocument document, VoiceLeadingQuery query, CancellationToken cancellation = default)
    {
       if (query.FromTick < 0 || query.ToTick <= query.FromTick) throw new ArgumentException("Expected 0 <= fromTick < toTick.");
       if (query.ChoiceLimit < 1) throw new ArgumentException("Expected a positive choiceLimit.");
@@ -140,6 +140,7 @@ internal static class VoiceLeading
          !(e.StartTick <= query.FromTick && e.EndTick > query.ToTick)).ToLookup(e => e.VoiceId);
       foreach (string voice in left.Select(g => g.Key).Union(right.Select(g => g.Key)).Order(StringComparer.Ordinal))
       {
+         cancellation.ThrowIfCancellationRequested();
          var arrivals = right[voice].ToDictionary(e => e.Id);
          var departed = new List<VoiceEvent>();
          foreach (var before in left[voice])
@@ -167,8 +168,8 @@ internal static class VoiceLeading
          return report;
       }
       var identified = links.ToArray();
-      report.Written = Evaluate(identified, [.. identified.Select(l => l.To.Pitch)], report);
-      VoicingSearch.Apply(identified, registers, report);
+      report.Written = Evaluate(identified, [.. identified.Select(l => l.To.Pitch)], report, cancellation);
+      VoicingSearch.Apply(identified, registers, report, cancellation);
       return report;
    }
 
@@ -184,7 +185,7 @@ internal static class VoiceLeading
    }
 
    /// <summary>Misura gli spostamenti per identità e applica il profilo ai fatti osservati.</summary>
-   internal static VoicingEvaluation Evaluate(Link[] links, int[] pitches, VoiceLeadingReport report)
+   internal static VoicingEvaluation Evaluate(Link[] links, int[] pitches, VoiceLeadingReport report, CancellationToken cancellation = default)
    {
       var lines = new VoiceMotion[links.Length];
       var pairs = new List<PairMotion>();
@@ -193,6 +194,7 @@ internal static class VoiceLeading
       int common = 0, crossings = 0, fifths = 0;
       for (int i = 0; i < links.Length; i++)
       {
+         cancellation.ThrowIfCancellationRequested();
          var (from, original) = links[i];
          var to = original with { Pitch = pitches[i] };
          int delta = to.Pitch - from.Pitch;

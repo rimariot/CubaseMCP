@@ -59,6 +59,19 @@ internal sealed record MusicalDocument(int SchemaVersion, string DocumentId, int
       JsonSerializer.Serialize(output, this, MusicJsonContext.Default.MusicalDocument);
    }
 
+   /// <summary>Integra i tick della finestra sui tratti a tempo costante del documento convalidato.</summary>
+   internal double DurationMilliseconds(int start, int end)
+   {
+      double elapsed = 0;
+      for (int i = 0; i < TempoMap.Length && TempoMap[i].Tick < end; i++)
+      {
+         int next = i + 1 == TempoMap.Length ? end : Math.Min(end, TempoMap[i + 1].Tick);
+         int ticks = next - Math.Max(start, TempoMap[i].Tick);
+         if (ticks > 0) elapsed += ticks * 60_000.0 / TicksPerQuarter / (double)TempoMap[i].Bpm;
+      }
+      return elapsed;
+   }
+
    /// <summary>Risolve parte e voce di ogni evento, conservando l'identità nella proiezione MIDI assoluta.</summary>
    internal Dictionary<string, ScoreNote> ToScoreNotes()
    {
@@ -131,6 +144,12 @@ internal sealed record MusicalDocument(int SchemaVersion, string DocumentId, int
    }
 }
 
+/// <summary>Documento v1 e finestra semiaperta in tick assoluti per l'analisi armonica.</summary>
+internal sealed record HarmonyArguments(MusicalDocument Document, int StartTick, int EndTick);
+
+/// <summary>Documento v1 e vincoli per il confronto delle disposizioni.</summary>
+internal sealed record VoicingArguments(MusicalDocument Document, VoiceLeadingQuery Query);
+
 /// <summary>Metadati JSON generati in compilazione per leggere e scrivere lo schema su Native AOT.</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
    GenerationMode = JsonSourceGenerationMode.Metadata, RespectRequiredConstructorParameters = true,
@@ -140,4 +159,6 @@ internal sealed record MusicalDocument(int SchemaVersion, string DocumentId, int
 [JsonSerializable(typeof(HarmonyReport))]
 [JsonSerializable(typeof(VoiceLeadingQuery))]
 [JsonSerializable(typeof(VoiceLeadingReport))]
+[JsonSerializable(typeof(HarmonyArguments))]
+[JsonSerializable(typeof(VoicingArguments))]
 internal partial class MusicJsonContext : JsonSerializerContext;

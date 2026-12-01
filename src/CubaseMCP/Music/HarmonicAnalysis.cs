@@ -32,7 +32,7 @@ internal static class HarmonicAnalysis
    private static readonly string[] Tonics = ["C", "Db", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
 
    /// <summary>Restituisce indizi, ipotesi e cambi armonici con riferimenti agli ID del documento.</summary>
-   internal static HarmonyReport Analyze(MusicalDocument document, int start, int end)
+   internal static HarmonyReport Analyze(MusicalDocument document, int start, int end, CancellationToken cancellation = default)
    {
       if (start < 0 || end <= start) throw new ArgumentException("Expected 0 <= startTick < endTick.");
       var timeline = new HarmonicTimeline(document);
@@ -44,16 +44,16 @@ internal static class HarmonicAnalysis
          if (change.Tick >= end) break;
          if (change.Tick > start)
          {
-            sections.Add(AnalyzeSection(from, change.Tick, declared, timeline.Frames(from, change.Tick)));
+            sections.Add(AnalyzeSection(from, change.Tick, declared, timeline.Frames(from, change.Tick, cancellation), cancellation));
             from = change.Tick;
          }
          declared = change;
       }
-      sections.Add(AnalyzeSection(from, end, declared, timeline.Frames(from, end)));
+      sections.Add(AnalyzeSection(from, end, declared, timeline.Frames(from, end, cancellation), cancellation));
       return new(document.DocumentId, document.Revision, start, end, HarmonicTimeline.OnsetTolerance, "inferredFromMidi", [.. sections]);
    }
 
-   private static HarmonicSection AnalyzeSection(int start, int end, KeyChange? declared, HarmonicFrame[] frames)
+   private static HarmonicSection AnalyzeSection(int start, int end, KeyChange? declared, HarmonicFrame[] frames, CancellationToken cancellation)
    {
       var notes = frames.SelectMany(f => f.Notes).DistinctBy(n => n.Id).OrderBy(n => n.Id, StringComparer.Ordinal).ToArray();
       int observed = PitchMask(notes);
@@ -99,7 +99,7 @@ internal static class HarmonicAnalysis
       var best = ranked.TakeWhile(k => k.Score == ranked[0].Score).ToArray();
       string status = declared.HasValue ? "declared" : best.Length == 1 && count >= 3 ? "estimated" : "ambiguous";
       return new(start, end, declared, status, [.. ranked.TakeWhile(k => k.Score >= cutoff).Select(Explain)], frames,
-         [.. best.Select(k => ChordInterpretation.Read(k.Tonic, k.Mode, k.Scale, frames))]);
+         [.. best.Select(k => ChordInterpretation.Read(k.Tonic, k.Mode, k.Scale, frames, cancellation))]);
    }
 
    /// <summary>Restituisce le classi cromatiche presenti. I raddoppi mantengono gli ID e pesano una volta.</summary>

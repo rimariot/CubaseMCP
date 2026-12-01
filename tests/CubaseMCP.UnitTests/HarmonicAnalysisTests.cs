@@ -15,6 +15,9 @@ namespace CubaseMCP.UnitTests;
 /// <summary>Checks key estimation and evidence-based progression analysis without Cubase or MIDI ports.</summary>
 public sealed class HarmonicAnalysisTests
 {
+   private static HarmonyReport Analyze(MusicalDocument document, int start, int end) =>
+      HarmonicAnalysis.Analyze(document, start, end, TestContext.Current.CancellationToken);
+
    private static MusicalDocument Fixture(string name)
    {
       using var file = typeof(HarmonicAnalysisTests).Assembly.GetManifestResourceStream("Music." + name + ".json")!;
@@ -26,7 +29,7 @@ public sealed class HarmonicAnalysisTests
       [new("h", "chords", 1), new("b", "bass", 2), new("m", "melody", 3)],
       [new("h", "h", 0, 9000), new("b", "b", 0, 9000), new("m", "m", 0, 9000)], [.. notes]);
 
-   private static HarmonyReport Phrase(MusicalDocument document) => HarmonicAnalysis.Analyze(document, 30720, 42240);
+   private static HarmonyReport Phrase(MusicalDocument document) => Analyze(document, 30720, 42240);
    private static string Json(HarmonyReport report) => JsonSerializer.Serialize(report, MusicJsonContext.Default.HarmonyReport);
 
    /// <summary>Resolves all forty IDs and the bass of each bar; changing velocity leaves the entire reading identical.</summary>
@@ -121,7 +124,7 @@ public sealed class HarmonicAnalysisTests
    {
       var doc = Score(new("d", "h", 0, 480, 62, 70), new("f#", "h", 0, 480, 66, 70),
          new("a", "h", 0, 480, 69, 70), new("c", "b", 0, 480, 48, 70));
-      var section = HarmonicAnalysis.Analyze(doc, 0, 480).Sections[0];
+      var section = Analyze(doc, 0, 480).Sections[0];
       Assert.Equal("declared", section.KeyStatus);
       Assert.Equal("f#", Assert.Single(Assert.Single(section.Keys).OutsideScaleIds));
       var chord = Assert.Single(section.Readings[0].Frames[0].Candidates);
@@ -137,7 +140,7 @@ public sealed class HarmonicAnalysisTests
       var doc = Score(new("g", "h", 0, 480, 55, 60), new("b", "h", 0, 480, 59, 60), new("d", "h", 0, 480, 62, 60),
          new("c+", "h", 480, 480, 60, 60), new("e+", "h", 480, 480, 64, 60), new("g#", "h", 480, 480, 68, 60),
          new("c", "h", 960, 480, 60, 60), new("e", "h", 960, 480, 64, 60), new("sol", "h", 960, 480, 67, 60));
-      var section = HarmonicAnalysis.Analyze(doc, 0, 1440).Sections[0];
+      var section = Analyze(doc, 0, 1440).Sections[0];
       var reading = section.Readings[0];
       Assert.Equal(new[] { 1, 2, 3 }, section.Frames.Select(f => f.Beat));
       Assert.Equal("ambiguous", reading.Frames[1].Status);
@@ -153,13 +156,13 @@ public sealed class HarmonicAnalysisTests
    {
       var doc = Score(new("c", "h", 100, 100, 60, 70), new("e", "h", 103, 97, 64, 70),
          new("g", "h", 106, 92, 67, 70), new("b", "h", 200, 1, 71, 70), new("d", "h", 201, 60, 74, 70));
-      var section = HarmonicAnalysis.Analyze(doc, 100, 202).Sections[0];
+      var section = Analyze(doc, 100, 202).Sections[0];
       Assert.Equal(new[] { 100, 106, 200, 201 }, section.Frames.Select(f => f.Tick));
       Assert.Equal(103, section.Frames[0].SampleTick);
       Assert.Equal("ambiguous", section.Readings[0].Frames[0].Status);
       Assert.Equal("supported", section.Readings[0].Frames[1].Status);
       Assert.Equal("b", Assert.Single(section.Frames[2].Notes).Id);
-      var held = HarmonicAnalysis.Analyze(doc, 198, 200).Sections[0].Frames;
+      var held = Analyze(doc, 198, 200).Sections[0].Frames;
       Assert.Equal(new[] { "c", "e" }, Assert.Single(held).Notes.Select(n => n.Id));
    }
 
@@ -170,7 +173,7 @@ public sealed class HarmonicAnalysisTests
       var doc = Score(new("e", "b", 0, 480, 52, 50), new("c", "h", 0, 480, 60, 50),
          new("g", "h", 0, 480, 67, 50), new("mc", "m", 0, 120, 72, 50),
          new("md", "m", 120, 120, 74, 50), new("me", "m", 240, 240, 76, 50));
-      var section = HarmonicAnalysis.Analyze(doc, 0, 480).Sections[0];
+      var section = Analyze(doc, 0, 480).Sections[0];
       var passing = Assert.Single(section.Frames[1].PossiblePassingNotes);
       Assert.Equal(("mc", "md", "me"), (passing.FromId, passing.Note.Id, passing.ToId));
       Assert.Equal("e", Assert.Single(section.Frames[1].BassIds));
@@ -179,7 +182,7 @@ public sealed class HarmonicAnalysisTests
       Assert.Equal((0, 2, "I"), (change.FirstFrame, change.LastFrame, change.Roman));
       Assert.All(section.Readings[0].Frames, f => Assert.Equal(1, Assert.Single(f.Candidates).Inversion));
       // The window omits the resolving melodic E, so D must remain explicit in the vertical reading.
-      var clipped = HarmonicAnalysis.Analyze(doc, 0, 240).Sections[0].Frames[1];
+      var clipped = Analyze(doc, 0, 240).Sections[0].Frames[1];
       Assert.Empty(clipped.PossiblePassingNotes);
       Assert.Contains(clipped.Notes, n => n.Id == "md");
    }
@@ -190,7 +193,7 @@ public sealed class HarmonicAnalysisTests
    {
       var doc = Score(new("d", "h", 1900, 1600, 62, 64), new("f#", "h", 1900, 1600, 66, 64), new("a", "h", 1900, 1600, 69, 64))
          with { MeterMap = [new(0, 4, 4), new(1920, 3, 4)], KeyMap = [new(0, "C", "major"), new(3360, "G", "major")] };
-      var sections = HarmonicAnalysis.Analyze(doc, 1900, 3500).Sections;
+      var sections = Analyze(doc, 1900, 3500).Sections;
       Assert.Equal(2, sections.Length);
       Assert.Equal((1920, 2L, 1), (sections[0].Frames[1].Tick, sections[0].Frames[1].Bar, sections[0].Frames[1].Beat));
       var last = Assert.Single(sections[1].Frames);
@@ -204,15 +207,15 @@ public sealed class HarmonicAnalysisTests
    public void AbsenceOfEvidenceIsExplicit()
    {
       var doc = Score(new MusicalNote("one", "h", 0, 480, 60, 70)) with { KeyMap = [] };
-      var silent = HarmonicAnalysis.Analyze(doc, 480, 481).Sections[0];
+      var silent = Analyze(doc, 480, 481).Sections[0];
       Assert.Equal("indeterminate", silent.KeyStatus);
       Assert.Empty(silent.Frames);
-      var only = HarmonicAnalysis.Analyze(doc, 0, 1).Sections[0];
+      var only = Analyze(doc, 0, 1).Sections[0];
       Assert.Equal("indeterminate", only.KeyStatus);
       Assert.Empty(only.Readings);
       Assert.Equal("one", Assert.Single(Assert.Single(only.Frames).Notes).Id);
-      Assert.Throws<ArgumentException>(() => HarmonicAnalysis.Analyze(doc, 1, 1));
-      Assert.Throws<ArgumentException>(() => HarmonicAnalysis.Analyze(doc, -1, 5));
-      Assert.Throws<ArgumentException>(() => HarmonicAnalysis.Analyze(doc with { KeyMap = [new(0, "C", "unknown")] }, 0, 480));
+      Assert.Throws<ArgumentException>(() => Analyze(doc, 1, 1));
+      Assert.Throws<ArgumentException>(() => Analyze(doc, -1, 5));
+      Assert.Throws<ArgumentException>(() => Analyze(doc with { KeyMap = [new(0, "C", "unknown")] }, 0, 480));
    }
 }

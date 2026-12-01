@@ -4,5 +4,6 @@
    </PropertyGroup>
    <ItemGroup>
       <ProjectReference Include="../../src/CubaseMCP/CubaseMCP.csproj" />
+      <EmbeddedResource Include="../CubaseMCP.UnitTests/Fixtures/Music/*.json" LogicalName="Music.%(Filename)%(Extension)" />
    </ItemGroup>
 </Project>

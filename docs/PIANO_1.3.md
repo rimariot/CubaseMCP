@@ -49,6 +49,8 @@ Con voci identificate, confrontare disposizioni per note comuni, distanza in sem
 
 ### 5. Verificare il motore offline e confrontarlo con Artist
 
+**Completato il 1° dicembre 2026.** Il client Codex invoca le due analisi dall'EXE Native AOT estratto. Confermati i 40 ID della frase, le due disposizioni con basso vincolato e la compatibilità dei cataloghi. Una nuova copia in Artist 16.0.5 ha riprodotto le 40 note della revisione 2. [Richieste eseguibili, misure e verbale](VERIFICA_1.3_MCP.md)
+
 Esercitare dall'EXE Native AOT estratto una richiesta MCP di sola analisi su documento versionato, con Artist chiuso e senza aprire porte musicali. Verificare risposta, riferimenti agli eventi, diagnostica degli input invalidi e ripetibilità a parità di documento e profilo. Esporre il nuovo contratto in modo additivo. Confrontare campi e ordine delle 70 definizioni 1.2 e delle 66 stabili su entrambe le revisioni MCP già supportate.
 
 **Riscontro in Artist.** Aprire una nuova copia di `Frase verificata.cpr`, verificarne il percorso, eseguire discovery e nuova associazione, quindi avviare Play da misura 17 con il bridge installato. Confrontare le 40 note con il riferimento rivisto, i bordi con la riga info e le triadi individuate con l'Editor elenco. Usare una porzione della stessa frase per mostrare un caso con evidenza armonica insufficiente. Per le mappe simboliche provare a parte il quarto a 90 BPM (666,7 ms) e il passaggio da 20.3 a 21.1 in 3/4. Registrare separatamente il calcolo esatto e i campioni misurati del quarto incremento 1.2.

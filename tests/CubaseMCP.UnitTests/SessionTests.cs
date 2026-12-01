@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-12-01
 // Tests MCP request cancellation and partial MIDI scans with controlled catalogs.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -17,6 +17,40 @@ namespace CubaseMCP.UnitTests;
 /// <summary>Verifies request cancellation and partial MIDI results using controlled device catalogs.</summary>
 public sealed class SessionTests
 {
+   /// <summary>Fails immediately if offline analysis attempts to use the MIDI subsystem.</summary>
+   private sealed class OfflineCatalog : IMidiDeviceCatalog
+   {
+      /// <summary>Rejects any attempt to discover ports before opening them.</summary>
+      public MidiInventory Scan(CancellationToken cancellation) => throw new InvalidOperationException("Unexpected MIDI access.");
+   }
+
+   /// <summary>Runs both analyses through the registry while MIDI is inaccessible.</summary>
+   [Theory]
+   [InlineData("music_analyze_harmony", "phrase-r2")]
+   [InlineData("music_compare_voicings", "voice-leading-am-f")]
+   public void MusicToolsWorkWithoutMidi(string name, string fixture)
+   {
+      static JsonNode Read(string name)
+      {
+         using var stream = typeof(SessionTests).Assembly.GetManifestResourceStream("Music." + name + ".json")!;
+         return JsonNode.Parse(stream)!;
+      }
+      var registry = new ToolRegistry(new OfflineCatalog());
+      var args = new JsonObject { ["document"] = Read(fixture) };
+      if (name == "music_analyze_harmony")
+      {
+         args["startTick"] = 32640;
+         args["endTick"] = 40320;
+      }
+      else args["query"] = Read("voice-leading-am-f-query");
+      var result = registry.Call(name, ServerIdentity.Modern, TestContext.Current.CancellationToken, args);
+      Assert.False((bool?)result["isError"]);
+      Assert.Equal((string?)args["document"]!["documentId"], (string?)result["structuredContent"]!["documentId"]);
+      args["unexpected"] = true;
+      Assert.True((bool?)registry.Call(name, ServerIdentity.Modern, TestContext.Current.CancellationToken, args)["isError"]);
+      Assert.Throws<OperationCanceledException>(() => registry.Call(name, ServerIdentity.Modern, new CancellationToken(true), args));
+   }
+
    /// <summary>Signals entry to the driver call and waits for the session to cancel it.</summary>
    private sealed class BlockingCatalog : IMidiDeviceCatalog
    {

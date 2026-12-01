@@ -2,6 +2,17 @@
 
 L'unità di trasporto è una riga UTF-8 contenente un singolo oggetto JSON-RPC 2.0. Il writer emette LF e svuota il buffer dopo ogni risposta. Il lettore accetta CRLF e un'ultima riga conclusa da EOF. Il limite locale è 1 MiB per frame e la profondità JSON massima è 64. Un frame eccessivo viene scartato fino al terminatore. Il server tratta array batch, ID null o frazionari e proprietà duplicate come input non valido. Tutti i messaggi diagnostici del processo sono su STDERR. [Trasporto STDIO](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/stdio) · [JSON-RPC 2.0](https://www.jsonrpc.org/specification)
 
+## Analisi musicale offline della 1.3
+
+Per analizzare un documento musicale v1 il client può scegliere fra i due strumenti di sola lettura della candidata 1.3. Entrambi ricevono il JSON del documento in `arguments.document`. Lo schema completo, inclusi i riferimenti locali in `$defs`, è disponibile in `tools/list` sulle due revisioni MCP.
+
+| Strumento | Altri argomenti | Risposta |
+| --- | --- | --- |
+| `music_analyze_harmony` | `startTick` incluso e `endTick` escluso, interi assoluti con `0 ≤ startTick < endTick` | Identità e revisione, durata simbolica in millisecondi secondo la mappa di tempo, sezioni, gruppi con ID delle note, tonalità e progressioni candidate. |
+| `music_compare_voicings` | `query` con `fromTick < toTick`, profilo `contrapuntal` o `parallel-friendly`, basso vincolato e registri facoltativi | Identità e revisione, eventi collegati, disposizione scritta, alternative nei registri richiesti, costi e motivazione della preferenza. |
+
+Il risultato musicale occupa `structuredContent` ed è ripetuto in `content[0].text`. Un input invalido restituisce `isError: true`, `status: failed`, `reason: invalid_arguments` e una spiegazione in `message`. Ambiguità, registri incompatibili o ricerca musicale incompleta sono esiti consultabili con `isError: false`. [Richiesta eseguibile e collaudo](VERIFICA_1.3_MCP.md)
+
 ## Sessione con initialize
 
 Il server negozia la revisione `2025-11-25` per le richieste con handshake. Se la versione proposta è diversa, restituisce quella supportata. Il client può proseguire inviando la notifica initialized oppure chiudere. Sono disponibili ping anche durante l'inizializzazione, tools/list e tools/call dopo la notifica. Le capability del server contengono solo `tools: {}`. Il catalogo è statico e si esaurisce nella prima pagina. [Ciclo di vita](https://modelcontextprotocol.io/specification/2025-11-25/basic/lifecycle)

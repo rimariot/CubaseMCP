@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-30
+// Last-Modified: 2026-12-01
 // Verifica discovery e invocazioni attraverso un profilo temporaneo di Codex.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -71,14 +71,17 @@ internal static class CodexIntegration
          Program.Check(Program.Names.All(tools.ContainsKey), "Codex discovers all tool names");
          foreach (string name in Program.Names)
          {
+            bool musicAnalysis = name is "music_analyze_harmony" or "music_compare_voicings";
             var result = await Call("mcpServer/tool/call", new JsonObject
             {
-               ["threadId"] = thread, ["server"] = "cubase-local", ["tool"] = name, ["arguments"] = new JsonObject()
+               ["threadId"] = thread, ["server"] = "cubase-local", ["tool"] = name,
+               ["arguments"] = musicAnalysis ? Program.MusicArguments(name) : new JsonObject()
             });
             var data = JsonNode.Parse((string)result["content"]![0]!["text"]!);
-            bool expectedError = !Program.ReadOnlyNames.Contains(name) || (!requireBridge && name is "transport_state" or "tracks_list" or "mixconsole_channels" or "midi_record_targets" or "arrangement_state" or "recording_state"
+            bool expectedError = (!musicAnalysis && !Program.ReadOnlyNames.Contains(name)) || (!requireBridge && name is "transport_state" or "tracks_list" or "mixconsole_channels" or "midi_record_targets" or "arrangement_state" or "recording_state"
                && (string?)data?["status"] != "verified");
             Program.Check(((bool?)result["isError"] == true) == expectedError && data is JsonObject, "Codex invokes " + name);
+            if (musicAnalysis) Program.CheckMusicReport(name, data!);
             if (requireBridge && name == "cubase_status") Program.CheckLiveBridge(data!.AsObject());
             if (name == "server_info")
                Console.WriteLine($"Codex negotiated {data!["protocolVersion"]} with {data["compilation"]}.");

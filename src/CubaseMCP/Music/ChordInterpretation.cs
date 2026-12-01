@@ -26,7 +26,7 @@ internal static class ChordInterpretation
    private sealed record Template(ChordShape Shape, SpelledPitch[] Members, int Mask, bool Diatonic, ScaleDegree Degree);
 
    /// <summary>Produce una lettura per ogni attacco e comprime le ripetizioni armoniche suffragate dagli eventi.</summary>
-   internal static TonalReading Read(string tonic, string mode, MusicalScale scale, HarmonicFrame[] frames)
+   internal static TonalReading Read(string tonic, string mode, MusicalScale scale, HarmonicFrame[] frames, CancellationToken cancellation)
    {
       var vocabulary = Templates(scale).ToArray();
       var readings = new List<ChordReading>();
@@ -34,6 +34,7 @@ internal static class ChordInterpretation
       ChordHypothesis? previous = null;
       for (int i = 0; i < frames.Length; i++)
       {
+         cancellation.ThrowIfCancellationRequested();
          var frame = frames[i];
          var candidates = Match(vocabulary, frame);
          bool supported = candidates.Length > 0 && candidates[0].MissingTones.Length == 0 &&
