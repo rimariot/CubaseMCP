@@ -27,6 +27,22 @@ internal static class Program
       try
       {
          if (args is ["--chord", ..] && args.Length is 6 or 7) return DescribeChord(args);
+         if (args is ["--assemble-phrase", var proposalPath, var responsePath])
+         {
+            try
+            {
+               using var proposal = File.OpenRead(proposalPath);
+               using var response = File.OpenRead(responsePath);
+               var phrase = PhraseAssembly.Create(MusicalDocument.Read(proposal), MusicalDocument.Read(response));
+               Console.Error.WriteLine(JsonSerializer.Serialize(phrase, MusicJsonContext.Default.AssembledPhrase));
+               return 0;
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentException)
+            {
+               Console.Error.WriteLine(ex.Message);
+               return 1;
+            }
+         }
          if (args is ["--vary-rhythm", var motifPath, var variationPath])
          {
             try
@@ -112,7 +128,7 @@ internal static class Program
          }
          if (args.Length != 0)
          {
-            Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --vary-rhythm <file.json> <query.json> | --analyze-harmony <file.json> <startTick> <endTick> | --voice-leading <file.json> <query.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
+            Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --vary-rhythm <file.json> <query.json> | --assemble-phrase <motif.json> <variant.json> | --analyze-harmony <file.json> <startTick> <endTick> | --voice-leading <file.json> <query.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
             return 1;
          }
          using var input = Console.OpenStandardInput();

@@ -41,11 +41,32 @@ dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts
 & './artifacts/1.4/motivo/native/CubaseMCP.exe' --vary-rhythm "$corpus/two-bar-motif-r1.json" "$corpus/two-bar-motif-variation.json"
 ```
 
+## Secondo incremento · Proposta e risposta
+
+Il documento musicale v1 identifica le note all'interno di una revisione. Per collegare due occorrenze alla stessa nota sorgente, il risultato dell'assemblaggio contiene un documento v1 in `document` e una tabella `origins`. Ogni riga collega un ID della frase a documento, revisione e ID dell'evento di origine. Il lettore v1 e la proiezione MIDI esistenti possono quindi utilizzare direttamente la partitura.
+
+Il comando locale `--assemble-phrase <motivo.json> <variante.json>` accosta due revisioni dello stesso motivo ritmico, con una parte e mappe costanti. La prima parte si chiama `proposal`, la seconda `response`. Gli attacchi rimangono relativi a ciascuna parte. Gli ID della frase, per esempio `proposal.m02` e `response.m02`, rimangono stabili quando si modifica il ritmo della risposta.
+
+| Parte | Battute | Intervallo assoluto in tick | Eventi di origine |
+| --- | --- | --- | --- |
+| `proposal` | 1–2 | [0, 3840) | `two-bar-motif` r1, da `m01` a `m08` |
+| `response` | 3–4 | [3840, 7680) | `two-bar-motif` r2, da `m01` a `m08` |
+
+**Collaudo del 1° dicembre 2026 a Cubase chiuso.** xUnit ha generato la variante dal motivo, assemblato la frase e riletto il risultato serializzato. Per tutti i 16 ID ha confrontato origine, parte, attacco assoluto, durata, canale, altezza e velocity con le due partiture attese. La frase dura 8000 ms. In una seconda revisione della frase, anticipare di 120 tick `response.m02` sposta l'attacco da 4560 a 4440. Cambiano le durate di `response.m01` e `response.m02`. Le otto note della proposta coincidono campo per campo con la prima revisione. La stessa prova è riuscita sull'EXE Native AOT Windows x64. [Test di accettazione](../tests/CubaseMCP.UnitTests/PhraseAssemblyTests.cs)
+
+Per ripetere l'assemblaggio, eseguire dalla radice del repository. Il comando scrive su STDERR il documento con la tabella delle origini.
+
+```powershell
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --filter-class CubaseMCP.UnitTests.PhraseAssemblyTests
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts/1.4/frase/native
+$corpus = 'tests/CubaseMCP.UnitTests/Fixtures/Music'
+& './artifacts/1.4/frase/native/CubaseMCP.exe' --assemble-phrase "$corpus/two-bar-motif-r1.json" "$corpus/two-bar-motif-r2.json"
+```
+
 ## Incrementi successivi
 
 | Incremento | Consegna prevista | Prova per procedere |
 | --- | --- | --- |
-| 2 · Sviluppare una frase | Assemblare quattro battute usando il motivo originale come proposta e la variante come risposta. Ogni occorrenza riceve ID di evento distinti e un riferimento al motivo e alla revisione da cui deriva. | La risposta inizia al tick 3840 e termina a 7680. Ritrovare tutti i 16 eventi, ricondurre le due occorrenze alle otto note di origine e verificare per ID che una revisione della risposta preservi la proposta. |
 | 3 · Comporre da un brief con vincoli | Usare una breve richiesta musicale per produrre una melodia esplicita, uno sviluppo del motivo e un profilo espressivo. Dichiarare registro, forma, accenti e regola o seed di ogni scelta riproducibile. | Su un secondo esempio originale, indicare in quali battute torna il motivo e quali eventi ne cambiano ritmo, altezza o dinamica. Confrontare i risultati con i vincoli del brief. Eseguire anche un caso con registro e altezze richieste incompatibili. |
 | 4 · Consegnare la composizione al client | Esporre la proposta simbolica e il confronto tra revisioni via MCP. Proiettare il documento in eventi MIDI ordinati in memoria con voce, canale, altezza, velocity, attacco e durata. | Dall'EXE Native AOT estratto e da un client Codex, richiedere motivo e variante a Cubase chiuso. Ricostruire gli eventi attesi e confrontare separatamente il catalogo con le 72 definizioni della 1.3, su entrambe le revisioni MCP. |
 
