@@ -2,7 +2,7 @@
 // Author: Riccardo Mariotti
 // Created: 2026-12-01
 // Last-Modified: 2026-12-01
-// Orchestra una frase in quattro sezioni e applica revisioni di velocity entro la voce e le battute consentite.
+// Orchestra una frase in quattro sezioni, prepara la ripresa e applica revisioni circoscritte di velocity.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
@@ -103,12 +103,46 @@ internal sealed record ThemeArrangement(MusicalDocument Document, ImmutableArray
          if (note.Velocity != edit.Velocity) targets.Add(id);
       }
       if (targets.Count == 0) return this;
-      if (Document.Revision == int.MaxValue) throw new ArgumentException("No further document revision is representable.");
-      var revised = Document with
+      return WithRevisedNotes([.. Document.Notes.Select(note => targets.Contains(note.Id) ? note with { Velocity = edit.Velocity } : note)]);
+   }
+
+   /// <summary>Prepara la ripresa con Do–Re–Sol al basso e libera l'ultimo quarto dal pad.</summary>
+   internal ThemeArrangement ApplyReturnTransition()
+   {
+      var development = Sections.Single(section => section.Id == "development");
+      int finalBarOffset = (development.LastBar - development.FirstBar) * Composition.Bar;
+      string bassId = $"b{development.LastBar:D2}.bass";
+      const int beat = Composition.Quarter;
+      var notes = ImmutableArray.CreateBuilder<MusicalNote>();
+      foreach (var note in Document.Notes)
       {
-         Revision = Document.Revision + 1,
-         Notes = [.. Document.Notes.Select(note => targets.Contains(note.Id) ? note with { Velocity = edit.Velocity } : note)]
-      };
+         if (note.OffsetTick == finalBarOffset && note.DurationTicks == Composition.Bar)
+         {
+            if (note.PartId == "development.bass" && note.Id == bassId + ".1")
+            {
+               notes.Add(note with { DurationTicks = 2 * beat });
+               notes.Add(note with { Id = bassId + ".2", OffsetTick = finalBarOffset + 2 * beat, DurationTicks = beat, Pitch = 38 });
+               notes.Add(note with { Id = bassId + ".3", OffsetTick = finalBarOffset + 3 * beat, DurationTicks = beat, Pitch = 43 });
+               continue;
+            }
+            if (note.PartId == "development.pad")
+            {
+               notes.Add(note with { DurationTicks = 3 * beat });
+               continue;
+            }
+         }
+         notes.Add(note);
+      }
+      if (notes.SequenceEqual(Document.Notes)) return this;
+      return WithRevisedNotes(notes.ToImmutable());
+   }
+
+   /// <summary>Convalida la nuova partitura e conserva forma, origini e vincoli di velocity.</summary>
+   private ThemeArrangement WithRevisedNotes(ImmutableArray<MusicalNote> notes)
+   {
+      if (Document.Revision == int.MaxValue) throw new ArgumentException("No further document revision is representable.");
+      var revised = Document with { Revision = Document.Revision + 1, Notes = notes };
+      revised.Validate();
       return this with { Document = revised };
    }
 }

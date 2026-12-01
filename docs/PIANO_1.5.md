@@ -52,10 +52,41 @@ $variation = "$corpus/two-bar-motif-variation.json"
 & $exe --arrange-theme $motif $variation "$corpus/four-section-locked-bass.json"
 ```
 
+## Secondo incremento · Transizione alla ripresa
+
+**Partitura attesa.** Applicare la transizione alla revisione 2 del primo incremento. Nella battuta 24 il basso tiene Do per due movimenti, passa a Re sul terzo e a Sol sul quarto. Il Sol risolve sul Do della ripresa. Il pad di Do maggiore si rilascia all'ingresso del Sol, lasciando un quarto (480 tick) alla sola melodia con il basso. Gli intervalli indicano attacco incluso e rilascio escluso, in tick assoluti.
+
+| Voce e canale | Evento | Altezza MIDI | Velocity | Attacco | Rilascio |
+| --- | --- | ---: | ---: | ---: | ---: |
+| Basso · 2 | `b24.bass.1` | 36 (Do1) | 76 | 44160 | 45120 |
+| Basso · 2 | `b24.bass.2` | 38 (Re1) | 76 | 45120 | 45600 |
+| Basso · 2 | `b24.bass.3` | 43 (Sol1) | 76 | 45600 | 46080 |
+| Pad · 3 | `b24.pad.1`, `b24.pad.2`, `b24.pad.3` | 48, 52, 55 | 68 | 44160 | 45600 |
+| Basso · 2 | `b25.bass.1` | 36 (Do1) | 76 | 46080 | 48000 |
+| Melodia · 1 | `b24.lead.4`, poi `b25.lead.1` | 60, 60 | 80, 90 | 45600, 46080 | 46080, 46560 |
+
+Il registro della melodia è 60–67. Confrontare per ID tutte le sue 128 note e le origini con r2. In r3 sono attesi 178 eventi, con quattro durate modificate (il primo Do del basso e la triade del pad) e due nuove note di basso. Sul confine tra sviluppo e ripresa devono suonare solo `b25.lead.1` e `b25.bass.1`.
+
+**Collaudo del 1° dicembre 2026 a Cubase chiuso.** Superati tutti i 246 test xUnit. L’anteprima ha verificato il rilascio del pad tra i tick 45599 e 45600 e il passaggio dal Sol al Do tra i tick 46079 e 46080. Tutte le 128 note della melodia coincidono per ID, parte, canale, altezza, velocity, attacco e durata, con le stesse origini di r2. Sull’eseguibile Native AOT Windows x64, `music_compare_revisions` ha confermato le quattro durate e le due aggiunte, e `music_preview_midi` ha riprodotto le voci attive ai quattro tick. Il rapporto xUnit, i documenti r2 e r3, il confronto e l’anteprima del confine si trovano in `artifacts/1.5/transizione`. [Test di accettazione](../tests/CubaseMCP.UnitTests/ThemeArrangementTests.cs)
+
+Per ripetere il caso con la velocity del pad a 68, passare `--transition` dopo la richiesta di revisione del primo incremento.
+
+```powershell
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --filter-class CubaseMCP.UnitTests.ThemeArrangementTests
+$lab = 'artifacts/1.5/transizione'
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o "$lab/native"
+$exe = "$lab/native/CubaseMCP.exe"
+$corpus = 'tests/CubaseMCP.UnitTests/Fixtures/Music'
+$motif = "$corpus/two-bar-motif-r1.json"
+$variation = "$corpus/two-bar-motif-variation.json"
+$edit = "$corpus/four-section-pad-velocity.json"
+& $exe --arrange-theme $motif $variation $edit 2> "$lab/r2.json"
+& $exe --arrange-theme $motif $variation $edit --transition 2> "$lab/r3.json"
+```
+
 ## Incrementi successivi
 
 | Incremento | Consegna e criterio di accettazione |
 | --- | --- |
-| 2 · Tessiture e transizioni | Preparare l'ingresso nella ripresa con un movimento del basso nella battuta 24 e un rilascio anticipato del pad. Dichiarare registri, attacchi e rilasci attesi prima della trasformazione. Verificare per voce la transizione al tick 46080 e l'integrità della melodia. |
 | 3 · Revisione per sezione e traccia | Estendere il caso a una richiesta che cambi la densità di una sezione con aggiunte e rimozioni. Rendere espliciti ruoli e sezioni bloccati. Verificare differenze per ID, conflitti, conservazione delle origini e ripetibilità dalla stessa revisione. |
 | 4 · Consegna al client | Far leggere a Codex forma, ruoli e differenze e ricostruire l'anteprima multitraccia sull'EXE Native AOT estratto. Confrontare il catalogo con le 75 definizioni della 1.4 su entrambi i protocolli. Un eventuale riscontro in Artist avrà un verbale proprio con copia del progetto, routing per voce ed eventi riletti. |

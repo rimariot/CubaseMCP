@@ -2,7 +2,7 @@
 // Author: Riccardo Mariotti
 // Created: 2026-12-01
 // Last-Modified: 2026-12-01
-// Checks the four-section score against both motif fixtures and verifies atomic, scoped velocity edits offline.
+// Checks the four-section score, scoped velocity edits and the transition into the return section offline.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
@@ -146,5 +146,74 @@ public sealed class ThemeArrangementTests
       var error = Assert.Throws<ArgumentException>(() => first.ReviseVelocity(new(60, ["b22.pad.3"])));
       Assert.Contains("b22.pad.3", error.Message);
       Assert.Contains("23..24", error.Message);
+   }
+
+   /// <summary>Reads the transition back in absolute ticks and checks the sounding voices on both sides of the return.</summary>
+   [Theory]
+   [InlineData(false, 2, 60)]
+   [InlineData(true, 3, 68)]
+   public void ReturnTransitionMatchesTheScoreAtTick46080(bool usePadRevision, int revision, int padVelocity)
+   {
+      var source = Generate();
+      if (usePadRevision) source = source.ReviseVelocity(Read("four-section-pad-velocity", Json.VelocityEdit));
+      var transition = source.ApplyReturnTransition();
+      var saved = JsonSerializer.Serialize(transition, Json.ThemeArrangement);
+      var restored = JsonSerializer.Deserialize(saved, Json.ThemeArrangement)!;
+      Assert.Equal(revision, restored.Document.Revision);
+      var preview = DocumentReview.Preview(restored.Document, TestContext.Current.CancellationToken).Events;
+      var byId = preview.ToDictionary(n => n.EventId);
+      Assert.Equal(178, byId.Count);
+      Assert.Equal(new MidiPreviewNote("b24.bass.1", "development.bass", "bass", 2, 36, 76, 44160, 960), byId["b24.bass.1"]);
+      Assert.Equal(new MidiPreviewNote("b24.bass.2", "development.bass", "bass", 2, 38, 76, 45120, 480), byId["b24.bass.2"]);
+      Assert.Equal(new MidiPreviewNote("b24.bass.3", "development.bass", "bass", 2, 43, 76, 45600, 480), byId["b24.bass.3"]);
+      Assert.Equal(new MidiPreviewNote("b25.bass.1", "return.bass", "bass", 2, 36, 76, 46080, 1920), byId["b25.bass.1"]);
+      int[] pitches = [48, 52, 55];
+      for (int i = 0; i < pitches.Length; i++)
+      {
+         string id = $"b24.pad.{i + 1}";
+         Assert.Equal(new MidiPreviewNote(id, "development.pad", "pad", 3, pitches[i], padVelocity, 44160, 1440), byId[id]);
+      }
+
+      string[] SoundingAt(int tick) => [.. preview.Where(n => n.Tick <= tick && tick < n.Tick + n.DurationTicks)
+         .Select(n => n.EventId).Order(StringComparer.Ordinal)];
+      Assert.Equal(new[] { "b24.bass.2", "b24.lead.3", "b24.pad.1", "b24.pad.2", "b24.pad.3" }, SoundingAt(45599));
+      Assert.Equal(new[] { "b24.bass.3", "b24.lead.4" }, SoundingAt(45600));
+      Assert.Equal(new[] { "b24.bass.3", "b24.lead.4" }, SoundingAt(46079));
+      Assert.Equal(new[] { "b25.bass.1", "b25.lead.1" }, SoundingAt(46080));
+      Assert.Equal(61440, preview.Max(n => n.Tick + n.DurationTicks));
+      Assert.Same(restored, restored.ApplyReturnTransition());
+   }
+
+   /// <summary>Compares all 128 melody events and their origins and accounts for every difference from revision two.</summary>
+   [Fact]
+   public void ReturnTransitionPreservesTheMelodyAndOnlyEditsBar24Accompaniment()
+   {
+      var source = Generate().ReviseVelocity(Read("four-section-pad-velocity", Json.VelocityEdit));
+      string original = JsonSerializer.Serialize(source, Json.ThemeArrangement);
+      var result = source.ApplyReturnTransition();
+      var token = TestContext.Current.CancellationToken;
+      MidiPreviewNote[] Melody(MusicalDocument document) => [.. DocumentReview.Preview(document, token).Events
+         .Where(note => note.VoiceId == "lead").OrderBy(note => note.EventId, StringComparer.Ordinal)];
+      var melody = Melody(source.Document);
+      Assert.Equal(128, melody.Length);
+      Assert.Equal(melody, Melody(result.Document));
+      Assert.Equal(source.MelodyOrigins.ToArray(), result.MelodyOrigins.ToArray());
+      Assert.Equal(source.Sections, result.Sections);
+      Assert.Equal(source.EditableVelocity, result.EditableVelocity);
+
+      var diff = DocumentReview.Compare(source.Document, result.Document, token);
+      Assert.Empty(diff["documentChanges"]!.AsObject());
+      var events = diff["events"]!.AsArray();
+      Assert.Equal(new[] { "b24.bass.1", "b24.bass.2", "b24.bass.3", "b24.pad.1", "b24.pad.2", "b24.pad.3" },
+         events.Select(e => (string?)e!["eventId"]));
+      Assert.Equal(new[] { "modified", "added", "added", "modified", "modified", "modified" }, events.Select(e => (string?)e!["kind"]));
+      foreach (var e in events.Where(e => (string?)e!["kind"] == "modified"))
+      {
+         var field = Assert.Single(e!["fields"]!.AsObject());
+         Assert.Equal("durationTicks", field.Key);
+         Assert.Equal(1920, (int)field.Value!["before"]!);
+         Assert.Equal((string?)e["eventId"] == "b24.bass.1" ? 960 : 1440, (int)field.Value["after"]!);
+      }
+      Assert.Equal(original, JsonSerializer.Serialize(source, Json.ThemeArrangement));
    }
 }
