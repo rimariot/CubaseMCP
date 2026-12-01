@@ -185,4 +185,5 @@ internal sealed record PreviewArguments(MusicalDocument Document);
 [JsonSerializable(typeof(DocumentPreview))]
 [JsonSerializable(typeof(ThemeArrangement))]
 [JsonSerializable(typeof(VelocityEdit))]
+[JsonSerializable(typeof(DensityEdit))]
 internal partial class MusicJsonContext : JsonSerializerContext;

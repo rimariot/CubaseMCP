@@ -24,7 +24,7 @@ internal sealed record VelocityScope(string VoiceId, int FirstBar, int LastBar);
 internal sealed record VelocityEdit(int Velocity, ImmutableArray<string> EventIds);
 
 /// <summary>Arrangiamento simbolico con la forma, la provenienza melodica e il perimetro di revisione.</summary>
-internal sealed record ThemeArrangement(MusicalDocument Document, ImmutableArray<ArrangementSection> Sections,
+internal sealed partial record ThemeArrangement(MusicalDocument Document, ImmutableArray<ArrangementSection> Sections,
    ImmutableArray<ArrangementOrigin> MelodyOrigins, VelocityScope EditableVelocity)
 {
    private static readonly ImmutableArray<ArrangementSection> Form =

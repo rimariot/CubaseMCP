@@ -84,9 +84,35 @@ $edit = "$corpus/four-section-pad-velocity.json"
 & $exe --arrange-theme $motif $variation $edit --transition 2> "$lab/r3.json"
 ```
 
+## Terzo incremento · Densità del basso nella ripresa
+
+Il comando locale `--revise-density` legge l’arrangiamento r3 salvato nel secondo incremento. Nelle battute 29 e 30 sostituisce le due fondamentali tenute con quattro note da due movimenti a velocity 76. Il basso passa da 8 a 10 note nelle otto battute della ripresa e la partitura passa da 178 a 180 note. [Richiesta di revisione](../tests/CubaseMCP.UnitTests/Fixtures/Music/four-section-return-density.json)
+
+| Battuta | Nota rimossa da r3 | Note aggiunte in r4, in ordine di attacco | Tick assoluti di attacco | Durata di ciascuna |
+| --- | --- | --- | --- | ---: |
+| 29 | `b29.bass.1` · Do | `b29.bass.2` · Do (36), `b29.bass.3` · Sol (43) | 53760, 54720 | 960 |
+| 30 | `b30.bass.1` · Fa | `b30.bass.2` · Fa (41), `b30.bass.3` · Do (36) | 55680, 56640 | 960 |
+
+**Blocco per traccia e sezione.** È modificabile la parte `return.bass`, sul canale 2, tra i tick 46080 incluso e 61440 escluso. Sono bloccati la melodia, il pad e tutte le parti di introduzione, tema e sviluppo. Il controllo risolve la parte effettiva di ogni nota rimossa e aggiunta. Una violazione rifiuta l’intera richiesta, anche dopo una sostituzione valida. Il documento e la revisione indicati nella richiesta devono corrispondere alla sorgente. Ogni aggiunta richiede un ID nuovo rispetto all’intera r3 e alle altre aggiunte.
+
+**Origini e ripetibilità.** Per ciascuna delle quattro aggiunte, `densityOrigins` identifica la nota rimossa e la sua revisione sorgente. Le 128 voci di `melodyOrigins` continuano a identificare l’occorrenza, l’evento e la revisione del motivo. Applicare la richiesta due volte alla stessa r3 deve produrre due r4 identiche. Applicare la richiesta per r3 a r4 deve segnalare la revisione errata.
+
+**Collaudo del 1° dicembre 2026 a Cubase chiuso.** Superati tutti i 252 test xUnit. Il confronto per ID ha confermato le due rimozioni, le quattro aggiunte e l’identità delle 176 note comuni, comprese quelle della transizione al tick 46080. I test hanno verificato i blocchi sia sulle rimozioni sia sulle aggiunte, le 128 origini melodiche e le quattro nuove origini del basso. Sull’eseguibile Native AOT Windows x64, due esecuzioni dalla r3 del collaudo precedente hanno prodotto file r4 identici byte per byte. Il confronto MCP ha restituito gli stessi sei ID e il comando locale ha respinto due richieste miste per voce o sezione bloccata. Le evidenze sono in `artifacts/1.5/densita`. [Test di accettazione](../tests/CubaseMCP.UnitTests/ThemeArrangementTests.cs)
+
+Per ripetere il caso dalla radice del repository, usare il file r3 del secondo incremento.
+
+```powershell
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --filter-class CubaseMCP.UnitTests.ThemeArrangementTests
+$lab = 'artifacts/1.5/densita'
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o "$lab/native"
+$exe = "$lab/native/CubaseMCP.exe"
+$source = 'artifacts/1.5/transizione/r3.json'
+$edit = 'tests/CubaseMCP.UnitTests/Fixtures/Music/four-section-return-density.json'
+& $exe --revise-density $source $edit 2> "$lab/r4.json"
+```
+
 ## Incrementi successivi
 
 | Incremento | Consegna e criterio di accettazione |
 | --- | --- |
-| 3 · Revisione per sezione e traccia | Estendere il caso a una richiesta che cambi la densità di una sezione con aggiunte e rimozioni. Rendere espliciti ruoli e sezioni bloccati. Verificare differenze per ID, conflitti, conservazione delle origini e ripetibilità dalla stessa revisione. |
 | 4 · Consegna al client | Far leggere a Codex forma, ruoli e differenze e ricostruire l'anteprima multitraccia sull'EXE Native AOT estratto. Confrontare il catalogo con le 75 definizioni della 1.4 su entrambi i protocolli. Un eventuale riscontro in Artist avrà un verbale proprio con copia del progetto, routing per voce ed eventi riletti. |

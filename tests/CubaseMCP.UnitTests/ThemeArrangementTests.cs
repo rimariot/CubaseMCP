@@ -2,7 +2,7 @@
 // Author: Riccardo Mariotti
 // Created: 2026-12-01
 // Last-Modified: 2026-12-01
-// Checks the four-section score, scoped velocity edits and the transition into the return section offline.
+// Checks the four-section score, scoped revisions of velocity and density, and the return transition offline.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
@@ -27,6 +27,11 @@ public sealed class ThemeArrangementTests
    private static readonly MusicJsonContext Json = MusicJsonContext.Default;
    private static ThemeArrangement Generate() => ThemeArrangement.Create(Read("two-bar-motif-r1", Json.MusicalDocument),
       Read("two-bar-motif-variation", Json.RhythmVariationQuery));
+
+   private static ThemeArrangement ThirdRevision() => Generate().ReviseVelocity(Read("four-section-pad-velocity", Json.VelocityEdit))
+      .ApplyReturnTransition();
+
+   private static DensityEdit ReturnDensity() => Read("four-section-return-density", Json.DensityEdit);
 
    /// <summary>Reconstructs 176 absolute MIDI events and all 128 melody origins from the independent source scores.</summary>
    [Fact]
@@ -215,5 +220,104 @@ public sealed class ThemeArrangementTests
          Assert.Equal((string?)e["eventId"] == "b24.bass.1" ? 960 : 1440, (int)field.Value["after"]!);
       }
       Assert.Equal(original, JsonSerializer.Serialize(source, Json.ThemeArrangement));
+   }
+
+   /// <summary>Checks every removed and added event by ID and absolute MIDI coordinates, and all 176 survivors.</summary>
+   [Fact]
+   public void ReturnBassDensityChangesExactlySixEventIds()
+   {
+      var source = ThirdRevision();
+      var result = source.ReviseDensity(ReturnDensity());
+      var token = TestContext.Current.CancellationToken;
+      var before = DocumentReview.Preview(source.Document, token).Events;
+      var after = DocumentReview.Preview(result.Document, token).Events;
+      Assert.Equal((3, 4), (source.Document.Revision, result.Document.Revision));
+      Assert.Equal((178, 180), (before.Length, after.Length));
+      Assert.Equal((8, 10), (before.Count(n => n.PartId == "return.bass"), after.Count(n => n.PartId == "return.bass")));
+      MidiPreviewNote[] removed = [
+         new("b29.bass.1", "return.bass", "bass", 2, 36, 76, 53760, 1920),
+         new("b30.bass.1", "return.bass", "bass", 2, 41, 76, 55680, 1920)
+      ];
+      MidiPreviewNote[] added = [
+         new("b29.bass.2", "return.bass", "bass", 2, 36, 76, 53760, 960),
+         new("b29.bass.3", "return.bass", "bass", 2, 43, 76, 54720, 960),
+         new("b30.bass.2", "return.bass", "bass", 2, 41, 76, 55680, 960),
+         new("b30.bass.3", "return.bass", "bass", 2, 36, 76, 56640, 960)
+      ];
+      Assert.Equal(removed, before.Except(after));
+      Assert.Equal(added, after.Except(before));
+
+      var diff = DocumentReview.Compare(source.Document, result.Document, token);
+      Assert.Empty(diff["documentChanges"]!.AsObject());
+      var changes = diff["events"]!.AsArray();
+      Assert.Equal(6, changes.Count);
+      Assert.Equal(removed.Select(n => n.EventId), changes.Where(n => (string?)n!["kind"] == "removed").Select(n => (string?)n!["eventId"]));
+      Assert.Equal(added.Select(n => n.EventId), changes.Where(n => (string?)n!["kind"] == "added").Select(n => (string?)n!["eventId"]));
+   }
+
+   /// <summary>Checks both locks on removals and insertions after a valid replacement in the same request.</summary>
+   [Theory]
+   [InlineData("b30.lead.1", "return.lead", "locked voice 'lead'")]
+   [InlineData("b24.bass.1", "development.bass", "outside editable section 'return'")]
+   [InlineData("b24.pad.1", "development.pad", "locked voice 'pad'")]
+   public void LockedDensityChangesRejectTheWholeEdit(string removedId, string targetPart, string reason)
+   {
+      var source = ThirdRevision();
+      var snapshot = JsonSerializer.Serialize(source, Json.ThemeArrangement);
+      var edit = ReturnDensity();
+      var allowed = edit.Changes[0];
+      var second = edit.Changes[1];
+      var addition = second.AddNotes[0] with { PartId = targetPart };
+      foreach (var conflict in new[] { second with { RemoveId = removedId }, second with { AddNotes = [addition] } })
+      {
+         var error = Assert.Throws<ArgumentException>(() => source.ReviseDensity(edit with { Changes = [allowed, conflict] }));
+         Assert.Contains(reason, error.Message);
+         Assert.Contains(conflict.RemoveId == removedId ? removedId : addition.Id, error.Message);
+         Assert.Equal(snapshot, JsonSerializer.Serialize(source, Json.ThemeArrangement));
+      }
+   }
+
+   /// <summary>Rejects duplicate IDs, unknown removals, stale requests and notes crossing the section boundary.</summary>
+   [Fact]
+   public void DensityEditsRequireFreshIdsAndTheExpectedSource()
+   {
+      var source = ThirdRevision();
+      var edit = ReturnDensity();
+      var change = edit.Changes[0];
+      var note = change.AddNotes[0];
+      foreach (var invalid in new[] {
+         edit with { BaseRevision = 2 }, edit with { DocumentId = "other" },
+         edit with { Changes = [change, change] }, edit with { Changes = [change with { RemoveId = "missing" }] },
+         edit with { Changes = [change with { AddNotes = [note, note] }] },
+         edit with { Changes = [change with { AddNotes = [note with { Id = change.RemoveId }] }] }
+      })
+         Assert.Throws<ArgumentException>(() => source.ReviseDensity(invalid));
+      var beyondReturn = edit.Changes[1] with { AddNotes = [note with { Id = "overrun", OffsetTick = 15359, DurationTicks = 2 }] };
+      Assert.Throws<JsonException>(() => source.ReviseDensity(edit with { Changes = [change, beyondReturn] }));
+      Assert.Throws<ArgumentException>(() => source.ReviseDensity(edit).ReviseDensity(edit));
+   }
+
+   /// <summary>Checks all melody origins, links each new bass note to r3, and replays the saved revision deterministically.</summary>
+   [Fact]
+   public void SavedRevisionThreeReproducesRevisionFourAndItsOrigins()
+   {
+      var source = ThirdRevision();
+      var snapshot = JsonSerializer.Serialize(source, Json.ThemeArrangement);
+      var edit = ReturnDensity();
+      var result = source.ReviseDensity(edit);
+      Assert.Equal(128, result.MelodyOrigins.Length);
+      Assert.Equal(source.MelodyOrigins.ToArray(), result.MelodyOrigins.ToArray());
+      Assert.Equal(new DensityOrigin[] {
+         new("b29.bass.2", 3, "b29.bass.1"), new("b29.bass.3", 3, "b29.bass.1"),
+         new("b30.bass.2", 3, "b30.bass.1"), new("b30.bass.3", 3, "b30.bass.1")
+      }, result.DensityOrigins.ToArray());
+      Assert.Equal(source.Sections, result.Sections);
+      Assert.Equal(source.EditableVelocity, result.EditableVelocity);
+      var saved = JsonSerializer.Serialize(result, Json.ThemeArrangement);
+      Assert.Equal(result.DensityOrigins.ToArray(), JsonSerializer.Deserialize(saved, Json.ThemeArrangement)!.DensityOrigins.ToArray());
+      var restored = JsonSerializer.Deserialize(snapshot, Json.ThemeArrangement)!;
+      Assert.Equal(saved, JsonSerializer.Serialize(restored.ReviseDensity(ReturnDensity()), Json.ThemeArrangement));
+      Assert.Equal(saved, JsonSerializer.Serialize(restored.ReviseDensity(edit with { Changes = [.. edit.Changes.Reverse()] }), Json.ThemeArrangement));
+      Assert.Equal(snapshot, JsonSerializer.Serialize(source, Json.ThemeArrangement));
    }
 }

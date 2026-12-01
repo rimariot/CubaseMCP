@@ -1,0 +1,20 @@
+{
+   "documentId": "four-section-theme",
+   "baseRevision": 3,
+   "changes": [
+      {
+         "removeId": "b29.bass.1",
+         "addNotes": [
+            { "id": "b29.bass.2", "partId": "return.bass", "offsetTick": 7680, "durationTicks": 960, "pitch": 36, "velocity": 76 },
+            { "id": "b29.bass.3", "partId": "return.bass", "offsetTick": 8640, "durationTicks": 960, "pitch": 43, "velocity": 76 }
+         ]
+      },
+      {
+         "removeId": "b30.bass.1",
+         "addNotes": [
+            { "id": "b30.bass.2", "partId": "return.bass", "offsetTick": 9600, "durationTicks": 960, "pitch": 41, "velocity": 76 },
+            { "id": "b30.bass.3", "partId": "return.bass", "offsetTick": 10560, "durationTicks": 960, "pitch": 36, "velocity": 76 }
+         ]
+      }
+   ]
+}
