@@ -1,5 +1,7 @@
 # Piano di sviluppo 1.5 · Arrangement & Orchestration
 
+**Chiusura approvata il 2 dicembre 2026** per i quattro incrementi collaudati a Cubase chiuso. [Decisione](DECISIONS.md#chiusura-della-milestone-15-a-cubase-chiuso) · [Verbale MCP](VERIFICA_1.5_MCP.md)
+
 **1° dicembre 2026.** La base è il commit locale `42f0208`, che registra la chiusura della 1.4 a Cubase chiuso. L'obiettivo della 1.5 è sviluppare un tema in una forma multisezionale di almeno 32 battute, assegnare ruoli a tracce distinte, governare densità e transizioni e verificare una revisione circoscritta. [Decisione di chiusura 1.4](DECISIONS.md#chiusura-della-milestone-14-a-cubase-chiuso) · [Roadmap musicale 2.0](VISION_2.0.md)
 
 ## Primo incremento · Dal motivo a quattro sezioni

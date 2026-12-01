@@ -171,7 +171,9 @@ Il responsabile del progetto ha approvato le capacità e le prove offline riport
 | Richiedere la frase e confrontare revisioni da Codex | MCP `music_compose_phrase` e `music_compare_revisions`, documenti v1 in linea, confronto per ID | Su STDIO a entrambi i protocolli e dal client Codex, motivo e variante coincidono con gli attesi. Due attacchi e quattro durate modificati. Confronto completo con le 72 definizioni della 1.3. [Collaudo](VERIFICA_1.4_MCP.md) |
 | Leggere l'anteprima MIDI della frase | MCP `music_preview_midi`, proiezione in memoria con voce e parte, tempi assoluti in tick | Dall'EXE Native AOT estratto e dal client Codex, ricostruite le 16 note della frase di proposta e risposta e le 16 di *Curva in Re*, a Cubase chiuso. [Eventi e comandi](VERIFICA_1.4_MCP.md) |
 
-## Sviluppo 1.5 · Arrangiamento in quattro sezioni · 1° dicembre 2026
+## Milestone 1.5 · Arrangiamento in quattro sezioni · 2 dicembre 2026
+
+Il responsabile del progetto ha approvato le capacità verificate nel collaudo offline del 1° dicembre. [Decisione di chiusura](DECISIONS.md#chiusura-della-milestone-15-a-cubase-chiuso)
 
 | Capacità | Fonte e modalità di accesso | Prova offline |
 | --- | --- | --- |

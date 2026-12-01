@@ -1,5 +1,11 @@
 # Decisioni architetturali
 
+## Chiusura della milestone 1.5 a Cubase chiuso
+
+Il 2 dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.5 Arrangement & Orchestration** nel perimetro collaudato a Cubase Artist chiuso. Il codice collaudato è il commit `bb12e77` su `codex/milestone-1.5`. L’approvazione comprende la forma di 32 battute su tre voci, la revisione delle sei velocity del pad, la transizione alla ripresa al tick 46080 e la revisione di densità del basso con blocchi per voce e sezione, origini per ID e ripetibilità. [Piano e partiture](PIANO_1.5.md) · [Matrice delle capacità](CAPABILITIES.md)
+
+Dal client Codex, sull’EXE Native AOT estratto, sono stati verificati forma, ruoli, differenze r3–r4 e anteprime MIDI di 178 e 180 note. Il collaudo ha superato 253 test xUnit e 61 verifiche di integrazione, di cui 23 dal client Codex. Su entrambi i protocolli MCP il catalogo conserva le 75 definizioni della 1.4 e aggiunge `music_arrange_theme` in posizione 76. La realizzazione sonora e l’ascolto dell’arrangiamento in Artist richiedono un distinto riscontro nella DAW. [Verbale approvato e impronte degli artefatti](VERIFICA_1.5_MCP.md)
+
 ## Chiusura della milestone 1.4 a Cubase chiuso
 
 Il 1° dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.4 Advanced Composition Engine** nel perimetro collaudato a Cubase chiuso. Il codice di riferimento è il commit `197a9ac` su `codex/milestone-1.4`. L'approvazione comprende la generazione della variante ritmica, la frase di proposta e risposta con le origini per evento, la composizione di *Curva in Re* da brief, il confronto tra revisioni e l'anteprima MIDI in memoria. [Piano e partiture](PIANO_1.4.md) · [Matrice delle capacità](CAPABILITIES.md)

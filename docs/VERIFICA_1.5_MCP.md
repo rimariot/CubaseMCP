@@ -1,5 +1,7 @@
 # Milestone 1.5 · Arrangiamento via MCP
 
+Il responsabile del progetto ha approvato questo collaudo il 2 dicembre 2026 come perimetro di chiusura della 1.5 a Cubase Artist chiuso. [Decisione di chiusura](DECISIONS.md#chiusura-della-milestone-15-a-cubase-chiuso)
+
 Il 1° dicembre 2026, a Cubase Artist chiuso, il client MCP di Codex ha scoperto 76 strumenti e ha negoziato `2025-11-25` con l’EXE Native AOT Windows x64 estratto dallo ZIP di collaudo. Il client è stato avviato con un profilo temporaneo. Due sessioni STDIO indipendenti hanno ripetuto le letture sulle revisioni MCP `2025-11-25` e `2026-07-28`.
 
 ## Forma e ruoli
