@@ -96,11 +96,9 @@ $restricted | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 artifacts/1.
 & $exe --compose-brief artifacts/1.4/brief/registro-incompatibile.json
 ```
 
-## Incrementi successivi
+## Quarto incremento · Consegnare la composizione al client
 
-| Incremento | Consegna prevista | Prova per procedere |
-| --- | --- | --- |
-| 4 · Consegnare la composizione al client | Esporre la proposta simbolica e il confronto tra revisioni via MCP. Proiettare il documento in eventi MIDI ordinati in memoria con voce, canale, altezza, velocity, attacco e durata. | Dall'EXE Native AOT estratto e da un client Codex, richiedere motivo e variante a Cubase chiuso. Ricostruire gli eventi attesi e confrontare separatamente il catalogo con le 72 definizioni della 1.3, su entrambe le revisioni MCP. |
+Il 1° dicembre 2026 il client Codex ha richiesto la frase e riutilizzato i documenti restituiti per confrontare le revisioni e ricostruire le note in ordine di esecuzione. Il collaudo a Cubase chiuso ha verificato proposta, risposta e *Curva in Re* sull'EXE Native AOT estratto. Su entrambi i protocolli le 72 definizioni della 1.3 precedono le tre aggiunte nello stesso ordine. [Contratti, risultati e comandi di ripetizione](VERIFICA_1.4_MCP.md)
 
 ## Verifica della milestone
 

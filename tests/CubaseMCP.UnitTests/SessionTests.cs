@@ -24,17 +24,18 @@ public sealed class SessionTests
       public MidiInventory Scan(CancellationToken cancellation) => throw new InvalidOperationException("Unexpected MIDI access.");
    }
 
+   private static JsonNode Read(string name)
+   {
+      using var stream = typeof(SessionTests).Assembly.GetManifestResourceStream("Music." + name + ".json")!;
+      return JsonNode.Parse(stream)!;
+   }
+
    /// <summary>Runs both analyses through the registry while MIDI is inaccessible.</summary>
    [Theory]
    [InlineData("music_analyze_harmony", "phrase-r2")]
    [InlineData("music_compare_voicings", "voice-leading-am-f")]
    public void MusicToolsWorkWithoutMidi(string name, string fixture)
    {
-      static JsonNode Read(string name)
-      {
-         using var stream = typeof(SessionTests).Assembly.GetManifestResourceStream("Music." + name + ".json")!;
-         return JsonNode.Parse(stream)!;
-      }
       var registry = new ToolRegistry(new OfflineCatalog());
       var args = new JsonObject { ["document"] = Read(fixture) };
       if (name == "music_analyze_harmony")
@@ -49,6 +50,28 @@ public sealed class SessionTests
       args["unexpected"] = true;
       Assert.True((bool?)registry.Call(name, ServerIdentity.Modern, TestContext.Current.CancellationToken, args)["isError"]);
       Assert.Throws<OperationCanceledException>(() => registry.Call(name, ServerIdentity.Modern, new CancellationToken(true), args));
+   }
+
+   /// <summary>Exercises each composition contract with MIDI inaccessible, including mixed or unknown properties.</summary>
+   [Theory]
+   [InlineData("music_compose_phrase", "brief")]
+   [InlineData("music_compose_phrase", "motif")]
+   [InlineData("music_compare_revisions", "before")]
+   [InlineData("music_preview_midi", "document")]
+   public void CompositionContractsAreStrictAndOffline(string name, string input)
+   {
+      var registry = new ToolRegistry(new OfflineCatalog());
+      var args = new JsonObject { [input] = Read(input == "brief" ? "curva-in-re-brief" : "two-bar-motif-r1") };
+      if (input == "motif") args["variation"] = Read("two-bar-motif-variation");
+      if (input == "before") args["after"] = Read("two-bar-motif-r2");
+      JsonObject Call() => registry.Call(name, ServerIdentity.Modern, TestContext.Current.CancellationToken, args);
+      Assert.True(registry.Contains(name));
+      Assert.False((bool?)Call()["isError"]);
+      Assert.Throws<OperationCanceledException>(() => registry.Call(name, ServerIdentity.Modern, new CancellationToken(true), args));
+      args[input == "motif" ? "brief" : "unexpected"] = Read("curva-in-re-brief");
+      var error = Call();
+      Assert.True((bool?)error["isError"]);
+      Assert.Equal("invalid_arguments", (string?)error["structuredContent"]!["reason"]);
    }
 
    /// <summary>Signals entry to the driver call and waits for the session to cancel it.</summary>

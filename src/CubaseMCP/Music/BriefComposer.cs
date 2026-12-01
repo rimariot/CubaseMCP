@@ -35,7 +35,7 @@ internal static class BriefComposer
    private const int BarTicks = 3 * Quarter;
 
    /// <summary>Costruisce ogni occorrenza dal tema e rifiuta l'intera frase se un'altezza viola il registro.</summary>
-   internal static BriefComposition Compose(CompositionBrief brief)
+   internal static BriefComposition Compose(CompositionBrief brief, CancellationToken cancellation = default)
    {
       if (brief.MinPitch < 0 || brief.MaxPitch > 127 || brief.MinPitch > brief.MaxPitch)
          throw new ArgumentException("Expected an inclusive MIDI register within 0..127.");
@@ -83,6 +83,7 @@ internal static class BriefComposer
       var occurrences = ImmutableArray.CreateBuilder<MotifOccurrence>(brief.Form.Length);
       for (int bar = 0; bar < brief.Form.Length; bar++)
       {
+         cancellation.ThrowIfCancellationRequested();
          string role = brief.Form[bar];
          string partId = $"bar{bar + 1}";
          bool isSequence = role == "sequence";

@@ -150,6 +150,18 @@ internal sealed record HarmonyArguments(MusicalDocument Document, int StartTick,
 /// <summary>Documento v1 e vincoli per il confronto delle disposizioni.</summary>
 internal sealed record VoicingArguments(MusicalDocument Document, VoiceLeadingQuery Query);
 
+/// <summary>Brief in linea per comporre una frase con registro e accenti.</summary>
+internal sealed record BriefArguments(CompositionBrief Brief);
+
+/// <summary>Motivo e regola ritmica da sviluppare in proposta e risposta.</summary>
+internal sealed record MotifArguments(MusicalDocument Motif, RhythmVariationQuery Variation);
+
+/// <summary>Revisioni ordinate del medesimo documento per il confronto.</summary>
+internal sealed record RevisionArguments(MusicalDocument Before, MusicalDocument After);
+
+/// <summary>Documento da proiettare in note MIDI assolute.</summary>
+internal sealed record PreviewArguments(MusicalDocument Document);
+
 /// <summary>Metadati JSON generati in compilazione per leggere e scrivere lo schema su Native AOT.</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
    GenerationMode = JsonSourceGenerationMode.Metadata, RespectRequiredConstructorParameters = true,
@@ -166,4 +178,9 @@ internal sealed record VoicingArguments(MusicalDocument Document, VoiceLeadingQu
 [JsonSerializable(typeof(AssembledPhrase))]
 [JsonSerializable(typeof(CompositionBrief))]
 [JsonSerializable(typeof(BriefComposition))]
+[JsonSerializable(typeof(BriefArguments))]
+[JsonSerializable(typeof(MotifArguments))]
+[JsonSerializable(typeof(RevisionArguments))]
+[JsonSerializable(typeof(PreviewArguments))]
+[JsonSerializable(typeof(DocumentPreview))]
 internal partial class MusicJsonContext : JsonSerializerContext;

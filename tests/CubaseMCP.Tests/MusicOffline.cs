@@ -79,6 +79,8 @@ internal static partial class Program
             return data;
          }
          const string harmony = "music_analyze_harmony", voices = "music_compare_voicings";
+         Console.WriteLine("Composition workflow on " + (modern ? Modern : Legacy));
+         await CheckCompositionWorkflow(Analyze);
          foreach (string name in new[] { harmony, voices })
          {
             var args = MusicArguments(name);

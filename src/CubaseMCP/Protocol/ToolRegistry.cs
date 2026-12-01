@@ -76,8 +76,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
       list.Add((JsonNode)ProjectDiscovery.Definition(ProjectDiscovery.Associate));
       list.Add((JsonNode)TrackInventory.Definition());
       list.Add((JsonNode)ComposerSchema.Definition(ComposerSession.Passive));
-      list.Add((JsonNode)MusicTools.Definition(MusicTools.Harmony));
-      list.Add((JsonNode)MusicTools.Definition(MusicTools.Voicings));
+      foreach (string name in MusicTools.Names) list.Add((JsonNode)MusicTools.Definition(name));
       return new JsonObject { ["tools"] = list };
    }
 
@@ -85,7 +84,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
    internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name) ||
       Array.Exists(ProjectTool.All, t => t.Name == name) || ComposerSession.Names.Contains(name) || StudioSchema.Names.Contains(name) ||
       AudioSchema.Names.Contains(name) || name is ProjectDiscovery.Discover or ProjectDiscovery.Associate or TrackInventory.Name or
-         ComposerSession.Passive or MusicTools.Harmony or MusicTools.Voicings;
+         ComposerSession.Passive || MusicTools.Names.Contains(name);
 
    /// <summary>Esegue uno strumento già validato e prepara il risultato MCP.</summary>
    /// <param name="name">Nome dello strumento presente nel registro.</param>
@@ -115,7 +114,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
 
    private JsonObject Dispatch(string name, string version, CancellationToken cancellation, JsonObject? arguments, ProjectTool? operation)
    {
-      if (name is MusicTools.Harmony or MusicTools.Voicings)
+      if (MusicTools.Names.Contains(name))
          return MusicTools.Call(name, arguments ?? new(), cancellation);
       if (name == TrackInventory.Name)
       {

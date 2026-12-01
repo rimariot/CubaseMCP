@@ -27,7 +27,7 @@ public sealed class BriefComposerTests
    [Fact]
    public void DorianPhraseMatchesTheFourBarScore()
    {
-      var composition = BriefComposer.Compose(ReadBrief());
+      var composition = BriefComposer.Compose(ReadBrief(), TestContext.Current.CancellationToken);
       using var stream = new MemoryStream();
       composition.Document.Write(stream);
       stream.Position = 0;
@@ -64,7 +64,7 @@ public sealed class BriefComposerTests
    [Fact]
    public void DevelopmentTracesTheSequenceRepriseAndRetrogradeToTheMotif()
    {
-      var result = BriefComposer.Compose(ReadBrief());
+      var result = BriefComposer.Compose(ReadBrief(), TestContext.Current.CancellationToken);
       var notes = result.Document.Notes.ToDictionary(note => note.Id);
       for (int bar = 1; bar <= 4; bar++)
       {
@@ -96,14 +96,14 @@ public sealed class BriefComposerTests
    {
       var type = MusicJsonContext.Default.BriefComposition;
       var brief = ReadBrief();
-      var first = JsonSerializer.Serialize(BriefComposer.Compose(brief), type);
-      Assert.Equal(first, JsonSerializer.Serialize(BriefComposer.Compose(ReadBrief()), type));
+      var first = JsonSerializer.Serialize(BriefComposer.Compose(brief, TestContext.Current.CancellationToken), type);
+      Assert.Equal(first, JsonSerializer.Serialize(BriefComposer.Compose(ReadBrief(), TestContext.Current.CancellationToken), type));
       var other = brief with
       {
          Tonic = "C3", MinPitch = 60, MaxPitch = 67, FinalMotifDegree = 4,
          Form = ["theme", "retrograde", "sequence"], Accents = new(2, 4, 60, 100)
       };
-      var result = BriefComposer.Compose(other);
+      var result = BriefComposer.Compose(other, TestContext.Current.CancellationToken);
       var score = result.Document.ToScoreNotes();
       Assert.Equal(12, score.Count);
       Assert.Equal(new ScoreNote(480, 240, 1, 62, 100), score["bar1.n2"]);
@@ -118,7 +118,7 @@ public sealed class BriefComposerTests
    public void IncompatibleRegisterIdentifiesTheRequiredPitch(int low, int high, string eventId, int pitch)
    {
       var brief = ReadBrief() with { MinPitch = low, MaxPitch = high };
-      var error = Assert.Throws<ArgumentException>(() => BriefComposer.Compose(brief));
+      var error = Assert.Throws<ArgumentException>(() => BriefComposer.Compose(brief, TestContext.Current.CancellationToken));
       Assert.Contains(eventId, error.Message);
       Assert.Contains($"MIDI {pitch}", error.Message);
       Assert.Contains($"[{low}, {high}]", error.Message);

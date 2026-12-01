@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-30
-// Last-Modified: 2026-11-30
+// Last-Modified: 2026-12-01
 // Confronta i cataloghi nativi e verifica in una sessione MCP il cambio fra copie omonime di Artist.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -116,7 +116,7 @@ internal static class ProjectAssociationCheck
       await peer.Finish();
    }
 
-   /// <summary>Confronta tutti i campi delle prime 66 definizioni con l'eseguibile stabile sotto entrambi i protocolli.</summary>
+   /// <summary>Confronta tutte le definizioni precedenti e controlla i nomi aggiunti sotto entrambi i protocolli.</summary>
    internal static async Task CompareCatalog(string candidate, string stable, int previousCount = 66)
    {
       static async Task<JsonArray> Read(string exe, bool modern)
@@ -137,7 +137,10 @@ internal static class ProjectAssociationCheck
          var original = await Read(stable, modern);
          var current = await Read(candidate, modern);
          Program.Check(original.Count == previousCount && current.Count == Program.Names.Length && original.Select((tool, i) =>
-            JsonNode.DeepEquals(tool, current[i])).All(equal => equal), previousCount + " complete definitions and order match, modern=" + modern);
+            JsonNode.DeepEquals(tool, current[i])).All(equal => equal) &&
+            current.Skip(previousCount).Select(tool => (string?)tool!["name"]).SequenceEqual(Program.Names.Skip(previousCount)),
+            $"{(modern ? "2026-07-28" : "2025-11-25")}: {previousCount} complete definitions and order match; " +
+            $"{current.Count} total; added {string.Join(", ", Program.Names.Skip(previousCount))}");
       }
    }
 

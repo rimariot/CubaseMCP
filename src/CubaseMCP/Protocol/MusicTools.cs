@@ -17,6 +17,7 @@ internal static class MusicTools
 {
    internal const string Harmony = "music_analyze_harmony";
    internal const string Voicings = "music_compare_voicings";
+   internal static readonly string[] Names = [Harmony, Voicings, CompositionTools.Phrase, CompositionTools.Compare, CompositionTools.Preview];
 
    /// <summary>Incorpora lo schema canonico v1 risolvendo i suoi riferimenti alla radice degli argomenti.</summary>
    internal static JsonObject Definition(string name)
@@ -25,6 +26,7 @@ internal static class MusicTools
       var document = JsonNode.Parse(file)!.AsObject();
       document.Remove("$schema");
       document.Remove("$defs", out var definitions);
+      if (name is not (Harmony or Voicings)) return CompositionTools.Definition(name, document, definitions!.AsObject());
       var properties = new JsonObject { ["document"] = document };
       JsonArray required;
       if (name == Harmony)
@@ -73,12 +75,14 @@ internal static class MusicTools
             data = JsonSerializer.SerializeToNode(report, json.HarmonyReport)!.AsObject();
             data["durationMilliseconds"] = args.Document.DurationMilliseconds(args.StartTick, args.EndTick);
          }
-         else
+         else if (name == Voicings)
          {
             var args = arguments.Deserialize(json.VoicingArguments)!;
             var report = VoiceLeading.Compare(args.Document, args.Query, cancellation);
             data = JsonSerializer.SerializeToNode(report, json.VoiceLeadingReport)!.AsObject();
          }
+         else data = CompositionTools.Call(name, arguments, cancellation);
+         cancellation.ThrowIfCancellationRequested();
          return ToolRegistry.Wrap(data, false);
       }
       catch (Exception ex) when (ex is JsonException or ArgumentException)

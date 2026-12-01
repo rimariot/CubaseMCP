@@ -16,6 +16,7 @@ internal static partial class Program
 {
    /// <summary>Nomi attesi degli strumenti nell’ordine esposto dal registro MCP.</summary>
    internal static readonly string[] ReadOnlyNames = ["server_info", "system_info", "diagnostics", "midi_list_devices", "cubase_status", "transport_state", "tracks_list", "mixconsole_channels", "midi_record_targets", "arrangement_state", "recording_state", "snapshot_list", "workflow_list", "project_discover"];
+   internal static readonly string[] CompositionNames = ["music_compose_phrase", "music_compare_revisions", "music_preview_midi"];
    internal static readonly string[] Names = [.. ReadOnlyNames[..5], "transport_state", "transport_play", "transport_stop",
       "transport_record", "transport_set_cycle", "transport_set_metronome", "transport_set_tempo", "project_locate",
       "tracks_list", "tracks_bank", "track_select", "track_create", "track_create_verify", "mixconsole_channels", "mixconsole_bank", "mixconsole_select",
@@ -23,7 +24,7 @@ internal static partial class Program
       "midi_record_targets", "midi_track_route", "automation_state", "automation_vst_bindings", "automation_read_curve", "automation_set", "automation_write_curve", "arrangement_state", "arrangement_chain_observe", "arrangement_section_add", "arrangement_section_recall", "arrangement_event_trigger", "editing_selection", "editing_apply", "recording_state", "recording_set", "recording_punch_locate", "recording_start", "midi_compose", "midi_record_composition", "midi_readback",
       "snapshot_capture", "snapshot_list", "snapshot_get", "snapshot_compare", "snapshot_restore", "workflow_plan", "workflow_list", "workflow_status", "workflow_validate", "workflow_run", "workflow_recover", "mixing_analyze", "mixing_balance_plan", "supervision_read", "mastering_capture", "mastering_compare", "mastering_chain_plan",
       "project_discover", "project_associate", "project_track_inventory", "midi_capture_playback",
-      "music_analyze_harmony", "music_compare_voicings"];
+      "music_analyze_harmony", "music_compare_voicings", .. CompositionNames];
    private const string Legacy = "2025-11-25";
    private const string Modern = "2026-07-28";
    private static int checks;
@@ -49,19 +50,20 @@ internal static partial class Program
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --interrupt-master <insert> --confirmed");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --compare-catalog <stable.exe> | --association-lab <legacy-journal-id>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --inventory-lab | --passive-lab [--expect-mismatch] | --compare-catalog-1.1 <1.1.exe>");
-         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --compare-catalog-1.2 <1.2.exe>");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --compare-catalog-1.2 <1.2.exe> | --compare-catalog-1.3 <1.3.exe>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --revision-lab <start-bar> [before.log]");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --routing-lab <start-bar> <revised-before.log>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --observe-midi-lab");
-         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --music-offline");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --music-offline [--codex]");
          return 2;
       }
       try
       {
          string exe = Path.GetFullPath(args[0]);
-         if (args is [_, "--music-offline"])
+         if (args is [_, "--music-offline"] or [_, "--music-offline", "--codex"])
          {
             await RunMusicOffline(exe);
+            if (args.Length == 3) await CodexIntegration.Run(exe, false, musicOnly: true);
             Console.WriteLine($"{checks} checks passed.");
             return 0;
          }
@@ -90,9 +92,9 @@ internal static partial class Program
             await ProjectAssociationCheck.PassivePlayback(exe, args.Length == 3);
             return 0;
          }
-         if (args is [_, "--compare-catalog" or "--compare-catalog-1.1" or "--compare-catalog-1.2", var stable])
+         if (args is [_, "--compare-catalog" or "--compare-catalog-1.1" or "--compare-catalog-1.2" or "--compare-catalog-1.3", var stable])
          {
-            int count = args[1] switch { "--compare-catalog" => 66, "--compare-catalog-1.1" => 69, _ => 70 };
+            int count = args[1] switch { "--compare-catalog" => 66, "--compare-catalog-1.1" => 69, "--compare-catalog-1.2" => 70, _ => 72 };
             await ProjectAssociationCheck.CompareCatalog(exe, Path.GetFullPath(stable), count);
             return 0;
          }
@@ -174,7 +176,7 @@ internal static partial class Program
       var list = (await Rpc("tools/list"))["result"]!["tools"]!.AsArray();
       Check(list.Select(t => (string?)t!["name"]).SequenceEqual(Names), "Expected tool catalog in deterministic order");
       Check(list.All(t => (bool?)t!["inputSchema"]!["additionalProperties"] == false &&
-         (bool?)t["annotations"]!["readOnlyHint"] == (ReadOnlyNames.Contains((string?)t["name"]) || (string?)t["name"] is
+         (bool?)t["annotations"]!["readOnlyHint"] == (ReadOnlyNames.Contains((string?)t["name"]) || CompositionNames.Contains((string?)t["name"]) || (string?)t["name"] is
             "music_analyze_harmony" or "music_compare_voicings" or "midi_capture_playback" or "project_track_inventory" or "track_create_verify" or "mixconsole_read" or "mixconsole_meters" or "vst_slots" or "vst_parameters" or "vst_parameter_read" or "midi_compose" or "automation_state" or "automation_vst_bindings" or "automation_read_curve" or "arrangement_chain_observe" or "snapshot_get" or "snapshot_compare" or "workflow_status" or "mixing_analyze" or "supervision_read" or "mastering_compare")),
          "Closed schemas and accurate write annotations");
       foreach (var name in Names)

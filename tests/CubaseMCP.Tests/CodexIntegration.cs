@@ -17,7 +17,8 @@ internal static class CodexIntegration
    /// <summary>Esegue il collaudo del client in un profilo temporaneo eliminato al termine.</summary>
    /// <param name="serverExe">Percorso assoluto dell’eseguibile da registrare nel profilo di prova.</param>
    /// <param name="requireBridge">Richiede una risposta correlata da una mapping page attiva su Cubase 16.</param>
-   internal static async Task Run(string serverExe, bool requireBridge)
+   /// <param name="musicOnly">Limita le invocazioni al server_info e al percorso musicale offline.</param>
+   internal static async Task Run(string serverExe, bool requireBridge, bool musicOnly = false)
    {
       string profile = Directory.CreateTempSubdirectory("CubaseMCP-Codex-").FullName;
       string cli = Environment.GetEnvironmentVariable("CODEX_APP_RUNTIME_CLI_PATH") ?? "codex.exe";
@@ -71,6 +72,7 @@ internal static class CodexIntegration
          Program.Check(Program.Names.All(tools.ContainsKey), "Codex discovers all tool names");
          foreach (string name in Program.Names)
          {
+            if (Program.CompositionNames.Contains(name) || (musicOnly && name != "server_info")) continue;
             bool musicAnalysis = name is "music_analyze_harmony" or "music_compare_voicings";
             var result = await Call("mcpServer/tool/call", new JsonObject
             {
@@ -86,6 +88,19 @@ internal static class CodexIntegration
             if (name == "server_info")
                Console.WriteLine($"Codex negotiated {data!["protocolVersion"]} with {data["compilation"]}.");
          }
+         await Program.CheckCompositionWorkflow(async (name, args, expectError) =>
+         {
+            var result = await Call("mcpServer/tool/call", new JsonObject
+            {
+               ["threadId"] = thread, ["server"] = "cubase-local", ["tool"] = name, ["arguments"] = args
+            });
+            var data = JsonNode.Parse((string)result["content"]![0]!["text"]!)!;
+            Program.Check(((bool?)result["isError"] == true) == expectError &&
+               (result["structuredContent"] is null || JsonNode.DeepEquals(data, result["structuredContent"])),
+               "Codex invokes " + name + (expectError ? " (expected rejection)" : ""));
+            return data;
+         });
+         if (musicOnly) return;
          if (requireBridge)
          {
             var channels = await Call("mcpServer/tool/call", new JsonObject { ["threadId"] = thread,
