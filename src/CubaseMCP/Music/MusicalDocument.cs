@@ -164,4 +164,6 @@ internal sealed record VoicingArguments(MusicalDocument Document, VoiceLeadingQu
 [JsonSerializable(typeof(RhythmVariationQuery))]
 [JsonSerializable(typeof(RhythmVariationResult))]
 [JsonSerializable(typeof(AssembledPhrase))]
+[JsonSerializable(typeof(CompositionBrief))]
+[JsonSerializable(typeof(BriefComposition))]
 internal partial class MusicJsonContext : JsonSerializerContext;

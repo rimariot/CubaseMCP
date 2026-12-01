@@ -63,11 +63,43 @@ $corpus = 'tests/CubaseMCP.UnitTests/Fixtures/Music'
 & './artifacts/1.4/frase/native/CubaseMCP.exe' --assemble-phrase "$corpus/two-bar-motif-r1.json" "$corpus/two-bar-motif-r2.json"
 ```
 
+## Terzo incremento · Curva in Re
+
+**Brief.** In Re dorico, scrivere quattro battute in 3/4 a 96 BPM nel registro Re3–Si3 (MIDI 62–71). Salire da Re a Fa per grado e saltare a La. Ripetere il motivo un grado sopra ritardando la terza nota, riprendere il tema e chiudere a ritroso sul Re. L'accento cade sulla prima nota, poi sulla terza nella sequenza. [Brief originale con i vincoli](../tests/CubaseMCP.UnitTests/Fixtures/Music/curva-in-re-brief.json)
+
+| Battuta | Funzione | Note in ordine, accento in grassetto | Durate in tick |
+| --- | --- | --- | --- |
+| 1 | Tema | **Re** Mi Fa La | 480, 240, 240, 480 |
+| 2 | Sequenza un grado sopra | Mi Fa **Sol** Si | 480, 360, 120, 480 |
+| 3 | Ripresa esatta | **Re** Mi Fa La | 480, 240, 240, 480 |
+| 4 | Retrogrado | **La** Fa Mi Re | 480, 240, 240, 480 |
+
+Il generatore legge i campi strutturati del brief e conserva la richiesta in italiano nel documento. In ogni battuta realizza quattro note. Il tema usa i gradi 1, 2, 3 e il grado finale richiesto (`finalMotifDegree`, qui 5). La sequenza alza ogni nota di un grado della scala e sposta il confine fra seconda e terza nota di un sedicesimo (+120 tick). La ripresa copia il tema. Il retrogrado percorre le note in ordine inverso e applica l'accento alla posizione richiesta. La velocity vale 96 sull'accento e 76 altrove. Tutte le scelte dipendono da queste regole e dai valori del brief.
+
+Il rapporto identifica la battuta e l'evento del tema da cui nasce ogni nota. In `bar2.n3` il Fa di `bar1.n3` diventa Sol (+2 semitoni), l'attacco relativo passa da 720 a 840 tick, la durata da 240 a 120 e la velocity da 76 a 96. La battuta 3 riprende tutti e quattro gli eventi con differenze nulle. Il Re conclusivo `bar4.n4` risale al Re iniziale `bar1.n1`.
+
+### Collaudo del brief a Cubase chiuso
+
+xUnit confronta i 16 eventi con la partitura attesa, verifica il registro inclusivo e risale alle quattro note del tema. Con il limite superiore abbassato a La3 (MIDI 69) il tema entra nel registro, ma `bar2.n4` richiede Si3 (MIDI 71). L'operazione fallisce con ID, altezza richiesta e limiti. Una seconda controprova alza il limite inferiore a Mi3 e rileva il conflitto già sulla tonica. [Casi xUnit](../tests/CubaseMCP.UnitTests/BriefComposerTests.cs)
+
+Dalla radice del repository, il comando locale scrive su STDERR il documento musicale v1, il brief e le trasformazioni per battuta.
+
+```powershell
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --filter-class CubaseMCP.UnitTests.BriefComposerTests
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts/1.4/brief/native
+$exe = './artifacts/1.4/brief/native/CubaseMCP.exe'
+$brief = 'tests/CubaseMCP.UnitTests/Fixtures/Music/curva-in-re-brief.json'
+& $exe --compose-brief $brief
+$restricted = Get-Content -Raw $brief | ConvertFrom-Json
+$restricted.maxPitch = 69
+$restricted | ConvertTo-Json -Depth 10 | Set-Content -Encoding utf8 artifacts/1.4/brief/registro-incompatibile.json
+& $exe --compose-brief artifacts/1.4/brief/registro-incompatibile.json
+```
+
 ## Incrementi successivi
 
 | Incremento | Consegna prevista | Prova per procedere |
 | --- | --- | --- |
-| 3 · Comporre da un brief con vincoli | Usare una breve richiesta musicale per produrre una melodia esplicita, uno sviluppo del motivo e un profilo espressivo. Dichiarare registro, forma, accenti e regola o seed di ogni scelta riproducibile. | Su un secondo esempio originale, indicare in quali battute torna il motivo e quali eventi ne cambiano ritmo, altezza o dinamica. Confrontare i risultati con i vincoli del brief. Eseguire anche un caso con registro e altezze richieste incompatibili. |
 | 4 · Consegnare la composizione al client | Esporre la proposta simbolica e il confronto tra revisioni via MCP. Proiettare il documento in eventi MIDI ordinati in memoria con voce, canale, altezza, velocity, attacco e durata. | Dall'EXE Native AOT estratto e da un client Codex, richiedere motivo e variante a Cubase chiuso. Ricostruire gli eventi attesi e confrontare separatamente il catalogo con le 72 definizioni della 1.3, su entrambe le revisioni MCP. |
 
 ## Verifica della milestone

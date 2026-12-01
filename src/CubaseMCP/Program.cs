@@ -27,6 +27,23 @@ internal static class Program
       try
       {
          if (args is ["--chord", ..] && args.Length is 6 or 7) return DescribeChord(args);
+         if (args is ["--compose-brief", var briefPath])
+         {
+            try
+            {
+               using var file = File.OpenRead(briefPath);
+               var brief = JsonSerializer.Deserialize(file, MusicJsonContext.Default.CompositionBrief)
+                  ?? throw new JsonException("Missing composition brief.");
+               var result = BriefComposer.Compose(brief);
+               Console.Error.WriteLine(JsonSerializer.Serialize(result, MusicJsonContext.Default.BriefComposition));
+               return 0;
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentException)
+            {
+               Console.Error.WriteLine(ex.Message);
+               return 1;
+            }
+         }
          if (args is ["--assemble-phrase", var proposalPath, var responsePath])
          {
             try
@@ -128,7 +145,7 @@ internal static class Program
          }
          if (args.Length != 0)
          {
-            Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --vary-rhythm <file.json> <query.json> | --assemble-phrase <motif.json> <variant.json> | --analyze-harmony <file.json> <startTick> <endTick> | --voice-leading <file.json> <query.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
+            Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --vary-rhythm <file.json> <query.json> | --assemble-phrase <motif.json> <variant.json> | --compose-brief <brief.json> | --analyze-harmony <file.json> <startTick> <endTick> | --voice-leading <file.json> <query.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
             return 1;
          }
          using var input = Console.OpenStandardInput();

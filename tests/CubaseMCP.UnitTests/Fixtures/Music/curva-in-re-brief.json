@@ -1,0 +1,12 @@
+{
+   "id": "curva-in-re",
+   "request": "In Re dorico, scrivi quattro battute in tre quarti a 96 BPM fra Re3 e Si3. Parti da Re3, sali per grado fino a Fa3 e salta a La3. Ripeti un grado sopra ritardando la terza nota, riprendi il tema e chiudi a ritroso sul Re. Accenta la prima nota di ogni battuta, spostando l'accento sulla terza nella sequenza.",
+   "tonic": "D3",
+   "mode": "dorian",
+   "finalMotifDegree": 5,
+   "minPitch": 62,
+   "maxPitch": 71,
+   "bpm": 96,
+   "form": ["theme", "sequence", "reprise", "retrograde"],
+   "accents": { "themeNote": 1, "sequenceNote": 3, "baseVelocity": 76, "accentVelocity": 96 }
+}
