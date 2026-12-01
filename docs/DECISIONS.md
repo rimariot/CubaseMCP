@@ -1,5 +1,11 @@
 # Decisioni architetturali
 
+## Chiusura della milestone 1.4 a Cubase chiuso
+
+Il 1° dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.4 Advanced Composition Engine** nel perimetro collaudato a Cubase chiuso. Il codice di riferimento è il commit `197a9ac` su `codex/milestone-1.4`. L'approvazione comprende la generazione della variante ritmica, la frase di proposta e risposta con le origini per evento, la composizione di *Curva in Re* da brief, il confronto tra revisioni e l'anteprima MIDI in memoria. [Piano e partiture](PIANO_1.4.md) · [Matrice delle capacità](CAPABILITIES.md)
+
+La build Release ha superato 239 test xUnit. Sull'EXE Native AOT estratto sono passate 84 verifiche musicali via STDIO e 22 dal client Codex. Il catalogo conta 75 strumenti e conserva campi e ordine delle 72 definizioni della 1.3 sia su `2025-11-25` sia su `2026-07-28`. Una prova di riproduzione, registrazione o rilettura in Cubase Artist richiederà un collaudo distinto. [Verbale approvato e impronte degli artefatti](VERIFICA_1.4_MCP.md)
+
 ## Chiusura della milestone 1.3 nel perimetro collaudato
 
 Il 1° dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.3 Musical Theory Engine**. Il perimetro comprende il documento musicale v1, intervalli, scale e accordi, analisi di tonalità e progressione, conduzione delle voci con profili e vincoli espliciti. La candidata Native AOT win-x64 espone le due analisi di sola lettura tramite MCP. Il catalogo conta 72 strumenti e conserva campi e ordine delle definizioni 1.0 e 1.2 su entrambe le revisioni del protocollo. [Piano e criteri di chiusura](PIANO_1.3.md) · [Matrice delle capacità](CAPABILITIES.md)

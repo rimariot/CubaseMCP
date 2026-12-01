@@ -1,5 +1,7 @@
 # Milestone 1.4 · Composizione via MCP
 
+Il responsabile del progetto ha approvato questo collaudo a Cubase chiuso il 1° dicembre 2026 come perimetro di chiusura della milestone. [Decisione di chiusura](DECISIONS.md#chiusura-della-milestone-14-a-cubase-chiuso)
+
 I tre strumenti operano in memoria su documenti musicali v1. Accettano argomenti JSON in linea. Una richiesta riuscita restituisce lo stesso oggetto in `structuredContent` e nel JSON di `content[0].text`. Le richieste musicali invalide restituiscono `isError: true`, `reason: invalid_arguments` e il dettaglio in `message`. [Schema del documento v1](schema/musical-document-v1.schema.json)
 
 | Strumento | Argomenti | Risultato |

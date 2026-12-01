@@ -102,6 +102,8 @@ Il 1° dicembre 2026 il client Codex ha richiesto la frase e riutilizzato i docu
 
 ## Verifica della milestone
 
+**Chiusura approvata il 1° dicembre 2026** per i quattro incrementi collaudati a Cubase chiuso. [Decisione](DECISIONS.md#chiusura-della-milestone-14-a-cubase-chiuso) · [Risultati offline](VERIFICA_1.4_MCP.md)
+
 Riutilizzare il lettore v1, la proiezione delle note e il motore teorico già collaudati. Il primo incremento può esprimere tutti gli eventi della tabella con lo schema esistente. Per un eventuale ampliamento del documento, per esempio per conservare i legami fra occorrenze, descrivere il dato mancante e provare la rilettura del corpus v1. [Documento e proiezione](../src/CubaseMCP/Music/MusicalDocument.cs) · [Compilatore MIDI esistente](../src/CubaseMCP/Midi/Composition.cs)
 
 A conclusione della 1.4, consegnare gli esempi originali con input, regole, risultati attesi e comandi di ripetizione. Registrare nella matrice i riscontri della build Release con XML, dei test xUnit, dell'EXE Native AOT e del client Codex. Per un successivo confronto con un'esecuzione in Artist, documentare la copia associata, il routing e le note rilette. Un'eventuale registrazione richiede la conferma esplicita del musicista. [Prove di riferimento della 1.3](VERIFICA_1.3_MCP.md)
