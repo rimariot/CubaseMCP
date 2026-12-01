@@ -29,7 +29,28 @@ Ogni coppia sezione–voce attiva ha una parte con ID `<sezione>.<voce>` e i bor
 2. **Revisione selettiva.** Richiedere r2 alzando da 60 a 68 la velocity delle tre note del pad nelle battute 23 e 24. Gli attacchi assoluti sono 42240 e 44160. Il confronto deve restituire esattamente `b23.pad.1`–`b23.pad.3` e `b24.pad.1`–`b24.pad.3`, con la sola velocity modificata. Confrontare anche le altre 170 note, i bordi delle sezioni e delle parti, le origini e le mappe. Rileggere r1 per verificare che conservi i valori iniziali.
 3. **Conflitto.** Nella stessa richiesta includere la modifica ammessa a `b23.pad.1` e una modifica a `b23.bass.1`, con il basso bloccato. Attesi il rifiuto dell'intera richiesta, una diagnostica che identifichi evento e voce protetta e la r1 integra.
 
-**Verifica degli attesi durante la pianificazione.** Sull'EXE Native AOT della 1.4 sono stati passati in memoria due documenti v1 costruiti con le regole del caso. `music_preview_midi` ha restituito 176 note nelle quattro sezioni, con ultimo rilascio a 61440. `music_compare_revisions` ha individuato i sei cambi di velocity previsti. Il primo incremento della 1.5 dovrà generare questi documenti e applicare i vincoli di revisione. [Contratti MCP di riferimento](VERIFICA_1.4_MCP.md)
+**Verifica degli attesi durante la pianificazione.** Sull'EXE Native AOT della 1.4 sono stati passati in memoria due documenti v1 costruiti con le regole del caso. `music_preview_midi` ha restituito 176 note nelle quattro sezioni, con ultimo rilascio a 61440. `music_compare_revisions` ha individuato i sei cambi di velocity previsti. [Contratti MCP di riferimento](VERIFICA_1.4_MCP.md)
+
+**Primo incremento verificato il 1° dicembre 2026 a Cubase chiuso.** xUnit ha confrontato per ID tutte le 176 note generate, le 128 origini melodiche e le densità di ogni battuta. Il confronto integrale di r1 e r2 ha confermato i sei cambi da 60 a 68 e l'identità delle altre 170 note, delle sezioni e delle origini. Nella richiesta mista, il tentativo su `b23.bass.1` ha identificato la voce bloccata `bass` e lasciato integra r1, inclusa `b23.pad.1`. Superati 243 test xUnit, di cui quattro dedicati all'arrangiamento. Sull'EXE Native AOT Windows x64 sono stati ripetuti generazione, revisione e conflitto. Le evidenze locali sono in `artifacts/1.5/forma`. [Test di accettazione](../tests/CubaseMCP.UnitTests/ThemeArrangementTests.cs)
+
+### Ripetere la generazione e la revisione
+
+Il comando locale `--arrange-theme` costruisce la proposta e la risposta dal motivo e dalla variazione, poi le orchestra secondo il brief. Restituisce su STDERR un oggetto JSON con il documento v1, le quattro sezioni, le 128 origini melodiche e la voce e le battute modificabili. Il terzo file, facoltativo, indica gli eventi da portare alla velocity richiesta. Il controllo usa la voce della parte e i tick effettivi della nota. Se un evento viola il vincolo, il comando termina con codice 1 e una diagnostica. [Richiesta per il pad](../tests/CubaseMCP.UnitTests/Fixtures/Music/four-section-pad-velocity.json) · [Richiesta con basso bloccato](../tests/CubaseMCP.UnitTests/Fixtures/Music/four-section-locked-bass.json)
+
+Dalla radice del repository, a Cubase chiuso, eseguire i test e generare entrambe le revisioni.
+
+```powershell
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --filter-class CubaseMCP.UnitTests.ThemeArrangementTests
+$lab = 'artifacts/1.5/forma'
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o "$lab/native"
+$exe = "$lab/native/CubaseMCP.exe"
+$corpus = 'tests/CubaseMCP.UnitTests/Fixtures/Music'
+$motif = "$corpus/two-bar-motif-r1.json"
+$variation = "$corpus/two-bar-motif-variation.json"
+& $exe --arrange-theme $motif $variation 2> "$lab/r1.json"
+& $exe --arrange-theme $motif $variation "$corpus/four-section-pad-velocity.json" 2> "$lab/r2.json"
+& $exe --arrange-theme $motif $variation "$corpus/four-section-locked-bass.json"
+```
 
 ## Incrementi successivi
 

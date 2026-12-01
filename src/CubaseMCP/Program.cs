@@ -27,6 +27,8 @@ internal static class Program
       try
       {
          if (args is ["--chord", ..] && args.Length is 6 or 7) return DescribeChord(args);
+         if (args is ["--arrange-theme", var motifFile, var ruleFile, ..] && args.Length is 3 or 4)
+            return ArrangeTheme(motifFile, ruleFile, args.Length == 4 ? args[3] : null);
          if (args is ["--compose-brief", var briefPath])
          {
             try
@@ -145,7 +147,7 @@ internal static class Program
          }
          if (args.Length != 0)
          {
-            Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --vary-rhythm <file.json> <query.json> | --assemble-phrase <motif.json> <variant.json> | --compose-brief <brief.json> | --analyze-harmony <file.json> <startTick> <endTick> | --voice-leading <file.json> <query.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
+            Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --vary-rhythm <file.json> <query.json> | --assemble-phrase <motif.json> <variant.json> | --compose-brief <brief.json> | --arrange-theme <motif.json> <variation.json> [velocity-edit.json] | --analyze-harmony <file.json> <startTick> <endTick> | --voice-leading <file.json> <query.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
             return 1;
          }
          using var input = Console.OpenStandardInput();
@@ -161,6 +163,32 @@ internal static class Program
          return 0;
       }
       catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+      {
+         Console.Error.WriteLine(ex.Message);
+         return 1;
+      }
+   }
+
+   /// <summary>Genera l'arrangiamento offline e applica l'eventuale richiesta di revisione della velocity.</summary>
+   private static int ArrangeTheme(string motifPath, string rulePath, string? editPath)
+   {
+      try
+      {
+         var json = MusicJsonContext.Default;
+         using var motif = File.OpenRead(motifPath);
+         using var rule = File.OpenRead(rulePath);
+         var variation = JsonSerializer.Deserialize(rule, json.RhythmVariationQuery) ?? throw new JsonException("Missing variation.");
+         var result = ThemeArrangement.Create(MusicalDocument.Read(motif), variation);
+         if (editPath is not null)
+         {
+            using var file = File.OpenRead(editPath);
+            var edit = JsonSerializer.Deserialize(file, json.VelocityEdit) ?? throw new JsonException("Missing velocity edit.");
+            result = result.ReviseVelocity(edit);
+         }
+         Console.Error.WriteLine(JsonSerializer.Serialize(result, json.ThemeArrangement));
+         return 0;
+      }
+      catch (Exception ex) when (ex is JsonException or ArgumentException)
       {
          Console.Error.WriteLine(ex.Message);
          return 1;
