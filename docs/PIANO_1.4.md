@@ -1,0 +1,45 @@
+# Piano di sviluppo 1.4 · Advanced Composition Engine
+
+**1° dicembre 2026.** La 1.4 parte dal commit locale `f333b3e`, che chiude la 1.3. Il primo obiettivo è dare al musicista una risposta verificabile alla richiesta «Mantieni le note del mio motivo e cambia il ritmo». La consegna della milestone è una frase originale descritta da note esplicite, con una variante riproducibile, una spiegazione delle trasformazioni e un'anteprima degli eventi pronti per Cubase. [Decisione di chiusura 1.3](DECISIONS.md#chiusura-della-milestone-13-nel-perimetro-collaudato) · [Visione 2.0, roadmap musicale](VISION_2.0.md)
+
+## Primo incremento · Un motivo di due battute e la sua variante ritmica
+
+**Brief.** In Do maggiore, scrivere una linea che sale da Do a Sol nella prima battuta e torna a Do per gradi nella seconda. La prima versione procede per quarti. Nella variante allungare la prima nota di ciascuna battuta di una croma e far entrare la seconda sul levare del secondo movimento. Il terzo movimento deve tornare sul battere.
+
+**Dati del caso.** Documento v1 `two-bar-motif`, revisione 1 per il motivo e 2 per la variante. Entrambe le revisioni usano 480 tick per quarto. Dal tick 0 valgono 120 BPM, 4/4 e Do maggiore (`C`, `major`). La voce `lead` ha ruolo `melody` e canale MIDI 1. La parte `theme` copre le prime due battute, nell'intervallo assoluto `[0, 3840)`. La tabella usa gli attacchi relativi alla parte (`offsetTick`) e le durate in tick (`durationTicks`). L'estremo finale è escluso. Nella convenzione di Artist, Do3 è MIDI 60.
+
+| ID evento | Nota | MIDI | Velocity | Attacco r1 | Durata r1 | Attacco r2 | Durata r2 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| m01 | Do3 | 60 | 90 | 0 | 480 | 0 | 720 |
+| m02 | Mi3 | 64 | 76 | 480 | 480 | 720 | 240 |
+| m03 | Sol3 | 67 | 84 | 960 | 480 | 960 | 480 |
+| m04 | Mi3 | 64 | 78 | 1440 | 480 | 1440 | 480 |
+| m05 | Fa3 | 65 | 90 | 1920 | 480 | 1920 | 720 |
+| m06 | Mi3 | 64 | 76 | 2400 | 480 | 2640 | 240 |
+| m07 | Re3 | 62 | 84 | 2880 | 480 | 2880 | 480 |
+| m08 | Do3 | 60 | 80 | 3360 | 480 | 3360 | 480 |
+
+Durante la preparazione del piano, le due colonne di tempi sono state inviate come documenti v1 a `music_analyze_harmony` sull'EXE Native AOT della 1.3. Per ciascuna revisione il rapporto ha restituito gli otto ID alle altezze e agli attacchi indicati e una durata di 4000 ms. Questa lettura verifica i dati attesi della tabella. La generazione della r2 a partire dalla r1 è la prima prova da implementare.
+
+**Prima consegna prevista.** Un caso xUnit autonomo con il motivo sorgente e gli attesi della tabella nel corpus del repository. Il test invoca l'operazione di variazione sulla revisione 1, con le coppie ordinate `(m01, m02)` e `(m05, m06)` e uno spostamento di +240 tick del confine interno a ciascuna coppia. L'operazione produce una nuova revisione e un elenco delle modifiche riferito agli ID. L'atteso della revisione 2 si ricava dalla tabella e si confronta con il risultato effettivo. Il caso deve funzionare a Cubase chiuso, con le porte MIDI inaccessibili.
+
+| Verifica | Criterio di accettazione |
+| --- | --- |
+| Differenze per ID | I soli attacchi spostati sono `m02` e `m06` (+240). Le durate di `m01` e `m05` aumentano di 240, quelle di `m02` e `m06` diminuiscono di 240. Il rapporto contiene quattro eventi modificati e sei valori temporali cambiati. |
+| Identità e fraseggio | Le otto note conservano ID, parte, ordine melodico, altezza, canale e velocity. Le due battute iniziano ai tick 0 e 1920. In entrambe le versioni ogni rilascio coincide con l'attacco successivo e l'ultima nota termina a 3840. La parte dura 4000 ms. |
+| Revisione e ripetibilità | Rileggere entrambe le revisioni con il lettore v1 e confrontare gli eventi per ID. Due elaborazioni indipendenti della stessa r1 con gli stessi parametri producono la stessa r2 e lo stesso elenco di modifiche. La r1 conserva tutti i suoi valori iniziali. |
+| Rifiuto di una richiesta invalida | Con uno spostamento di +480 la seconda nota avrebbe durata zero. Provare anche un ID assente nella seconda coppia dopo una prima coppia valida. In entrambi i casi la diagnostica deve identificare la coppia e la causa, e nessuna revisione parziale deve essere restituita. |
+
+## Incrementi successivi
+
+| Incremento | Consegna prevista | Prova per procedere |
+| --- | --- | --- |
+| 2 · Sviluppare una frase | Assemblare quattro battute usando il motivo originale come proposta e la variante come risposta. Ogni occorrenza riceve ID di evento distinti e un riferimento al motivo e alla revisione da cui deriva. | La risposta inizia al tick 3840 e termina a 7680. Ritrovare tutti i 16 eventi, ricondurre le due occorrenze alle otto note di origine e verificare per ID che una revisione della risposta preservi la proposta. |
+| 3 · Comporre da un brief con vincoli | Usare una breve richiesta musicale per produrre una melodia esplicita, uno sviluppo del motivo e un profilo espressivo. Dichiarare registro, forma, accenti e regola o seed di ogni scelta riproducibile. | Su un secondo esempio originale, indicare in quali battute torna il motivo e quali eventi ne cambiano ritmo, altezza o dinamica. Confrontare i risultati con i vincoli del brief. Eseguire anche un caso con registro e altezze richieste incompatibili. |
+| 4 · Consegnare la composizione al client | Esporre la proposta simbolica e il confronto tra revisioni via MCP. Proiettare il documento in eventi MIDI ordinati in memoria con voce, canale, altezza, velocity, attacco e durata. | Dall'EXE Native AOT estratto e da un client Codex, richiedere motivo e variante a Cubase chiuso. Ricostruire gli eventi attesi e confrontare separatamente il catalogo con le 72 definizioni della 1.3, su entrambe le revisioni MCP. |
+
+## Verifica della milestone
+
+Riutilizzare il lettore v1, la proiezione delle note e il motore teorico già collaudati. Il primo incremento può esprimere tutti gli eventi della tabella con lo schema esistente. Per un eventuale ampliamento del documento, per esempio per conservare i legami fra occorrenze, descrivere il dato mancante e provare la rilettura del corpus v1. [Documento e proiezione](../src/CubaseMCP/Music/MusicalDocument.cs) · [Compilatore MIDI esistente](../src/CubaseMCP/Midi/Composition.cs)
+
+A conclusione della 1.4, consegnare gli esempi originali con input, regole, risultati attesi e comandi di ripetizione. Registrare nella matrice i riscontri della build Release con XML, dei test xUnit, dell'EXE Native AOT e del client Codex. Per un successivo confronto con un'esecuzione in Artist, documentare la copia associata, il routing e le note rilette. Un'eventuale registrazione richiede la conferma esplicita del musicista. [Prove di riferimento della 1.3](VERIFICA_1.3_MCP.md)
