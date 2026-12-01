@@ -87,7 +87,7 @@ internal sealed record MusicalDocument(int SchemaVersion, string DocumentId, int
    }
 
    /// <summary>Verifica la versione, le mappe, l'identità dei riferimenti e i limiti degli eventi.</summary>
-   private void Validate()
+   internal void Validate()
    {
       Require(SchemaVersion == 1, "schemaVersion");
       Require(Text(DocumentId) && Revision > 0 && Text(Source), "documentId/revision/source");
@@ -161,4 +161,6 @@ internal sealed record VoicingArguments(MusicalDocument Document, VoiceLeadingQu
 [JsonSerializable(typeof(VoiceLeadingReport))]
 [JsonSerializable(typeof(HarmonyArguments))]
 [JsonSerializable(typeof(VoicingArguments))]
+[JsonSerializable(typeof(RhythmVariationQuery))]
+[JsonSerializable(typeof(RhythmVariationResult))]
 internal partial class MusicJsonContext : JsonSerializerContext;

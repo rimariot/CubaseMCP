@@ -19,9 +19,9 @@
 | m07 | Re3 | 62 | 84 | 2880 | 480 | 2880 | 480 |
 | m08 | Do3 | 60 | 80 | 3360 | 480 | 3360 | 480 |
 
-Durante la preparazione del piano, le due colonne di tempi sono state inviate come documenti v1 a `music_analyze_harmony` sull'EXE Native AOT della 1.3. Per ciascuna revisione il rapporto ha restituito gli otto ID alle altezze e agli attacchi indicati e una durata di 4000 ms. Questa lettura verifica i dati attesi della tabella. La generazione della r2 a partire dalla r1 è la prima prova da implementare.
+Durante la preparazione del piano, le due colonne di tempi sono state inviate come documenti v1 a `music_analyze_harmony` sull'EXE Native AOT della 1.3. Per ciascuna revisione il rapporto ha restituito gli otto ID alle altezze e agli attacchi indicati e una durata di 4000 ms.
 
-**Prima consegna prevista.** Un caso xUnit autonomo con il motivo sorgente e gli attesi della tabella nel corpus del repository. Il test invoca l'operazione di variazione sulla revisione 1, con le coppie ordinate `(m01, m02)` e `(m05, m06)` e uno spostamento di +240 tick del confine interno a ciascuna coppia. L'operazione produce una nuova revisione e un elenco delle modifiche riferito agli ID. L'atteso della revisione 2 si ricava dalla tabella e si confronta con il risultato effettivo. Il caso deve funzionare a Cubase chiuso, con le porte MIDI inaccessibili.
+**Primo incremento verificato il 1° dicembre 2026.** Il generatore legge la revisione 1 e sposta di +240 tick il confine interno alle coppie ordinate `(m01, m02)` e `(m05, m06)`. Gli otto casi xUnit eseguiti a Cubase chiuso confrontano la revisione generata con un atteso indipendente, verificano il rapporto delle modifiche e provano i rifiuti. [Motivo sorgente](../tests/CubaseMCP.UnitTests/Fixtures/Music/two-bar-motif-r1.json) · [Richiesta](../tests/CubaseMCP.UnitTests/Fixtures/Music/two-bar-motif-variation.json) · [Revisione attesa](../tests/CubaseMCP.UnitTests/Fixtures/Music/two-bar-motif-r2.json) · [Test xUnit](../tests/CubaseMCP.UnitTests/RhythmVariationTests.cs)
 
 | Verifica | Criterio di accettazione |
 | --- | --- |
@@ -29,6 +29,17 @@ Durante la preparazione del piano, le due colonne di tempi sono state inviate co
 | Identità e fraseggio | Le otto note conservano ID, parte, ordine melodico, altezza, canale e velocity. Le due battute iniziano ai tick 0 e 1920. In entrambe le versioni ogni rilascio coincide con l'attacco successivo e l'ultima nota termina a 3840. La parte dura 4000 ms. |
 | Revisione e ripetibilità | Rileggere entrambe le revisioni con il lettore v1 e confrontare gli eventi per ID. Due elaborazioni indipendenti della stessa r1 con gli stessi parametri producono la stessa r2 e lo stesso elenco di modifiche. La r1 conserva tutti i suoi valori iniziali. |
 | Rifiuto di una richiesta invalida | Con uno spostamento di +480 la seconda nota avrebbe durata zero. Provare anche un ID assente nella seconda coppia dopo una prima coppia valida. In entrambi i casi la diagnostica deve identificare la coppia e la causa, e nessuna revisione parziale deve essere restituita. |
+
+### Ripetere il collaudo offline
+
+Dalla radice del repository, il primo comando esegue i casi xUnit dedicati. Il comando locale `--vary-rhythm` restituisce su STDERR un oggetto JSON con la revisione generata in `document` e i valori prima e dopo in `changes`. Entrambi operano sui documenti in memoria, senza aprire porte MIDI.
+
+```powershell
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --filter-class CubaseMCP.UnitTests.RhythmVariationTests
+$corpus = 'tests/CubaseMCP.UnitTests/Fixtures/Music'
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts/1.4/motivo/native
+& './artifacts/1.4/motivo/native/CubaseMCP.exe' --vary-rhythm "$corpus/two-bar-motif-r1.json" "$corpus/two-bar-motif-variation.json"
+```
 
 ## Incrementi successivi
 

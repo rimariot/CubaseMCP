@@ -1,0 +1,7 @@
+{
+   "shiftTicks": 240,
+   "pairs": [
+      { "firstId": "m01", "secondId": "m02" },
+      { "firstId": "m05", "secondId": "m06" }
+   ]
+}

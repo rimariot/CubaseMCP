@@ -158,3 +158,9 @@ Il responsabile del progetto ha approvato la chiusura della 1.2 nel perimetro as
 | Analizzare una frase e confrontare disposizioni da Codex a Cubase chiuso | Documento v1 in linea, due strumenti MCP di sola lettura, EXE Native AOT estratto e client Codex con profilo temporaneo | I–IV–V–I alle misure 18–21 con i 40 ID originali, lettura ambigua di Do–Mi, costi 3 e 17 con basso vincolato. Ripetibilità e diagnostica verificate sui due protocolli. [Contratto ed esempi](VERIFICA_1.3_MCP.md) |
 | Interpretare finestre su mappe esplicite | Tick del documento, segmenti a BPM costante per la durata e metrica attiva per ogni gruppo | Un quarto a 90 BPM dura 666,7 ms. Provati una finestra a cavallo del cambio di tempo e il passaggio da 20.3 a 21.1 in 3/4. [Mappe e riscontri storici](VERIFICA_1.3_MCP.md) |
 | Confrontare analisi e riproduzione della copia rivista | Percorso confermato in Artist, nuova associazione del bridge 0.8.0, cattura passiva, riga info ed Editor elenco | 40/40 note corrispondenti al documento, entrambe le parti da misura 17 a 23, 24 note di triadi sul canale 1. [Prova su Artist 16.0.5](VERIFICA_1.3_MCP.md#confronto-in-cubase-artist-1605) |
+
+## Sviluppo 1.4 · Variante ritmica di un motivo · 1° dicembre 2026
+
+| Capacità | Fonte e modalità di accesso | Prova offline |
+| --- | --- | --- |
+| Variare il ritmo di due battute e identificare le modifiche per evento | Documento musicale v1 e coppie di ID con spostamento in tick. Il comando locale `--vary-rhythm` sull'EXE Native AOT Windows x64 restituisce la nuova revisione e le differenze | A Cubase chiuso, la revisione generata coincide con gli otto eventi attesi. Due attacchi e quattro durate modificati, fine al tick 3840 (4000 ms). Otto casi xUnit dedicati superati, inclusi ripetibilità e rifiuto atomico delle coppie invalide. [Partitura, criteri e comandi di verifica](PIANO_1.4.md#ripetere-il-collaudo-offline) |

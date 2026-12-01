@@ -1,0 +1,22 @@
+{
+   "schemaVersion": 1,
+   "documentId": "two-bar-motif",
+   "revision": 2,
+   "source": "Motivo originale di due battute descritto in docs/PIANO_1.4.md.",
+   "ticksPerQuarter": 480,
+   "tempoMap": [{ "tick": 0, "bpm": 120 }],
+   "meterMap": [{ "tick": 0, "numerator": 4, "denominator": 4 }],
+   "keyMap": [{ "tick": 0, "tonic": "C", "mode": "major" }],
+   "voices": [{ "id": "lead", "role": "melody", "channel": 1 }],
+   "parts": [{ "id": "theme", "voiceId": "lead", "startTick": 0, "endTick": 3840 }],
+   "notes": [
+      { "id": "m01", "partId": "theme", "offsetTick": 0, "durationTicks": 720, "pitch": 60, "velocity": 90 },
+      { "id": "m02", "partId": "theme", "offsetTick": 720, "durationTicks": 240, "pitch": 64, "velocity": 76 },
+      { "id": "m03", "partId": "theme", "offsetTick": 960, "durationTicks": 480, "pitch": 67, "velocity": 84 },
+      { "id": "m04", "partId": "theme", "offsetTick": 1440, "durationTicks": 480, "pitch": 64, "velocity": 78 },
+      { "id": "m05", "partId": "theme", "offsetTick": 1920, "durationTicks": 720, "pitch": 65, "velocity": 90 },
+      { "id": "m06", "partId": "theme", "offsetTick": 2640, "durationTicks": 240, "pitch": 64, "velocity": 76 },
+      { "id": "m07", "partId": "theme", "offsetTick": 2880, "durationTicks": 480, "pitch": 62, "velocity": 84 },
+      { "id": "m08", "partId": "theme", "offsetTick": 3360, "durationTicks": 480, "pitch": 60, "velocity": 80 }
+   ]
+}
