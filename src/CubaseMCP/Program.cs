@@ -28,7 +28,7 @@ internal static class Program
       try
       {
          if (args is ["--preview-production", var previewScorePath, var blueprintPath, .. var previewOptions] &&
-            previewOptions is [] or ["--co-compose", _] or ["--autonomous", "neon-dreams"])
+            previewOptions is [] or ["--co-compose", _] or ["--autonomous", "neon-dreams"] or ["--revise", "neon-dreams-theme-b"])
          {
             try
             {
@@ -42,9 +42,12 @@ internal static class Program
                   using var intro = File.OpenRead(originalPath);
                   original = MusicalDocument.Read(intro);
                }
-               var report = previewOptions is ["--autonomous", "neon-dreams"]
-                  ? ProductionPreview.CompleteNeonDreams(document, blueprint)
-                  : ProductionPreview.Create(document, blueprint, original);
+               var report = previewOptions switch
+               {
+                  ["--autonomous", "neon-dreams"] => ProductionPreview.CompleteNeonDreams(document, blueprint),
+                  ["--revise", "neon-dreams-theme-b"] => ProductionPreview.ReviseNeonDreams(document, blueprint),
+                  _ => ProductionPreview.Create(document, blueprint, original)
+               };
                Console.Error.WriteLine(report.ToJsonString());
                return 0;
             }
@@ -251,7 +254,7 @@ internal static class Program
          }
          if (args.Length != 0)
          {
-            Console.Error.WriteLine("Usage: CubaseMCP --preview-production <document.json> <blueprint.json> [--co-compose <original.json> | --autonomous neon-dreams]");
+            Console.Error.WriteLine("Usage: CubaseMCP --preview-production <document.json> <blueprint.json> [--co-compose <original.json> | --autonomous neon-dreams | --revise neon-dreams-theme-b]");
             Console.Error.WriteLine("Usage: CubaseMCP --preflight-blueprint <arrangement.json> <blueprint.json> [approval.json]");
             Console.Error.WriteLine(BlueprintRunUsage);
             Console.Error.WriteLine("Usage: CubaseMCP --harmonize-brief <melody-brief.json> <harmony-brief.json>");

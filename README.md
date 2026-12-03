@@ -1,9 +1,10 @@
-# CubaseMCP 1.9 · Milestone chiusa su main
+# CubaseMCP 2.0 · In sviluppo su main
 
 CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 83 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
+| In sviluppo su `main` | 2.0 · AI Music Intelligence & Production Engine, primo incremento | Il comando locale rivede il lead del tema B di *Neon Dreams*. Restituisce la partitura r4 di 112 battute, il Blueprint e le differenze per nota rispetto alla r3. [Revisione e collaudo](docs/PIANO_2.0.md) |
 | Ultima milestone chiusa | 1.9 · Integrated Production Preview | Da Codex puoi invocare le tre modalità con `production_preview`. Su *Neon Dreams* la r3 copre 112 battute in otto sezioni e conserva i 366 eventi delle prime 32 battute della r2. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-19-nel-perimetro-offline) · [Collaudo MCP](docs/PIANO_1.9.md#quarto-incremento--anteprima-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -14,8 +15,8 @@ Il [manuale d’uso di CubaseMCP 1.0](docs/MANUALE_1.0.md) segue la composizione
 Per usare la release distribuita, estrarre `CubaseMCP-1.0.0-win-x64.zip` in una cartella stabile e seguire `LEGGIMI.md`. Per provare la versione in sviluppo, compilare da `main` con PowerShell dalla radice del repository.
 
 ```powershell
-dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts/1.9/native
-$server = (Resolve-Path '.\artifacts\1.9\native\CubaseMCP.exe').Path
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts/2.0/native
+$server = (Resolve-Path '.\artifacts\2.0\native\CubaseMCP.exe').Path
 ```
 
 Il runtime .NET e il bridge sono incorporati nell’EXE. Il PDB generato dal linker resta nella cartella di pubblicazione per il debug. La guida della 1.0 documenta la produzione dello ZIP e dei checksum dai sorgenti della release. [Guida della release](docs/GUIDA_1.0.md) · [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
@@ -47,8 +48,8 @@ Per esaminare la proposta Co-Composer di 32 battute, passare la partitura r2, il
 Per comporre le successive 80 battute in modalità Autonomous Composer, usare la stessa r2 e il suo Blueprint. Il comando produce la r3 in memoria e scrive il rapporto JSON su STDERR. La proprietà `document` contiene la partitura completa e `protectedPrefix` identifica i 366 eventi conservati.
 
 ```powershell
-& $server --preview-production "$corpus/neon-dreams-32-r2.json" "$corpus/neon-dreams-32-r2-blueprint.json" --autonomous neon-dreams 2> artifacts/1.9/neon-dreams-112.json
-$report = Get-Content -Raw artifacts/1.9/neon-dreams-112.json | ConvertFrom-Json
+& $server --preview-production "$corpus/neon-dreams-32-r2.json" "$corpus/neon-dreams-32-r2-blueprint.json" --autonomous neon-dreams 2> artifacts/2.0/neon-dreams-112.json
+$report = Get-Content -Raw artifacts/2.0/neon-dreams-112.json | ConvertFrom-Json
 $report.sections | Format-Table id, firstBar, lastBar
 ```
 
@@ -59,6 +60,19 @@ Da Codex, invocare `production_preview` passando `document` e `blueprint` come o
 | `assistant` | Intro r1 e relativo Blueprint | Anteprima delle 8 battute, con eventi per canale e durata prevista |
 | `co_composer` | Proposta r2 e relativo Blueprint, più l’intro r1 in `original` | Anteprima di 32 battute con verifica delle 8 originali |
 | `autonomous_composer` | *Neon Dreams* r2 e relativo Blueprint | Partitura r3 di 112 battute, forma, nuovo Blueprint e anteprima. I campi `document` e `blueprint` restituiti si possono rileggere in modalità `assistant` |
+
+### Revisione del tema B nella 2.0
+
+Per ottenere la r4, usare la r3 appena prodotta. Il comando accentua le 48 note del lead nelle battute 25–40 e alza di un’ottava la risposta nelle battute 33–40. Le 1.414 note identiche alla r3 comprendono tutte le 366 note del basso. [Prova di conservazione](docs/PIANO_2.0.md)
+
+```powershell
+$lab = 'artifacts/2.0'
+$report.document | ConvertTo-Json -Depth 20 | Set-Content "$lab/r3.json" -Encoding utf8
+$report.blueprint | ConvertTo-Json -Depth 20 | Set-Content "$lab/r3-blueprint.json" -Encoding utf8
+& $server --preview-production "$lab/r3.json" "$lab/r3-blueprint.json" --revise neon-dreams-theme-b 2> "$lab/r4-report.json"
+$revision = Get-Content -Raw "$lab/r4-report.json" | ConvertFrom-Json
+$revision.comparison.events | Select-Object -First 3 | ConvertTo-Json -Depth 6
+```
 
 ## Strumenti
 

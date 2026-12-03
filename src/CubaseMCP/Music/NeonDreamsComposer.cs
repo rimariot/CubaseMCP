@@ -17,6 +17,37 @@ internal static class NeonDreamsComposer
    /// <summary>Battute sorgente nell'ordine musicale scelto, organico, scarto di dinamica e trasposizione del lead.</summary>
    private sealed record Phrase(int[] Bars, string[] Voices, int VelocityDelta, int LeadSemitones = 0);
 
+   /// <summary>Accentua il lead del tema B della r3 e porta la sua risposta nell'ottava superiore.</summary>
+   internal static MusicalDocument ReviseThemeB(MusicalDocument original, CancellationToken token)
+   {
+      original.Validate();
+      if (original.DocumentId != "neon-dreams-intro" || original.Revision != 3 ||
+         original.MeterMap is not [{ Tick: 0, Numerator: 4, Denominator: 4 }] ||
+         original.Parts.IsEmpty || original.Parts.Max(p => p.EndTick) != 112 * Composition.Bar)
+         throw new ArgumentException("expected_neon_dreams_112_bar_r3");
+
+      const int start = 24 * Composition.Bar, response = 32 * Composition.Bar, end = 40 * Composition.Bar;
+      var lead = original.Parts.Where(p => p.VoiceId == "lead" && p.StartTick < end && p.EndTick > start)
+         .OrderBy(p => p.StartTick).ToArray();
+      if (lead is not [{ Id: "theme-b.lead", StartTick: start, EndTick: response }, { Id: "theme-b.33.lead", StartTick: response, EndTick: end }] ||
+         lead.Any(part => !original.Notes.Any(note => note.PartId == part.Id)))
+         throw new ArgumentException("expected_theme_b_lead_parts");
+
+      var notes = original.Notes.ToBuilder();
+      for (int i = 0; i < notes.Count; i++)
+      {
+         token.ThrowIfCancellationRequested();
+         var note = notes[i];
+         bool answer = note.PartId == lead[1].Id;
+         if (!answer && note.PartId != lead[0].Id) continue;
+         int accent = note.OffsetTick % Composition.Bar == 0 ? 8 : 4;
+         notes[i] = note with { Pitch = note.Pitch + (answer ? 12 : 0), Velocity = Math.Min(127, note.Velocity + accent) };
+      }
+      var revised = original with { Revision = 4, Source = "Neon Dreams, revisione del lead nel tema B della r3.", Notes = notes.ToImmutable() };
+      revised.Validate();
+      return revised;
+   }
+
    /// <summary>Restituisce la partitura r3 e le sezioni in battute inclusive, conservando integralmente le parti della r2.</summary>
    internal static (MusicalDocument Document, ImmutableArray<ArrangementSection> Sections) Compose(MusicalDocument original, CancellationToken token)
    {

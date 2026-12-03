@@ -45,6 +45,28 @@ internal static class ProductionPreview
       return report;
    }
 
+   /// <summary>Verifica la r3 rispetto al piano, prepara la r4 e restituisce le differenze per ID dell'evento.</summary>
+   internal static JsonObject ReviseNeonDreams(MusicalDocument original, ProductionBlueprint originalPlan, CancellationToken token = default)
+   {
+      token.ThrowIfCancellationRequested();
+      originalPlan.Preflight(original);
+      var document = NeonDreamsComposer.ReviseThemeB(original, token);
+      var plan = originalPlan with
+      {
+         BlueprintId = originalPlan.BlueprintId + "-theme-b-r4", Goal = "Rivedere il lead del tema B di Neon Dreams.",
+         MusicalDocument = BlueprintDocument.From(document),
+         Stages = [.. originalPlan.Stages.Select(stage => stage.Capability == CompositionTools.Preview
+            ? stage with { Acceptance = "Verificare il lead nelle battute 25–40 e la conservazione del basso, delle altre voci e delle battute protette." }
+            : stage)]
+      };
+      var report = Preview(document, plan, null, "selective_revision_offline", token);
+      report["original"] = JsonSerializer.SerializeToNode(originalPlan.MusicalDocument, BlueprintJsonContext.Default.BlueprintDocument);
+      report["comparison"] = DocumentReview.Compare(original, document, token);
+      report["document"] = JsonSerializer.SerializeToNode(document, MusicJsonContext.Default.MusicalDocument);
+      report["blueprint"] = JsonSerializer.SerializeToNode(plan, BlueprintJsonContext.Default.ProductionBlueprint);
+      return report;
+   }
+
    private static JsonObject Preview(MusicalDocument document, ProductionBlueprint blueprint, MusicalDocument? original, string mode, CancellationToken token)
    {
       var midi = DocumentReview.Preview(document, token);
