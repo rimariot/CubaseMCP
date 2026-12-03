@@ -45,4 +45,39 @@ Due processi Native AOT Windows x64 hanno prodotto rapporti identici byte per by
 
 Sul nuovo eseguibile sono passati i 24 controlli STDIO del workflow creativo della 1.8. Sui protocolli `2025-11-25` e `2026-07-28` il confronto con l’EXE estratto della release 1.0.0 ha verificato le 66 definizioni originarie complete e nello stesso ordine, su 82 strumenti totali.
 
-La realizzazione in Artist, l’estensione della forma, le prove nelle modalità Co-Composer e Autonomous Composer e il collaudo di sessione lunga restano aperti per la 1.9. [Obiettivi della milestone](VISION_2.0.md#11-roadmap-incrementale-1120)
+## Secondo incremento · Neon Dreams a 32 battute
+
+Il musicista ha chiesto di conservare le prime otto battute. La proposta Co-Composer mantiene l’ID della partitura e passa a r2. La forma segue il caso Synthwave della visione fino alla battuta 32. La scelta di arrangiamento riguarda il basso sincopato del tema A, l’ingresso dell’arpeggiatore nella sua seconda metà e il passaggio a un lead con note più lunghe nel tema B. [Partitura r2](../tests/CubaseMCP.UnitTests/Fixtures/Music/neon-dreams-32-r2.json) · [Blueprint r2](../tests/CubaseMCP.UnitTests/Fixtures/Music/neon-dreams-32-r2-blueprint.json)
+
+| Battute | Sezione | Trattamento musicale | Note |
+| --- | --- | --- | ---: |
+| 1–8 | Intro | Pad, basso e lead della r1, con gli stessi eventi, parti e canali | 62 |
+| 9–24 | Tema A | Il lead riprende il La–Do–Mi della battuta 5. Alla 17 entra l’arpeggiatore sul canale 4 e il giro diventa La minore, Fa, Re minore, Sol | 232 |
+| 25–32 | Apertura del tema B | L’arpeggiatore tace. Sul Fa maggiore il lead apre con un La acuto di due quarti. La battuta 32 torna a La minore | 72 |
+
+La revisione aggiunge 304 note e ne contiene 366. La finestra arriva al tick 61.440 escluso. A 110 BPM in 4/4 la durata prevista è 69,818 s. Il Blueprint identifica la proposta r2 per ID, revisione e impronta. Registrazione, ritorno MIDI e ascolto in Artist richiedono un collaudo dedicato.
+
+### Ripetere l’anteprima Co-Composer
+
+Dalla radice del repository, con PowerShell, il comando verifica la proposta rispetto alla partitura originale. La proprietà `protectedIntro` indica la revisione di partenza, il tick finale escluso e il numero di eventi coincidenti.
+
+```powershell
+$lab = 'artifacts/1.9/co-composer'
+$corpus = 'tests/CubaseMCP.UnitTests/Fixtures/Music'
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o "$lab/native"
+& "$lab/native/CubaseMCP.exe" --preview-production "$corpus/neon-dreams-32-r2.json" "$corpus/neon-dreams-32-r2-blueprint.json" --co-compose "$corpus/neon-dreams-intro.json" 2> "$lab/anteprima.json"
+$report = Get-Content -Raw "$lab/anteprima.json" | ConvertFrom-Json
+$report.protectedIntro
+$report.previews[0].events | Group-Object partId | Select-Object Name, Count
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --filter-class CubaseMCP.UnitTests.ProductionPreviewTests
+```
+
+Il comando accetta una revisione successiva della stessa partitura e confronta tutti gli eventi fino alla fine esclusa dell’ultima parte originale. Controlla ID di nota, parte e voce, canale, attacco, durata, altezza e velocity. Verifica anche i bordi delle parti, le voci dell’intro e le mappe di tempo, metrica e tonalità nella finestra protetta. Se la proposta altera l’intro, termina con codice 1 e `protected_intro_changed`. La prima nota nuova può iniziare esattamente sul confine, al tick 15.360 per *Neon Dreams*. [Test xUnit](../tests/CubaseMCP.UnitTests/ProductionPreviewTests.cs)
+
+### Esiti del secondo incremento
+
+Il 3 dicembre 2026 la build Release ha generato la documentazione XML con zero avvisi ed errori. Sono passati **371 test xUnit**, inclusi 16 nuovi casi. Il confronto con la r1 verifica tutte le 62 note dell’intro e le tre parti originali. I casi negativi coprono anche l’aggiunta o la rimozione di una nota e i cambi di tempo, metrica e tonalità al tick 15.359.
+
+Sull’EXE Native AOT Windows x64, due avvii hanno prodotto lo stesso rapporto Co-Composer byte per byte con STDOUT vuoto. Una copia della r2 con la prima velocity del pad portata da 58 a 59 è stata rifiutata con `protected_intro_changed`. Il rapporto Assistant della r1 coincide byte per byte con quello archiviato nel primo incremento. Le evidenze locali sono in `artifacts/1.9/co-composer` e l’impronta SHA-256 dell’eseguibile è `F17867D00DBE588605994A0966585CF6E527C65FCB320232E46D6C773D7899AF`.
+
+Per la 1.9 restano aperti l’estensione a 112 battute, la modalità Autonomous Composer, la realizzazione in Artist e il collaudo di sessione lunga. [Obiettivi della milestone](VISION_2.0.md#11-roadmap-incrementale-1120)

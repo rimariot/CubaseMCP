@@ -4,7 +4,7 @@ CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 82 stru
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 1.9 · Integrated Production Preview, primo incremento | In modalità Assistant puoi verificare offline l’intro di *Neon Dreams*. L’anteprima riporta le 62 note di pad, basso e lead, la durata prevista e lo stato delle fasi di registrazione e rilettura. [Partitura e prova ripetibile](docs/PIANO_1.9.md) |
+| In sviluppo su `main` | 1.9 · Integrated Production Preview, secondo incremento | In modalità Co-Composer puoi esaminare *Neon Dreams* a 32 battute. L’anteprima verifica le 62 note dell’intro originale e comprende il tema A e l’apertura del tema B. [Partitura e prova ripetibile](docs/PIANO_1.9.md#secondo-incremento--neon-dreams-a-32-battute) |
 | Ultima milestone chiusa | 1.8 · AI Creative Composer | Da Codex puoi armonizzare un brief, rivedere l’accordo di una battuta e confrontare le proposte. Su *Curva in Re* la rubrica confronta «tonica» r1 e «aperta» r2. La preferenza musicale resta all’ascolto. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-18-nel-perimetro-offline) · [Collaudo](docs/PIANO_1.8.md#quarto-incremento--workflow-creativo-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -37,6 +37,12 @@ Per esaminare le otto battute dell’intro di *Neon Dreams* in La minore a 110 B
 ```powershell
 $corpus = 'tests/CubaseMCP.UnitTests/Fixtures/Music'
 & $server --preview-production "$corpus/neon-dreams-intro.json" "$corpus/neon-dreams-intro-blueprint.json"
+```
+
+Per esaminare la proposta Co-Composer di 32 battute, passare la partitura r2, il relativo Blueprint e l’intro r1 da conservare. Il rapporto indica quante note coincidono con l’originale e restituisce l’anteprima delle 32 battute su quattro canali MIDI.
+
+```powershell
+& $server --preview-production "$corpus/neon-dreams-32-r2.json" "$corpus/neon-dreams-32-r2-blueprint.json" --co-compose "$corpus/neon-dreams-intro.json"
 ```
 
 ## Strumenti

@@ -1,0 +1,42 @@
+{
+   "schemaVersion": 1,
+   "blueprintId": "neon-dreams-32-co-composer",
+   "goal": "Valutare la proposta di 32 battute di Neon Dreams conservando l'intro r1 e distinguendo i due temi.",
+   "musicalDocument": {
+      "documentId": "neon-dreams-intro",
+      "revision": 2,
+      "sha256": "479461D92EE0956CC3266D7F5FA3D5C481B19924FD6A4026D16DF04FDE2445AF"
+   },
+   "stages": [
+      {
+         "id": "preview",
+         "dependsOn": [],
+         "capability": "music_preview_midi",
+         "partIds": ["intro.pad", "intro.bass", "intro.lead", "theme-a.pad", "theme-a.bass", "theme-a.lead", "theme-a.arp", "theme-b.pad", "theme-b.bass", "theme-b.lead"],
+         "expectedNotes": 366,
+         "acceptance": "Verificare 62 eventi nell'intro, 232 nel tema A e 72 nelle prime otto battute del tema B.",
+         "maxAttempts": 1,
+         "onFailure": "pause"
+      },
+      {
+         "id": "record",
+         "dependsOn": ["preview"],
+         "capability": "midi_record_composition",
+         "partIds": ["intro.pad", "intro.bass", "intro.lead", "theme-a.pad", "theme-a.bass", "theme-a.lead", "theme-a.arp", "theme-b.pad", "theme-b.bass", "theme-b.lead"],
+         "expectedNotes": 366,
+         "acceptance": "Per una presa occorrono una copia associata in Artist, quattro destinazioni verificate e la conferma della registrazione.",
+         "maxAttempts": 1,
+         "onFailure": "verify_before_retry"
+      },
+      {
+         "id": "verify",
+         "dependsOn": ["record"],
+         "capability": "midi_capture_playback",
+         "partIds": ["intro.pad", "intro.bass", "intro.lead", "theme-a.pad", "theme-a.bass", "theme-a.lead", "theme-a.arp", "theme-b.pad", "theme-b.bass", "theme-b.lead"],
+         "expectedNotes": 366,
+         "acceptance": "Confrontare gli eventi della proposta con il ritorno MIDI indipendente della presa.",
+         "maxAttempts": 1,
+         "onFailure": "pause"
+      }
+   ]
+}
