@@ -87,3 +87,48 @@ Il checkpoint dello stesso run determina quali fasi riprendere. Il comando local
 Il 3 dicembre 2026 xUnit ha verificato questi cinque casi con il Blueprint delle 42 note di r4, un archivio su disco e una nuova istanza del workflow per ogni ripresa. I contatori delle invocazioni e il confronto delle ricevute confermano che ogni fase già completata viene saltata. Una chiamata ulteriore a workflow completato esegue zero fasi. La disconnessione usa una named pipe locale chiusa durante il trasferimento. La suite completa ha superato 307 test. Il comando xUnit della sezione precedente esegue tutti i 12 casi della classe. [Prove di conflitto, disconnessione e cancellazione](../tests/CubaseMCP.UnitTests/BlueprintWorkflowTests.cs)
 
 In una prova separata, l’EXE Native AOT ha ricevuto il segnale Windows Ctrl+Break dopo il checkpoint di `preview`. È uscito con codice 2. Al riavvio ha eseguito `record` e `verify`. In un’altra prova, il tentativo di ripresa con r3 ha restituito `musical_document_mismatch` e ha conservato l’impronta del checkpoint. Con r4 l’EXE ha ripreso dalla sola `verify`. I rapporti nativi e il risultato xUnit si trovano in `artifacts/1.7/recupero`. Registrazione e ritorno MIDI sono simulati in tutte queste prove.
+
+## Quarto incremento · Workflow via MCP
+
+`production_validate` riceve il `blueprint` v1 e il relativo `document` musicale in linea. Il preflight restituisce l’impronta del piano, il perimetro di ciascuna fase e le autorizzazioni mancanti. Per r4, il client usa il campo `document` dell’arrangiamento archiviato. Per autorizzare la simulazione di `record`, passa in `approval` l’impronta restituita come `blueprintSha256` e la lista `stageIds` contenente solo `record`. [Blueprint di r4](../tests/CubaseMCP.UnitTests/Fixtures/Music/four-section-return-blueprint.json)
+
+`production_run_offline` riceve gli stessi dati e richiede `action` (`start` o `resume`), `runId` (GUID di 32 cifre esadecimali) e `maxStages` (numero massimo di nuove fasi in questa chiamata). Il client sceglie l’ID prima di inviare `start`, così può riprendere anche se perde la risposta. Per `resume` occorrono lo stesso ID, piano, partitura e archivio. Il risultato distingue le fasi appena eseguite in `executedStages` dalle ricevute cumulative in `checkpoint.completedStages`. La simulazione scrive le ricevute nell’archivio locale e calcola i riscontri MIDI sulla partitura.
+
+### Ripresa da Codex su Native AOT
+
+Il 3 dicembre 2026 il client MCP dell’app-server Codex ha caricato l’EXE Windows x64 estratto dallo ZIP e ha negoziato `2026-07-28`. Avvio e ripresa hanno usato due profili Codex temporanei e due processi server distinti con lo stesso archivio di prova. Il preflight ha trovato le 42 note delle battute 25–32. La fase `record` attendeva l’autorizzazione e `verify` attendeva la presa.
+
+| Chiamata su r4 | Esito | Fasi eseguite | Ricevute su disco |
+| --- | --- | --- | --- |
+| `start`, limite 2, approvazione simulata di `record` | `paused` | `preview`, `record` | 2 |
+| Nuovo processo, secondo `start` con lo stesso ID | Errore `record_already_exists` | Nessuna | Le stesse 2 |
+| `resume` senza approvazione | `completed` | `verify` | 3, comprese le due ricevute originali |
+| Ulteriore `resume` | `completed` | Nessuna | Le stesse 3 |
+
+Ogni ricevuta riporta 42 note con SHA-256 degli eventi `0A8ED55FCF9FF27B1DDB4B7B2734A53C433CBA77B79E00DB9D12D11409E66F8F`. Il runner ha confrontato i checkpoint nelle risposte con i file su disco. Le 38 verifiche del workflow coprono Codex e i due protocolli via STDIO. La suite xUnit ha superato 314 test. Le 40 verifiche di regressione del rapporto audio 1.6 sono passate via STDIO.
+
+### Confronto con il catalogo 1.6
+
+| Protocollo | Definizioni MCP della 1.6 confrontate con `tools/list` | Aggiunte della 1.7 |
+| --- | --- | --- |
+| `2025-11-25` con handshake | 77 identiche e nello stesso ordine, inclusi schemi e annotazioni | 78 · `production_validate`, 79 · `production_run_offline` |
+| `2026-07-28` con metadati per richiesta | 77 identiche e nello stesso ordine, inclusi schemi e annotazioni | Stessi due strumenti nelle posizioni 78 e 79 |
+
+L’EXE estratto della 1.7 ha SHA-256 `5AE01AA86D7258BB3EEBF534E245D3B2A5995A5A193257AD768363420324C29A`. L’EXE archiviato della 1.6 ha SHA-256 `8BD07A3D53F6CDE61F2BC812C0871169EFCAE0A47C140B2D68636993B370CC86`. I rapporti per client, i checkpoint, `client-codex.log`, `catalogo.log` e `suite.trx` sono in `artifacts/1.7/collaudo`. [Collaudo del workflow](../tests/CubaseMCP.Tests/BlueprintCheck.cs) · [Origine della baseline 1.6](VERIFICA_1.6_MCP.md)
+
+Per ripetere la prova dalla radice del repository, usare l’EXE archiviato della 1.6 e l’arrangiamento r4. Se occorre rigenerare r4, seguire i comandi della sezione «Ripetere il collaudo» e impostare `$r4` sul file ottenuto. Usare una nuova cartella di uscita.
+
+```powershell
+$lab = 'artifacts/1.7/ripetizione-mcp'
+$r4 = 'artifacts/1.5/densita/r4.json'
+$baseline = 'artifacts/1.6/collaudo/estratto/CubaseMCP.exe'
+dotnet build CubaseMCP.slnx -c Release -m:1
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --no-build
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o "$lab/native"
+Compress-Archive -LiteralPath "$lab/native/CubaseMCP.exe", 'LICENSE' -DestinationPath "$lab/candidata.zip"
+Expand-Archive -LiteralPath "$lab/candidata.zip" -DestinationPath "$lab/estratto"
+$runner = 'tests/CubaseMCP.Tests/bin/Release/net10.0/win-x64/CubaseMCP.Tests.exe'
+$exe = "$lab/estratto/CubaseMCP.exe"
+& $runner $exe --blueprint-offline $r4 $lab --codex
+& $runner $exe --compare-catalog-1.6 $baseline
+```

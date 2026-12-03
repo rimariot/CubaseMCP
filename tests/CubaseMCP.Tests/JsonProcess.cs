@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-30
+// Last-Modified: 2026-12-03
 // Scambia messaggi JSON con un processo figlio durante il collaudo.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -30,7 +30,8 @@ internal sealed class JsonProcess : IAsyncDisposable
    /// <param name="file">Eseguibile da avviare.</param>
    /// <param name="arguments">Argomenti passati singolarmente al processo.</param>
    /// <param name="codexHome">Directory del profilo temporaneo per i test di Codex.</param>
-   internal JsonProcess(string file, IEnumerable<string>? arguments = null, string? codexHome = null)
+   /// <param name="stateDirectory">Archivio isolato per i giornali prodotti dall'EXE sotto collaudo.</param>
+   internal JsonProcess(string file, IEnumerable<string>? arguments = null, string? codexHome = null, string? stateDirectory = null)
    {
       var start = new ProcessStartInfo(file)
       {
@@ -42,6 +43,8 @@ internal sealed class JsonProcess : IAsyncDisposable
          start.ArgumentList.Add(argument);
       if (codexHome is not null)
          start.Environment["CODEX_HOME"] = codexHome;
+      if (stateDirectory is not null)
+         start.Environment["CUBASEMCP_STATE_DIR"] = stateDirectory;
       process = Process.Start(start) ?? throw new InvalidOperationException($"Cannot start {file}.");
       stderr = process.StandardError.ReadToEndAsync();
    }

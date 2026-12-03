@@ -7,8 +7,10 @@
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
 using CubaseMCP.Midi;
+using CubaseMCP.Music;
 using CubaseMCP.Protocol;
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Xunit;
 
@@ -34,6 +36,65 @@ public sealed class SessionTests
    {
       var window = JsonNode.Parse("""{"source":"test","sampleRateHz":48000,"startFrame":17,"left":[-1,1],"right":[1,-1]}""")!;
       return new() { ["before"] = window, ["after"] = window.DeepClone() };
+   }
+
+   private static JsonObject BlueprintArguments() => new()
+   {
+      ["blueprint"] = Read("four-section-return-blueprint"),
+      ["document"] = JsonSerializer.SerializeToNode(ProductionBlueprintTests.Score, MusicJsonContext.Default.MusicalDocument)
+   };
+
+   /// <summary>Checks that simulation approvals and workflow controls have distinct MCP contracts.</summary>
+   [Theory]
+   [InlineData("production_validate", true)]
+   [InlineData("production_run_offline", false)]
+   public void BlueprintCatalogDescribesItsOfflineEffects(string name, bool readOnly)
+   {
+      var registry = new ToolRegistry(new OfflineCatalog());
+      Assert.True(registry.Contains(name));
+      var tool = registry.List()["tools"]!.AsArray().Single(t => (string?)t!["name"] == name)!;
+      var schema = tool["inputSchema"]!;
+      Assert.Equal(readOnly, (bool?)tool["annotations"]!["readOnlyHint"]);
+      Assert.False((bool?)tool["annotations"]!["destructiveHint"]);
+      Assert.False((bool?)tool["annotations"]!["openWorldHint"]);
+      Assert.False((bool?)schema["additionalProperties"]);
+      Assert.Equal(!readOnly, schema["required"]!.AsArray().Any(k => (string?)k == "runId"));
+      Assert.Throws<OperationCanceledException>(() => registry.Call(name, ServerIdentity.Modern, new CancellationToken(true)));
+   }
+
+   /// <summary>Rejects unexpected fields in a nested plan and run controls supplied to the read-only tool.</summary>
+   [Theory]
+   [InlineData(true)]
+   [InlineData(false)]
+   public void BlueprintPreflightRejectsUnknownFields(bool nested)
+   {
+      var registry = new ToolRegistry(new OfflineCatalog());
+      var args = BlueprintArguments();
+      var report = registry.Call(BlueprintTools.Validate, ServerIdentity.Legacy, TestContext.Current.CancellationToken, args);
+      Assert.False((bool?)report["isError"]);
+      Assert.Equal("awaiting_authorization", (string?)report["structuredContent"]!["status"]);
+      if (nested) args["blueprint"]!["stages"]![0]!["live"] = true;
+      else args["action"] = "resume";
+      var rejected = registry.Call(BlueprintTools.Validate, ServerIdentity.Modern, TestContext.Current.CancellationToken, args);
+      Assert.True((bool?)rejected["isError"]);
+      Assert.Equal("invalid_arguments", (string?)rejected["structuredContent"]!["reason"]);
+   }
+
+   /// <summary>Rejects unsupported actions, directory names and nonpositive stage limits before accessing the journal.</summary>
+   [Theory]
+   [InlineData("live", "1234567890abcdef1234567890abcdef", 1)]
+   [InlineData("resume", "../other", 1)]
+   [InlineData("start", "1234567890abcdef1234567890abcdef", 0)]
+   public void BlueprintRunRejectsInvalidControls(string action, string id, int limit)
+   {
+      var registry = new ToolRegistry(new OfflineCatalog());
+      var args = BlueprintArguments();
+      args["action"] = action;
+      args["runId"] = id;
+      args["maxStages"] = limit;
+      var rejected = registry.Call(BlueprintTools.Run, ServerIdentity.Modern, TestContext.Current.CancellationToken, args);
+      Assert.True((bool?)rejected["isError"]);
+      Assert.Equal("invalid_arguments", (string?)rejected["structuredContent"]!["reason"]);
    }
 
    /// <summary>Checks equivalent periodic and explicit PCM with opposite stereo polarity and no MIDI access.</summary>

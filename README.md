@@ -1,10 +1,10 @@
 # CubaseMCP 1.7 · In sviluppo su main
 
-CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 77 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
+CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 79 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 1.7 · Production Workflow Engine | `--preflight-blueprint` controlla revisione, parti, dipendenze e autorizzazioni. Sulle 42 note di r4, `--run-blueprint-offline` riprende dopo conflitto, disconnessione o cancellazione. Se la presa simulata ha già una ricevuta, esegue solo la verifica. [Casi di recupero](docs/PIANO_1.7.md#terzo-incremento--recupero-dopo-uninterruzione) |
+| In sviluppo su `main` | 1.7 · Production Workflow Engine, quarto incremento | Da Codex puoi validare il Blueprint e riprendere la simulazione offline. Sulle 42 note di r4, dopo il riavvio del server, il workflow legge le ricevute di `preview` e `record` ed esegue solo `verify`. [Prova MCP su Native AOT](docs/PIANO_1.7.md#quarto-incremento--workflow-via-mcp) |
 | Ultima milestone chiusa | 1.6 · Advanced Audio Intelligence | Confronto di finestre stereo con `audio_compare_samples`, misure SuperVision archiviate e ascolto A/B in Artist. [Collaudo MCP](docs/VERIFICA_1.6_MCP.md) · [Verbale di ascolto](docs/VERIFICA_1.6_ASCOLTO.md) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -81,6 +81,8 @@ Gli strumenti diagnostici e le letture di trasporto e banco accettano un oggetto
 | `music_compose_phrase`, `music_compare_revisions`, `music_preview_midi` | Costruisce frasi, confronta revisioni per ID e restituisce l’anteprima MIDI con attacchi, durate e canali |
 | `music_arrange_theme` | Orchestra un motivo in quattro sezioni su melodia, basso e pad, con revisioni selettive della velocity del pad e della densità del basso |
 | `audio_compare_samples` | Confronta picco, RMS, cresta e correlazione di due finestre stereo, con unità e motivi delle metriche indisponibili |
+| `production_validate` | Verifica piano e partitura in linea. Restituisce l’impronta del Blueprint, l’ordine delle fasi e le approvazioni mancanti |
+| `production_run_offline` | Avvia o riprende la simulazione con `action`, `runId` e `maxStages`. Restituisce le fasi eseguite nella chiamata e il checkpoint salvato su disco |
 
 Per confrontare un mix con la DAW, acquisire uno snapshot A, effettuare le modifiche e acquisire B con gli stessi target. Passare i due ID a `snapshot_compare`. Per applicare solo alcune differenze, passare le relative chiavi di A a `snapshot_restore` con il contesto corrente e la conferma. Gli snapshot e i giornali sono salvati in `%LOCALAPPDATA%\CubaseMCP\studio`. La variabile `CUBASEMCP_STATE_DIR` permette di scegliere un archivio diverso. [Esempi e limiti operativi](docs/VERIFICA_0.8.md)
 

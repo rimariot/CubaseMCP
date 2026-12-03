@@ -19,15 +19,24 @@ internal static class CodexIntegration
    /// <param name="requireBridge">Richiede una risposta correlata da una mapping page attiva su Cubase 16.</param>
    /// <param name="offlineOnly">Limita le invocazioni a server_info e al percorso offline.</param>
    /// <param name="verify">Collaudo offline specifico da eseguire sul binario nativo.</param>
-   internal static async Task Run(string serverExe, bool requireBridge, bool offlineOnly = false, Program.OfflineCheck? verify = null)
+   /// <param name="stateDirectory">Archivio condiviso tra gli avvii del solo server MCP di collaudo.</param>
+   internal static async Task Run(string serverExe, bool requireBridge, bool offlineOnly = false, Program.OfflineCheck? verify = null,
+      string? stateDirectory = null)
    {
       string profile = Directory.CreateTempSubdirectory("CubaseMCP-Codex-").FullName;
       string cli = Environment.GetEnvironmentVariable("CODEX_APP_RUNTIME_CLI_PATH") ?? "codex.exe";
       try
       {
          var register = new ProcessStartInfo(cli) { UseShellExecute = false, CreateNoWindow = true };
-         foreach (string arg in new[] { "mcp", "add", "cubase-local", "--", serverExe })
+         foreach (string arg in new[] { "mcp", "add", "cubase-local" })
             register.ArgumentList.Add(arg);
+         if (stateDirectory is not null)
+         {
+            register.ArgumentList.Add("--env");
+            register.ArgumentList.Add("CUBASEMCP_STATE_DIR=" + stateDirectory);
+         }
+         register.ArgumentList.Add("--");
+         register.ArgumentList.Add(serverExe);
          register.Environment["CODEX_HOME"] = profile;
          using (var setup = Process.Start(register)!)
          {

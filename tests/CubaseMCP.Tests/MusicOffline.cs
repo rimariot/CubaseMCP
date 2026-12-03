@@ -53,11 +53,11 @@ internal static partial class Program
    internal delegate Task OfflineCheck(Func<string, JsonObject, bool, Task<JsonNode>> call, string client);
 
    /// <summary>Ripete il caso offline sui due protocolli del processo indicato.</summary>
-   private static async Task RunOffline(string exe, OfflineCheck? verify = null)
+   private static async Task RunOffline(string exe, OfflineCheck? verify = null, string? stateDirectory = null)
    {
       foreach (bool modern in new[] { false, true })
       {
-         await using var peer = new JsonProcess(exe);
+         await using var peer = new JsonProcess(exe, stateDirectory: stateDirectory);
          int id = 0;
          async Task<JsonNode> Rpc(string method, JsonObject args)
          {

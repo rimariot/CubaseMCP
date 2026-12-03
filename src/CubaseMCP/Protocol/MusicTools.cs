@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-12-01
-// Last-Modified: 2026-12-01
+// Last-Modified: 2026-12-03
 // Pubblica gli schemi MCP e adatta i documenti in linea alle analisi musicali offline.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -19,14 +19,22 @@ internal static class MusicTools
    internal const string Voicings = "music_compare_voicings";
    internal static readonly string[] Names = [Harmony, Voicings, CompositionTools.Phrase, CompositionTools.Compare, CompositionTools.Preview, CompositionTools.Arrange];
 
-   /// <summary>Incorpora lo schema canonico v1 risolvendo i suoi riferimenti alla radice degli argomenti.</summary>
-   internal static JsonObject Definition(string name)
+   /// <summary>Separa il documento v1 dalle definizioni da inserire alla radice dello schema MCP.</summary>
+   internal static JsonObject DocumentSchema(out JsonObject definitions)
    {
       using var file = typeof(MusicTools).Assembly.GetManifestResourceStream("Music.DocumentSchema")!;
       var document = JsonNode.Parse(file)!.AsObject();
       document.Remove("$schema");
-      document.Remove("$defs", out var definitions);
-      if (name is not (Harmony or Voicings)) return CompositionTools.Definition(name, document, definitions!.AsObject());
+      document.Remove("$defs", out var nested);
+      definitions = nested!.AsObject();
+      return document;
+   }
+
+   /// <summary>Incorpora lo schema canonico v1 risolvendo i suoi riferimenti alla radice degli argomenti.</summary>
+   internal static JsonObject Definition(string name)
+   {
+      var document = DocumentSchema(out var definitions);
+      if (name is not (Harmony or Voicings)) return CompositionTools.Definition(name, document, definitions);
       var properties = new JsonObject { ["document"] = document };
       JsonArray required;
       if (name == Harmony)

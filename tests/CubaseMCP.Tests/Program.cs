@@ -24,7 +24,7 @@ internal static partial class Program
       "midi_record_targets", "midi_track_route", "automation_state", "automation_vst_bindings", "automation_read_curve", "automation_set", "automation_write_curve", "arrangement_state", "arrangement_chain_observe", "arrangement_section_add", "arrangement_section_recall", "arrangement_event_trigger", "editing_selection", "editing_apply", "recording_state", "recording_set", "recording_punch_locate", "recording_start", "midi_compose", "midi_record_composition", "midi_readback",
       "snapshot_capture", "snapshot_list", "snapshot_get", "snapshot_compare", "snapshot_restore", "workflow_plan", "workflow_list", "workflow_status", "workflow_validate", "workflow_run", "workflow_recover", "mixing_analyze", "mixing_balance_plan", "supervision_read", "mastering_capture", "mastering_compare", "mastering_chain_plan",
       "project_discover", "project_associate", "project_track_inventory", "midi_capture_playback",
-      "music_analyze_harmony", "music_compare_voicings", .. CompositionNames, AudioReportCheck.Name];
+      "music_analyze_harmony", "music_compare_voicings", .. CompositionNames, AudioReportCheck.Name, BlueprintCheck.Validate, BlueprintCheck.Run];
    private const string Legacy = "2025-11-25";
    private const string Modern = "2026-07-28";
    private static int checks;
@@ -58,6 +58,7 @@ internal static partial class Program
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --music-offline [--codex]");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --arrangement-offline <r3.json> <r4.json> <evidence-dir> [--codex]");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --audio-offline <evidence-dir> [--codex] | --compare-catalog-1.5 <1.5.exe>");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --blueprint-offline <r4.json> <evidence-dir> [--codex] | --compare-catalog-1.6 <1.6.exe>");
          return 2;
       }
       try
@@ -69,6 +70,19 @@ internal static partial class Program
             return 0;
          }
          if (args.Contains("--return-take")) throw new ArgumentException("Expected r4.json, active context and --confirmed.");
+         if (args.ElementAtOrDefault(1) == "--blueprint-offline")
+         {
+            if (args is not [_, _, var revision, var directory, .. var flags] || flags is not ([] or ["--codex"]))
+               throw new ArgumentException("Expected r4.json, evidence directory and optional --codex.");
+            var blueprint = new BlueprintCheck(revision, directory);
+            foreach (OfflineCheck phase in new OfflineCheck[] { blueprint.Start, blueprint.Resume })
+            {
+               await RunOffline(exe, phase, blueprint.StateDirectory);
+               if (flags.Length != 0) await CodexIntegration.Run(exe, false, true, phase, blueprint.StateDirectory);
+            }
+            Console.WriteLine($"{checks} checks passed.");
+            return 0;
+         }
          if (args is [_, "--arrangement-offline", var r3, var r4, var evidence, .. var options])
          {
             if (options is not ([] or ["--codex"])) throw new ArgumentException("Expected optional --codex.");
@@ -120,10 +134,10 @@ internal static partial class Program
             await ProjectAssociationCheck.PassivePlayback(exe, args.Length == 3);
             return 0;
          }
-         if (args is [_, "--compare-catalog" or "--compare-catalog-1.1" or "--compare-catalog-1.2" or "--compare-catalog-1.3" or "--compare-catalog-1.4" or "--compare-catalog-1.5", var stable])
+         if (args is [_, "--compare-catalog" or "--compare-catalog-1.1" or "--compare-catalog-1.2" or "--compare-catalog-1.3" or "--compare-catalog-1.4" or "--compare-catalog-1.5" or "--compare-catalog-1.6", var stable])
          {
             int count = args[1] switch { "--compare-catalog" => 66, "--compare-catalog-1.1" => 69, "--compare-catalog-1.2" => 70,
-               "--compare-catalog-1.3" => 72, "--compare-catalog-1.4" => 75, _ => 76 };
+               "--compare-catalog-1.3" => 72, "--compare-catalog-1.4" => 75, "--compare-catalog-1.5" => 76, _ => 77 };
             await ProjectAssociationCheck.CompareCatalog(exe, Path.GetFullPath(stable), count);
             return 0;
          }
@@ -206,7 +220,7 @@ internal static partial class Program
       Check(list.Select(t => (string?)t!["name"]).SequenceEqual(Names), "Expected tool catalog in deterministic order");
       Check(list.All(t => (bool?)t!["inputSchema"]!["additionalProperties"] == false &&
          (bool?)t["annotations"]!["readOnlyHint"] == (ReadOnlyNames.Contains((string?)t["name"]) || CompositionNames.Contains((string?)t["name"]) || (string?)t["name"] is
-            AudioReportCheck.Name or "music_analyze_harmony" or "music_compare_voicings" or "midi_capture_playback" or "project_track_inventory" or "track_create_verify" or "mixconsole_read" or "mixconsole_meters" or "vst_slots" or "vst_parameters" or "vst_parameter_read" or "midi_compose" or "automation_state" or "automation_vst_bindings" or "automation_read_curve" or "arrangement_chain_observe" or "snapshot_get" or "snapshot_compare" or "workflow_status" or "mixing_analyze" or "supervision_read" or "mastering_compare")),
+            AudioReportCheck.Name or BlueprintCheck.Validate or "music_analyze_harmony" or "music_compare_voicings" or "midi_capture_playback" or "project_track_inventory" or "track_create_verify" or "mixconsole_read" or "mixconsole_meters" or "vst_slots" or "vst_parameters" or "vst_parameter_read" or "midi_compose" or "automation_state" or "automation_vst_bindings" or "automation_read_curve" or "arrangement_chain_observe" or "snapshot_get" or "snapshot_compare" or "workflow_status" or "mixing_analyze" or "supervision_read" or "mastering_compare")),
          "Closed schemas and accurate write annotations");
       foreach (var name in Names)
       {
