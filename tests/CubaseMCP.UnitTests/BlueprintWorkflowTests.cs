@@ -6,6 +6,8 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
+using System.IO.Pipes;
+using System.Text;
 using System.Text.Json.Nodes;
 using CubaseMCP.Music;
 using CubaseMCP.Studio;
@@ -31,9 +33,125 @@ public sealed class BlueprintWorkflowTests : IDisposable
       return BlueprintWorkflow.Simulate(document, stage, completed, token);
    }
 
-   private JsonObject Run(bool resume, int limit, BlueprintApproval? approval = null, SimulateBlueprintStage? simulate = null) =>
+   private JsonObject Run(bool resume, int limit, BlueprintApproval? approval = null, SimulateBlueprintStage? simulate = null,
+      CancellationToken? token = null) =>
       new BlueprintWorkflow(new StudioStore(directory.FullName), simulate ?? CountInvocation)
-         .Run(plan, score, approval, id, resume, limit, TestContext.Current.CancellationToken);
+         .Run(plan, score, approval, id, resume, limit, token ?? TestContext.Current.CancellationToken);
+
+   private JsonObject SavedCheckpoint()
+   {
+      var store = new StudioStore(directory.FullName);
+      using var held = store.Lock();
+      return store.Get("blueprint-offline", id.ToString("N"));
+   }
+
+   private void CheckRecovery(JsonObject before, BlueprintApproval? approval, string[] remaining, string[] expectedCalls)
+   {
+      var resumed = Run(true, 3, approval);
+      Assert.Equal("completed", (string?)resumed["status"]);
+      Assert.Equal(remaining, resumed["executedStages"]!.AsArray().Select(s => (string?)s));
+      var receipts = resumed["checkpoint"]!["completedStages"]!.AsArray();
+      Assert.Equal(new[] { "preview", "record", "verify" }, receipts.Select(r => (string?)r!["stageId"]));
+      Assert.All(receipts, r => Assert.Equal(42, (int)r!["noteCount"]!));
+      var previous = before["completedStages"]!.AsArray();
+      for (int i = 0; i < previous.Count; i++) Assert.True(JsonNode.DeepEquals(previous[i], receipts[i]));
+      Assert.Empty(Run(true, 3)["executedStages"]!.AsArray());
+      Assert.True(JsonNode.DeepEquals(resumed["checkpoint"], SavedCheckpoint()));
+      Assert.Equal(expectedCalls, calls);
+   }
+
+   /// <summary>Changes one observed return note and restores the observation before resuming the same run.</summary>
+   [Fact]
+   public void ConflictingReadbackResumesAfterTheExpectedTakeIsRestored()
+   {
+      var before = Run(false, 2, Approval)["checkpoint"]!.AsObject();
+      var original = score.Notes.First(n => n.PartId == "return.bass");
+      var changed = original with { Velocity = original.Velocity == 1 ? 2 : 1 };
+      var observed = score with { Notes = score.Notes.Replace(original, changed) };
+      BlueprintStageReceipt ReadChangedTake(MusicalDocument _, BlueprintStage stage,
+         IReadOnlyDictionary<string, BlueprintStageReceipt> completed, CancellationToken token) =>
+         CountInvocation(observed, stage, completed, token);
+
+      Assert.Equal("simulated_take_mismatch", Assert.Throws<StudioFault>(() => Run(true, 3, simulate: ReadChangedTake)).Message);
+      Assert.True(JsonNode.DeepEquals(before, SavedCheckpoint()));
+      CheckRecovery(before, null, ["verify"], ["preview", "record", "verify", "verify"]);
+   }
+
+   /// <summary>A lost client reply after commit leaves the simulated recording available for verification.</summary>
+   [Fact]
+   public async Task LostClientReplyAfterCommitSkipsRecordingOnResume()
+   {
+      var before = Run(false, 1)["checkpoint"]!.AsObject();
+      var reply = Encoding.UTF8.GetBytes(Run(true, 1, Approval).ToJsonString());
+      await Assert.ThrowsAsync<EndOfStreamException>(() => DropReply(reply, reader => reader.ReadExactly(new byte[reply.Length])));
+      var saved = SavedCheckpoint();
+      Assert.Equal(new[] { "preview", "record" }, saved["completedStages"]!.AsArray().Select(r => (string?)r!["stageId"]));
+      Assert.True(JsonNode.DeepEquals(before["completedStages"]![0], saved["completedStages"]![0]));
+      CheckRecovery(saved, null, ["verify"], ["preview", "record", "verify"]);
+   }
+
+   /// <summary>An incomplete stage receipt leaves record pending and still subject to approval.</summary>
+   [Fact]
+   public async Task DisconnectedStageBeforeCommitResumesFromPreview()
+   {
+      var before = Run(false, 1)["checkpoint"]!.AsObject();
+      byte[] expected = Convert.FromHexString((string)before["completedStages"]![0]!["eventsSha256"]!);
+      void RunWithReadback(Stream reader)
+      {
+         Run(true, 1, Approval, (document, stage, completed, token) =>
+         {
+            var receipt = CountInvocation(document, stage, completed, token);
+            var received = new byte[expected.Length];
+            reader.ReadExactly(received);
+            Assert.Equal(receipt.EventsSha256, Convert.ToHexString(received));
+            return receipt;
+         });
+      }
+      await Assert.ThrowsAsync<EndOfStreamException>(() => DropReply(expected, RunWithReadback));
+      Assert.True(JsonNode.DeepEquals(before, SavedCheckpoint()));
+      Assert.Equal("awaiting_authorization", (string?)Run(true, 3)["status"]);
+      CheckRecovery(before, Approval, ["record", "verify"], ["preview", "record", "record", "verify"]);
+   }
+
+   private static async Task DropReply(byte[] reply, Action<Stream> receive)
+   {
+      using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+      timeout.CancelAfter(TimeSpan.FromSeconds(10));
+      string pipe = "cubasemcp-" + Guid.NewGuid().ToString("N");
+      using var reader = new NamedPipeServerStream(pipe, PipeDirection.In, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+      using var writer = new NamedPipeClientStream(".", pipe, PipeDirection.Out, PipeOptions.Asynchronous);
+      var listening = reader.WaitForConnectionAsync(timeout.Token);
+      await writer.ConnectAsync(timeout.Token);
+      await listening;
+      var reading = Task.Run(() => receive(reader), timeout.Token);
+      try { await writer.WriteAsync(reply.AsMemory(0, reply.Length / 2), timeout.Token); }
+      finally { writer.Close(); }
+      await reading.WaitAsync(timeout.Token);
+   }
+
+   /// <summary>Requests cancellation after computing a stage but before committing its receipt to disk.</summary>
+   [Theory]
+   [InlineData(1)]
+   [InlineData(2)]
+   public void CancelledStageRemainsPendingUntilExplicitResume(int savedStages)
+   {
+      var before = Run(false, savedStages, Approval)["checkpoint"]!.AsObject();
+      using var stop = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+      BlueprintStageReceipt CancelAfterCalculation(MusicalDocument document, BlueprintStage stage,
+         IReadOnlyDictionary<string, BlueprintStageReceipt> completed, CancellationToken token)
+      {
+         var receipt = CountInvocation(document, stage, completed, token);
+         stop.Cancel();
+         return receipt;
+      }
+      var cancelled = Assert.ThrowsAny<OperationCanceledException>(() => Run(true, 3, Approval, CancelAfterCalculation, stop.Token));
+      Assert.Equal(stop.Token, cancelled.CancellationToken);
+      Assert.True(JsonNode.DeepEquals(before, SavedCheckpoint()));
+      if (savedStages == 1)
+         CheckRecovery(before, Approval, ["record", "verify"], ["preview", "record", "record", "verify"]);
+      else
+         CheckRecovery(before, null, ["verify"], ["preview", "record", "verify", "verify"]);
+   }
 
    /// <summary>Counts real simulation calls before and after each r4 stage boundary, including a completed-run retry.</summary>
    [Theory]

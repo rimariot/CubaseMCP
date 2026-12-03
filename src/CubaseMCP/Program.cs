@@ -27,7 +27,8 @@ internal static class Program
    {
       try
       {
-         if (args is ["--preflight-blueprint" or "--run-blueprint-offline", ..]) return RunBlueprintCommand(args);
+         if (args is ["--preflight-blueprint", ..]) return RunBlueprintCommand(args, CancellationToken.None);
+         if (args is ["--run-blueprint-offline", ..]) return RunCancellableBlueprint(args);
          if (args is ["--chord", ..] && args.Length is 6 or 7) return DescribeChord(args);
          if (args is ["--revise-density", var arrangementPath, var densityPath])
          {
@@ -197,8 +198,27 @@ internal static class Program
 
    private const string BlueprintRunUsage = "Usage: CubaseMCP --run-blueprint-offline <arrangement.json> <blueprint.json> <start|resume> <runId:N> <maxStages> [approval.json]";
 
+   /// <summary>Inoltra Ctrl+C alla simulazione locale e rilascia il gestore al termine del comando.</summary>
+   private static int RunCancellableBlueprint(string[] args)
+   {
+      using var stop = new CancellationTokenSource();
+      void Cancel(object? sender, ConsoleCancelEventArgs e)
+      {
+         e.Cancel = true;
+         stop.Cancel();
+      }
+      Console.CancelKeyPress += Cancel;
+      try { return RunBlueprintCommand(args, stop.Token); }
+      catch (OperationCanceledException) when (stop.IsCancellationRequested)
+      {
+         Console.Error.WriteLine("workflow_cancelled");
+         return 2;
+      }
+      finally { Console.CancelKeyPress -= Cancel; }
+   }
+
    /// <summary>Valida o simula il Blueprint prima di aprire il MIDI, usando le stesse sorgenti del preflight.</summary>
-   private static int RunBlueprintCommand(string[] args)
+   private static int RunBlueprintCommand(string[] args, CancellationToken token)
    {
       bool workflow = args[0] == "--run-blueprint-offline";
       if (!workflow && args.Length is not (3 or 4))
@@ -229,7 +249,7 @@ internal static class Program
          }
          var report = workflow
             ? new BlueprintWorkflow(new StudioStore(StudioStore.DefaultRoot), BlueprintWorkflow.Simulate)
-               .Run(blueprint, arrangement.Document, approval, runId, args[3] == "resume", maxStages, CancellationToken.None)
+               .Run(blueprint, arrangement.Document, approval, runId, args[3] == "resume", maxStages, token)
             : blueprint.Preflight(arrangement.Document, approval);
          Console.Error.WriteLine(report.ToJsonString());
          return (string?)report["status"] is "validated" or "completed" ? 0 : 2;

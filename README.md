@@ -4,7 +4,7 @@ CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 77 stru
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 1.7 · Production Workflow Engine | `--preflight-blueprint` controlla revisione, parti, dipendenze e autorizzazioni. `--run-blueprint-offline` salva un checkpoint per fase. Sulle 42 note della ripresa di r4, il riavvio dopo la registrazione simulata esegue solo la verifica. [Esempio di pausa e ripresa](docs/PIANO_1.7.md#secondo-incremento--ripresa-dal-checkpoint) |
+| In sviluppo su `main` | 1.7 · Production Workflow Engine | `--preflight-blueprint` controlla revisione, parti, dipendenze e autorizzazioni. Sulle 42 note di r4, `--run-blueprint-offline` riprende dopo conflitto, disconnessione o cancellazione. Se la presa simulata ha già una ricevuta, esegue solo la verifica. [Casi di recupero](docs/PIANO_1.7.md#terzo-incremento--recupero-dopo-uninterruzione) |
 | Ultima milestone chiusa | 1.6 · Advanced Audio Intelligence | Confronto di finestre stereo con `audio_compare_samples`, misure SuperVision archiviate e ascolto A/B in Artist. [Collaudo MCP](docs/VERIFICA_1.6_MCP.md) · [Verbale di ascolto](docs/VERIFICA_1.6_ASCOLTO.md) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -106,7 +106,7 @@ dotnet build CubaseMCP.slnx -c Release -m:1
 dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --no-build
 ```
 
-La suite xUnit verifica il preflight e la ripresa del Blueprint, le misure audio, il formato SysEx, le risposte obsolete o incompatibili, il ripristino della connessione e l’installazione del driver. Per riprendere la simulazione in un nuovo processo, passare al comando `--run-blueprint-offline` la modalità `resume`, lo stesso ID e lo stesso archivio. Per il collaudo di integrazione con un progetto aperto il runner accetta `--require-bridge`. [Prova offline 1.7](docs/PIANO_1.7.md) · [Collaudo completo della release 1.0](docs/VERIFICA_1.0.md)
+La suite xUnit verifica il preflight e la ripresa del Blueprint, le misure audio, il formato SysEx, le risposte obsolete o incompatibili, il ripristino della connessione e l’installazione del driver. Per interrompere la simulazione locale, premere **Ctrl+C**. Per riprenderla, usare `--run-blueprint-offline` con `resume`, lo stesso ID, la stessa partitura e lo stesso archivio. In caso di conflitto, ripristinare prima la condizione attesa. Se manca ancora la ricevuta della presa, fornire di nuovo l’approvazione simulata. Per il collaudo di integrazione con un progetto aperto il runner accetta `--require-bridge`. [Prova offline 1.7](docs/PIANO_1.7.md) · [Collaudo completo della release 1.0](docs/VERIFICA_1.0.md)
 
 Il runner in `tests/CubaseMCP.Tests` esegue i test di integrazione su pipe reali e confronta i conteggi con chiamate WinMM indipendenti. Con `--codex` registra il server in una directory temporanea e lo invoca tramite l'app-server in una sessione effimera. [Interfaccia app-server](https://developers.openai.com/codex/app-server/)
 

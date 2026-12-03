@@ -72,3 +72,18 @@ Il 3 dicembre 2026 tre processi Native AOT Windows x64 hanno prodotto i risultat
 ```powershell
 dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --filter-class CubaseMCP.UnitTests.BlueprintWorkflowTests
 ```
+
+## Terzo incremento · Recupero dopo un’interruzione
+
+Il checkpoint dello stesso run determina quali fasi riprendere. Il comando locale inoltra Ctrl+C o Ctrl+Break alla simulazione. Dopo il calcolo della fase e prima di salvare la ricevuta, il workflow controlla di nuovo la richiesta di cancellazione. Una volta iniziato il salvataggio atomico, la scrittura procede fino in fondo. Quando il comando rileva la cancellazione, scrive `workflow_cancelled` su STDERR ed esce con codice 2.
+
+| Interruzione provata su r4 | Ricevute già salvate | Esito della ripresa |
+| --- | --- | --- |
+| Una nota del basso osservato ha una velocity diversa da quella della presa | `preview`, `record` | La verifica segnala `simulated_take_mismatch`. Ripristinata l’osservazione corretta, viene rieseguita solo `verify`. |
+| La pipe si chiude a metà del riscontro di `record` | `preview` | `record` rimane in attesa di approvazione. Con l’approvazione simulata, il run completa `record` e `verify`. |
+| Il client riceve solo metà della risposta dopo il salvataggio di `record` | `preview`, `record` | Un nuovo processo o una nuova istanza può consultare lo stesso checkpoint. Resta da eseguire solo `verify`. |
+| Il token viene cancellato a calcolo finito, prima del salvataggio di `record` oppure `verify` | Tutte le fasi precedenti | La fase interrotta rimane pendente. Alla ripresa, lo stesso run riparte da quella fase. |
+
+Il 3 dicembre 2026 xUnit ha verificato questi cinque casi con il Blueprint delle 42 note di r4, un archivio su disco e una nuova istanza del workflow per ogni ripresa. I contatori delle invocazioni e il confronto delle ricevute confermano che ogni fase già completata viene saltata. Una chiamata ulteriore a workflow completato esegue zero fasi. La disconnessione usa una named pipe locale chiusa durante il trasferimento. La suite completa ha superato 307 test. Il comando xUnit della sezione precedente esegue tutti i 12 casi della classe. [Prove di conflitto, disconnessione e cancellazione](../tests/CubaseMCP.UnitTests/BlueprintWorkflowTests.cs)
+
+In una prova separata, l’EXE Native AOT ha ricevuto il segnale Windows Ctrl+Break dopo il checkpoint di `preview`. È uscito con codice 2. Al riavvio ha eseguito `record` e `verify`. In un’altra prova, il tentativo di ripresa con r3 ha restituito `musical_document_mismatch` e ha conservato l’impronta del checkpoint. Con r4 l’EXE ha ripreso dalla sola `verify`. I rapporti nativi e il risultato xUnit si trovano in `artifacts/1.7/recupero`. Registrazione e ritorno MIDI sono simulati in tutte queste prove.

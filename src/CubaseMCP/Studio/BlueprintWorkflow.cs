@@ -70,6 +70,8 @@ internal sealed class BlueprintWorkflow(StudioStore store, SimulateBlueprintStag
 
          var receipt = simulate(score, stage, completed, token);
          CheckReceipt(receipt, stage);
+         // Da questo controllo al salvataggio atomico il commit della fase procede fino in fondo.
+         token.ThrowIfCancellationRequested();
          checkpoint["completedStages"]!.AsArray().Add(JsonSerializer.SerializeToNode(receipt, BlueprintJsonContext.Default.BlueprintStageReceipt));
          store.Save(checkpoint);
          completed.Add(stage.Id, receipt);
