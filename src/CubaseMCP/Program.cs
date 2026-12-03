@@ -27,7 +27,7 @@ internal static class Program
    {
       try
       {
-         if (args is ["--preflight-blueprint", ..]) return PreflightBlueprint(args);
+         if (args is ["--preflight-blueprint" or "--run-blueprint-offline", ..]) return RunBlueprintCommand(args);
          if (args is ["--chord", ..] && args.Length is 6 or 7) return DescribeChord(args);
          if (args is ["--revise-density", var arrangementPath, var densityPath])
          {
@@ -172,6 +172,7 @@ internal static class Program
          if (args.Length != 0)
          {
             Console.Error.WriteLine("Usage: CubaseMCP --preflight-blueprint <arrangement.json> <blueprint.json> [approval.json]");
+            Console.Error.WriteLine(BlueprintRunUsage);
             Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --vary-rhythm <file.json> <query.json> | --assemble-phrase <motif.json> <variant.json> | --compose-brief <brief.json> | --arrange-theme <motif.json> <variation.json> [velocity-edit.json] [--transition] | --revise-density <arrangement.json> <density-edit.json> | --analyze-harmony <file.json> <startTick> <endTick> | --voice-leading <file.json> <query.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
             return 1;
          }
@@ -194,12 +195,23 @@ internal static class Program
       }
    }
 
-   /// <summary>Risolve il Blueprint con la partitura archiviata e le autorizzazioni di simulazione, prima di aprire il MIDI.</summary>
-   private static int PreflightBlueprint(string[] args)
+   private const string BlueprintRunUsage = "Usage: CubaseMCP --run-blueprint-offline <arrangement.json> <blueprint.json> <start|resume> <runId:N> <maxStages> [approval.json]";
+
+   /// <summary>Valida o simula il Blueprint prima di aprire il MIDI, usando le stesse sorgenti del preflight.</summary>
+   private static int RunBlueprintCommand(string[] args)
    {
-      if (args.Length is not (3 or 4))
+      bool workflow = args[0] == "--run-blueprint-offline";
+      if (!workflow && args.Length is not (3 or 4))
       {
          Console.Error.WriteLine("Expected --preflight-blueprint <arrangement.json> <blueprint.json> [approval.json].");
+         return 1;
+      }
+      Guid runId = default;
+      int maxStages = 0;
+      if (workflow && (args.Length is not (6 or 7) || args[3] is not ("start" or "resume") ||
+         !Guid.TryParseExact(args[4], "N", out runId) || !int.TryParse(args[5], out maxStages) || maxStages < 1))
+      {
+         Console.Error.WriteLine(BlueprintRunUsage);
          return 1;
       }
       try
@@ -210,16 +222,19 @@ internal static class Program
          var json = BlueprintJsonContext.Default;
          var blueprint = JsonSerializer.Deserialize(plan, json.ProductionBlueprint) ?? throw new JsonException("Missing blueprint.");
          BlueprintApproval? approval = null;
-         if (args.Length == 4)
+         if (args.Length == (workflow ? 7 : 4))
          {
-            using var file = File.OpenRead(args[3]);
+            using var file = File.OpenRead(args[^1]);
             approval = JsonSerializer.Deserialize(file, json.BlueprintApproval) ?? throw new JsonException("Missing approval.");
          }
-         var report = blueprint.Preflight(arrangement.Document, approval);
+         var report = workflow
+            ? new BlueprintWorkflow(new StudioStore(StudioStore.DefaultRoot), BlueprintWorkflow.Simulate)
+               .Run(blueprint, arrangement.Document, approval, runId, args[3] == "resume", maxStages, CancellationToken.None)
+            : blueprint.Preflight(arrangement.Document, approval);
          Console.Error.WriteLine(report.ToJsonString());
-         return (string?)report["status"] == "validated" ? 0 : 2;
+         return (string?)report["status"] is "validated" or "completed" ? 0 : 2;
       }
-      catch (Exception ex) when (ex is JsonException or ArgumentException)
+      catch (Exception ex) when (ex is JsonException or ArgumentException or StudioFault)
       {
          Console.Error.WriteLine(ex.Message);
          return 1;

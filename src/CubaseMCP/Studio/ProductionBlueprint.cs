@@ -133,4 +133,5 @@ internal sealed record ProductionBlueprint(int SchemaVersion, string BlueprintId
    AllowDuplicateProperties = false)]
 [JsonSerializable(typeof(ProductionBlueprint))]
 [JsonSerializable(typeof(BlueprintApproval))]
+[JsonSerializable(typeof(BlueprintStageReceipt[]))]
 internal partial class BlueprintJsonContext : JsonSerializerContext;

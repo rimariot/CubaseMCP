@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-12-03
 // Conserva snapshot e giornali locali tramite sostituzione atomica e lock tra processi.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -42,7 +42,7 @@ internal sealed class StudioStore(string root)
    }
 
    /// <summary>Scrive e scarica il file temporaneo prima della sostituzione nella stessa directory.</summary>
-   internal void Save(JsonObject record)
+   internal void Save(JsonObject record, bool overwrite = true)
    {
       string path = PathFor((string)record["kind"]!, (string)record["id"]!);
       string temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -55,8 +55,9 @@ internal sealed class StudioStore(string root)
             writer.Flush();
             stream.Flush(true);
          }
-         File.Move(temp, path, true);
+         File.Move(temp, path, overwrite);
       }
+      catch (IOException ex) when (!overwrite && (ex.HResult & 0xffff) is 80 or 183) { throw new StudioFault("record_already_exists"); }
       finally { File.Delete(temp); }
    }
 

@@ -41,3 +41,34 @@ $report = Get-Content -Raw "$lab/preflight.json" | ConvertFrom-Json
 Il 3 dicembre 2026 il binario Native AOT Windows x64 ha restituito, nell’ordine, `validated`, `awaiting_authorization` e `blocked_by_dependency`. Con l’approvazione simulata della sola fase `record`, tutte e tre le fasi hanno superato il preflight. Passando r3 è stato rilevato `musical_document_mismatch`. STDOUT è rimasto vuoto in tutti e tre i casi. Le evidenze locali sono in `artifacts/1.7/preflight`.
 
 La suite completa ha superato 295 test xUnit. La build Release ha generato la documentazione XML. Il confronto con l’EXE della 1.6 ha confermato le 77 definizioni MCP complete nello stesso ordine su `2025-11-25` e `2026-07-28`.
+
+## Secondo incremento · Ripresa dal checkpoint
+
+Il comando locale `--run-blueprint-offline` simula le fasi del piano sulla partitura archiviata. Dopo ogni fase salva ID, capacità, numero di note e SHA-256 degli eventi ordinati delle parti richieste. Per la ripresa di r4, `verify` confronta l’impronta delle 42 note attese con la ricevuta di `record` letta dal checkpoint. Entrambe le operazioni avvengono offline.
+
+Lo stesso ID di esecuzione identifica il checkpoint anche dopo la chiusura del processo. L’archivio usa il lock e la sostituzione atomica di `StudioStore`. All’avvio di `resume` vengono ricontrollati la partitura, l’impronta del piano e le dipendenze delle ricevute. Le autorizzazioni di simulazione valgono per le fasi ancora da avviare. Se il processo si interrompe durante un calcolo, la ripresa parte dall’ultima ricevuta salvata. Gli effetti della simulazione consistono nelle sole ricevute su disco.
+
+### Ripetere la prova su r4
+
+Usare l’EXE compilato da questo incremento, r4 e il file di approvazione simulata preparati con i comandi precedenti. In PowerShell, `$env:CUBASEMCP_STATE_DIR` seleziona l’archivio di prova. Il limite numerico indica quante nuove fasi può eseguire ciascuna invocazione.
+
+```powershell
+$env:CUBASEMCP_STATE_DIR = Join-Path (Resolve-Path $lab) 'studio'
+$id = [Guid]::NewGuid().ToString('N')
+$plan = "$corpus/four-section-return-blueprint.json"
+& $exe --run-blueprint-offline "$lab/r4.json" $plan start  $id 2 "$lab/simulated-approval.json"
+& $exe --run-blueprint-offline "$lab/r4.json" $plan resume $id 3
+& $exe --run-blueprint-offline "$lab/r4.json" $plan resume $id 3
+```
+
+| Avvio dell’EXE | Esito | Fasi eseguite in questa chiamata | Ricevute nel checkpoint |
+| --- | --- | --- | --- |
+| Inizio con limite 2 | `paused`, codice 2 | `preview`, `record` | `preview`, `record` |
+| Ripresa | `completed`, codice 0 | `verify` | `preview`, `record`, `verify` |
+| Ripresa dopo il completamento | `completed`, codice 0 | Nessuna | Stesse tre ricevute |
+
+Il 3 dicembre 2026 tre processi Native AOT Windows x64 hanno prodotto i risultati della tabella, con STDOUT vuoto e rapporti JSON su STDERR. Il checkpoint ha conservato lo stesso SHA-256 nell’ultimo passaggio. I sette casi xUnit dedicati contano le invocazioni anche dopo una pausa alla prima fase, un’interruzione durante la verifica, un’approvazione mancante e una ripresa concorrente. Controllano inoltre il rifiuto di un piano o documento diverso e di ricevute incoerenti. La suite completa ha superato 302 test. Le evidenze locali sono in `artifacts/1.7/checkpoint`. [Implementazione](../src/CubaseMCP/Studio/BlueprintWorkflow.cs) · [Test di ripresa](../tests/CubaseMCP.UnitTests/BlueprintWorkflowTests.cs)
+
+```powershell
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --filter-class CubaseMCP.UnitTests.BlueprintWorkflowTests
+```

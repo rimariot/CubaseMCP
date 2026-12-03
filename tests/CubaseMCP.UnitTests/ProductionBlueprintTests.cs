@@ -23,7 +23,8 @@ public sealed class ProductionBlueprintTests
       return JsonSerializer.Deserialize(file, type)!;
    }
 
-   private static readonly MusicalDocument Score = R4();
+   /// <summary>Reproducible r4 score shared by the preflight and checkpoint tests.</summary>
+   internal static readonly MusicalDocument Score = R4();
 
    private static MusicalDocument R4()
    {
@@ -33,7 +34,8 @@ public sealed class ProductionBlueprintTests
          .ReviseDensity(Read("four-section-return-density", json.DensityEdit)).Document;
    }
 
-   private static ProductionBlueprint Plan() => Read("four-section-return-blueprint", BlueprintJsonContext.Default.ProductionBlueprint);
+   /// <summary>Reads a fresh copy of the archived return blueprint for each test.</summary>
+   internal static ProductionBlueprint Plan() => Read("four-section-return-blueprint", BlueprintJsonContext.Default.ProductionBlueprint);
 
    /// <summary>Resolves out-of-order stages and the two return parts, and propagates a missing recording approval.</summary>
    [Fact]
