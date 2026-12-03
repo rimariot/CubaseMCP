@@ -129,3 +129,24 @@ $observedContext = Read-Host 'Contesto MCP appena osservato sulla copia'
 & $runner $exe --production-routing-lab $score $plan $observedContext "$lab/mcp.json"
 & $exe --check-production-routing $score $plan $observedContext 2> "$lab/preflight.json"
 ```
+
+## Quarto incremento · Routing delle quattro voci
+
+Il 4 dicembre 2026 è stata preparata in Artist la copia locale `artifacts/2.0/neon-dreams-routing/Progetto/Neon Dreams r4 - Routing.cpr`, partendo dal CPR salvato di «Ascolto ripresa 1.6» e dai suoi media. All’apertura è stata scelta la nuova cartella di lavoro. L’autorizzazione copriva le porte loopMIDI 3 e 4, le due nuove tracce e il tempo della copia. Il CPR contiene anche le parti preesistenti di laboratorio, visibili su MIDI 01 e MIDI 02. La partitura r4 è il documento di riferimento per verificare il routing. La presa e l’ascolto della r4 restano da eseguire.
+
+| Voce r4 | Traccia in Artist | Ingresso dedicato | Canale riletto | Uscita riletta |
+| --- | --- | --- | ---: | --- |
+| Pad | MIDI 01 | CubaseMCP Notes 1 | 1 | CubaseMCP Playback |
+| Basso | MIDI 02 | CubaseMCP Notes 2 | 2 | CubaseMCP Playback |
+| Lead | Neon Dreams Lead | CubaseMCP Notes 3 | 3 | CubaseMCP Playback |
+| Arpeggiatore | Neon Dreams Arp | CubaseMCP Notes 4 | 4 | CubaseMCP Playback |
+
+WinMM ha enumerato ciascuna porta di invio una sola volta. Il comando `transport_set_tempo` ha impostato e riletto 110 BPM. Dopo il passaggio al banco successivo, `track_create` ha richiesto una traccia MIDI per volta e `track_create_verify` ha identificato ciascuna nuova traccia. La scrittura delle porte per nome via DirectAccess ha restituito `routing_mismatch`. Gli ingressi e l’uscita del lead sono stati selezionati nell’Inspector. L’arpeggiatore ha ereditato l’uscita. Il bridge ha riletto entrambi i percorsi e impostato i canali 3 e 4. Il ritorno verificato è MIDI. L’assegnazione agli strumenti per l’ascolto resta aperta.
+
+### Verifica dopo la riapertura
+
+Il client MCP ha restituito `prepared` dopo la configurazione. Il CPR è stato chiuso, riaperto dal menu dei progetti recenti e identificato dal titolo della finestra. Il contesto del bridge è cambiato. Artist ha riarmato automaticamente l’arpeggiatore selezionato. È stato selezionato il canale effetti e la copia è stata salvata con tutte le tracce disarmate.
+
+Nel nuovo contesto il client MCP e, in un processo distinto, il comando Native AOT `--check-production-routing` hanno riletto quattro destinazioni univoche con gli stessi ID del primo controllo. Entrambi hanno restituito `prepared`, quattro `targets` ordinati per canale e zero blocchi. Il banco completo comprendeva nove tracce, tutte con armamento e monitor spenti. Il trasporto era fermo a 110 BPM con registrazione e ciclo disattivati. La CLI ha restituito codice 0 e STDOUT vuoto. Sono passati **417 test xUnit** in Release, inclusi i casi di destinazione assente e ambigua.
+
+Le evidenze locali sono in `artifacts/2.0/neon-dreams-routing`. `mcp.json` contiene la prima verifica, `riapertura.json` e `preflight.json` le letture successive, `suite.trx` i test. Il CPR finale ha SHA-256 `0DBDB8B077DF1D4D4FEDB5F505D7CF1A3532BE569A4C2A450FE5D90FCF068EC8`. Il CPR di origine ha conservato l’impronta `A5A9D7510231280A851198F3F7479797BD33FAE887EFAA90111AA009A6369B90`. Per ripetere la verifica si usano i comandi del terzo incremento con il contesto appena letto sulla copia aperta.
