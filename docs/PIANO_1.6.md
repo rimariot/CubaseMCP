@@ -4,7 +4,7 @@
 
 ## Primo incremento · Misura di un segnale stereo noto
 
-**Caso di accettazione offline.** Quanto cambiano i livelli dei due canali quando si dimezza l’ampiezza? A Cubase chiuso, xUnit costruirà in memoria due finestre stereo di un secondo. La sorgente del rapporto sarà il segnale sintetico del test. Frequenza di campionamento, canali, intervallo di campioni, unità e disponibilità di ciascuna metrica dovranno accompagnare i risultati. Il caso usa soltanto dati numerici in memoria.
+**Caso di accettazione offline.** Quanto cambiano i livelli dei due canali quando si dimezza l’ampiezza? A Cubase chiuso, xUnit costruisce in memoria due finestre stereo di un secondo. Il rapporto identifica il segnale sintetico del test come fonte e riporta frequenza di campionamento, canali, intervallo in frame, fondo scala, unità e disponibilità di ciascuna metrica.
 
 **Ingresso riproducibile.** Usare 48.000 frame a 48 kHz, intervallo `[0, 48000)`, due canali in fase e fondo scala lineare pari a 1. Per l’indice di frame `n`, porre `s = sin(2π × 1000 × n / 48000)`. In A i campioni sinistro e destro sono `0,5 × s` e `0,25 × s`. In B dimezzare entrambi i canali di A. La finestra contiene esattamente 1.000 periodi e include i massimi della sinusoide.
 
@@ -22,6 +22,21 @@ Gli attesi usano `20 × log10(ampiezza)` per il picco e `ampiezza / √2` per l�
 1. **Misure per canale.** Confrontare i dodici valori della tabella con tolleranza assoluta di 0,001 dB. Attesi zero campioni a fondo scala (`|x| ≥ 1`) su ciascun canale. La correlazione stereo di Pearson sull’intera finestra è +1 in entrambi i passaggi, con tolleranza di 0,000001.
 2. **Confronto A/B.** Per ciascun canale B − A deve dare −6,0206 dB sia per il picco sia per l’RMS e 0 dB per la cresta. Ripetendo il calcolo sugli stessi campioni devono coincidere misure, metadati di fonte ed esito del confronto. Se B dichiara una frequenza di campionamento diversa, il confronto deve indicare l’incompatibilità e omettere i delta.
 3. **Silenzio e metriche mancanti.** Sostituire entrambi i canali con zeri. Picco e RMS lineari devono valere zero. Per i livelli logaritmici, la cresta e la correlazione, il rapporto JSON deve dare un valore nullo con la ragione fisica pertinente (silenzio o varianza nulla). Per tutti i passaggi, loudness integrato in LUFS e true peak in dBTP devono risultare indisponibili con l’indicazione che questa analisi calcola picco dei campioni e RMS. Il silenzio e una misura indisponibile devono essere distinguibili.
+
+### Collaudo offline del 3 dicembre 2026
+
+I sette casi xUnit dedicati sono passati a Cubase Artist chiuso. I dodici livelli della tabella rientrano nella tolleranza di 0,001 dB. Su entrambi i canali, B − A vale −6,0206 dB per picco e RMS e 0 dB per la cresta. Entrambe le finestre hanno correlazione +1 entro 0,000001 e zero campioni a fondo scala. Ricalcolando A e B dagli stessi buffer si ottiene un rapporto JSON identico. [Test xUnit](../tests/CubaseMCP.UnitTests/StereoSampleMeasurementTests.cs)
+
+Nel silenzio, picco e RMS lineari valgono zero. Per i livelli in dBFS e la cresta il valore è `null` con motivo `silence`. Per la correlazione il motivo è `zero_variance`, anche quando un solo canale è costante. Loudness integrato (LUFS) e true peak (dBTP) riportano sempre `available: false`, valore `null` e motivo `sample_peak_and_rms_only`. Il confronto con B a 44,1 kHz restituisce `sample_rate_mismatch` e omette i delta. Anche uno scarto di un frame nell’inizio o nella lunghezza rende le finestre incompatibili. [Analisi e rapporto JSON](../src/CubaseMCP/Studio/StereoSampleMeasurement.cs)
+
+Il primo comando ripete i sette casi dalla radice del repository con .NET 10. Il secondo esegue la suite completa, che nel collaudo ha superato tutti i 260 test.
+
+```powershell
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --filter-class CubaseMCP.UnitTests.StereoSampleMeasurementTests
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --no-build
+```
+
+La build Release ha generato la documentazione XML del modulo e dei test. In una prova separata, il client di integrazione ha avviato il server Native AOT Windows x64 e superato 114 controlli di protocollo con `--expect-aot` e `CUBASEMCP_STATE_DIR` impostata su `artifacts/1.6/test-state`. La prova delle misure audio è la suite xUnit sopra indicata.
 
 ## Incrementi successivi
 
