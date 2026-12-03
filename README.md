@@ -4,7 +4,7 @@ CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 79 stru
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 1.8 · AI Creative Composer, primo incremento | Il comando locale `--harmonize-brief` propone due accompagnamenti per la stessa melodia. In *Curva in Re* il Re finale è la fondamentale di Re minore nella prima partitura e la quinta di Sol maggiore nella seconda. [Brief, partiture e prova](docs/PIANO_1.8.md) |
+| In sviluppo su `main` | 1.8 · AI Creative Composer, secondo incremento | Dopo `--harmonize-brief`, il comando locale `--revise-harmony` cambia l’accordo di una battuta in una proposta. In *Curva in Re* la battuta 2 di «aperta» passa da Sol maggiore a Do maggiore. [Revisione e confronto delle note](docs/PIANO_1.8.md#secondo-incremento--revisione-di-una-battuta) |
 | Ultima milestone chiusa | 1.7 · Production Workflow Engine | Da Codex puoi validare il Blueprint e riprendere la simulazione offline. Sulle 42 note di r4, dopo il riavvio del server, il workflow legge le ricevute di `preview` e `record` ed esegue solo `verify`. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-17-nel-perimetro-offline) · [Collaudo](docs/PIANO_1.7.md#quarto-incremento--workflow-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 

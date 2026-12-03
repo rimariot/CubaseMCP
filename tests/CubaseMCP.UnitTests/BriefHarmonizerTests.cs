@@ -2,7 +2,7 @@
 // Author: Riccardo Mariotti
 // Created: 2026-12-03
 // Last-Modified: 2026-12-03
-// Checks the two Dorian harmonizations, preserved theme, durations, ties and register constraints.
+// Checks the Dorian harmonizations, scoped revisions, preserved notes and register constraints.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
@@ -24,6 +24,8 @@ public sealed class BriefHarmonizerTests
 
    private static CompositionBrief Melody() => Read("brief", MusicJsonContext.Default.CompositionBrief);
    private static HarmonizationBrief Harmony() => Read("harmony", MusicJsonContext.Default.HarmonizationBrief);
+
+   private static HarmonyEdit Edit() => Read("harmony-edit", MusicJsonContext.Default.HarmonyEdit);
 
    /// <summary>Checks every sounding triad against a reference score, including attacks, length, velocity and channel.</summary>
    [Theory]
@@ -133,5 +135,97 @@ public sealed class BriefHarmonizerTests
          _ => brief with { SchemaVersion = 2 }
       };
       Assert.Throws<ArgumentException>(() => BriefHarmonizer.Compose(Melody(), brief, TestContext.Current.CancellationToken));
+   }
+
+   /// <summary>Checks every pitch change and traces the replacement triad to its sounding melody events.</summary>
+   [Fact]
+   public void RevisionChangesOnlyTheThreePitchesOfTheOpenSecondBar()
+   {
+      var token = TestContext.Current.CancellationToken;
+      var source = BriefHarmonizer.Compose(Melody(), Harmony(), token);
+      var before = source.Alternatives[1];
+      var after = BriefHarmonizer.Revise(source, Edit()).Alternatives[1];
+      var diff = DocumentReview.Compare(before.Document, after.Document, token);
+      Assert.Equal("curva-in-re.aperta", (string?)diff["documentId"]);
+      Assert.Equal((1, 2), ((int)diff["beforeRevision"]!, (int)diff["afterRevision"]!));
+      Assert.Empty(diff["documentChanges"]!.AsObject());
+      var changes = diff["events"]!.AsArray();
+      Assert.Equal(new[] { "bar2.harmony.n1", "bar2.harmony.n2", "bar2.harmony.n3" }, changes.Select(e => (string?)e!["eventId"]));
+      Assert.All(changes, e =>
+      {
+         Assert.Equal("modified", (string?)e!["kind"]);
+         Assert.Equal("pitch", Assert.Single(e["fields"]!.AsObject()).Key);
+      });
+      Assert.Equal(new[] { 43, 47, 50 }, changes.Select(e => (int)e!["fields"]!["pitch"]!["before"]!));
+      Assert.Equal(new[] { 48, 52, 55 }, changes.Select(e => (int)e!["fields"]!["pitch"]!["after"]!));
+      Assert.Equal(new[] { 3, 7, 3, 4 }, after.Bars.Select(b => b.Degree));
+      var bar = after.Bars[1];
+      Assert.Equal(("bar2", "C", "Major", "requested_degree", 600, 1440),
+         (bar.MelodyPartId, bar.Root, bar.Quality, bar.Reason, bar.ChordToneTicks, bar.MelodyTicks));
+      Assert.Equal(new[] { "bar2.n1", "bar2.n3" }, bar.ChordToneEventIds);
+   }
+
+   /// <summary>Compares all performed melody notes, all three protected bars and the other complete alternative.</summary>
+   [Fact]
+   public void RevisionPreservesTheMelodyProtectedBarsAndTonicProposal()
+   {
+      var token = TestContext.Current.CancellationToken;
+      var json = MusicJsonContext.Default;
+      string baseline = JsonSerializer.Serialize(BriefHarmonizer.Compose(Melody(), Harmony(), token), json.HarmonizationResult);
+      var source = JsonSerializer.Deserialize(baseline, json.HarmonizationResult)!;
+      var result = BriefHarmonizer.Revise(source, Edit());
+      Assert.Equal(baseline, JsonSerializer.Serialize(source, json.HarmonizationResult));
+      Assert.Equal(JsonSerializer.Serialize(source.Alternatives[0], json.HarmonizedPhrase),
+         JsonSerializer.Serialize(result.Alternatives[0], json.HarmonizedPhrase));
+      var before = source.Alternatives[1];
+      var after = result.Alternatives[1];
+      var originalTheme = DocumentReview.Preview(source.Melody.Document, token).Events;
+      var priorEvents = DocumentReview.Preview(before.Document, token).Events;
+      var revisedEvents = DocumentReview.Preview(after.Document, token).Events;
+      Assert.Equal(16, originalTheme.Length);
+      Assert.Equal(originalTheme, revisedEvents.Where(n => n.VoiceId == "lead"));
+      // Finestra semiaperta della seconda battuta in 3/4 a 480 PPQ.
+      var protectedEvents = priorEvents.Where(n => n.Tick < 1440 || n.Tick >= 2880).ToArray();
+      Assert.Equal(21, protectedEvents.Length);
+      Assert.Equal(protectedEvents, revisedEvents.Where(n => n.Tick < 1440 || n.Tick >= 2880));
+      Assert.Equal(before.Bars.Where(b => b.MelodyPartId != "bar2"), after.Bars.Where(b => b.MelodyPartId != "bar2"));
+   }
+
+   /// <summary>Checks revision binding, an already applied choice and a follow-up that keeps the earlier change.</summary>
+   [Fact]
+   public void SubsequentEditsUseTheSelectedCurrentScore()
+   {
+      var token = TestContext.Current.CancellationToken;
+      var first = BriefHarmonizer.Revise(BriefHarmonizer.Compose(Melody(), Harmony(), token), Edit());
+      Assert.Throws<ArgumentException>(() => BriefHarmonizer.Revise(first, Edit()));
+      var current = Edit() with { BaseRevision = 2 };
+      Assert.Same(first, BriefHarmonizer.Revise(first, current));
+      var next = BriefHarmonizer.Revise(first, current with { Bar = 1, Degree = 4 });
+      Assert.Equal(3, next.Alternatives[1].Document.Revision);
+      Assert.Equal(new[] { 4, 7, 3, 4 }, next.Alternatives[1].Bars.Select(b => b.Degree));
+      var tonic = BriefHarmonizer.Revise(next, new("curva-in-re.tonica", 1, 2, 1));
+      Assert.Equal(2, tonic.Alternatives[0].Document.Revision);
+      Assert.Same(next.Alternatives[1], tonic.Alternatives[1]);
+   }
+
+   /// <summary>Rejects edits outside the selected score, bar, palette or cadence.</summary>
+   [Theory]
+   [InlineData("curva-in-re", 2, 7)]
+   [InlineData("curva-in-re.aperta", 0, 7)]
+   [InlineData("curva-in-re.aperta", 5, 7)]
+   [InlineData("curva-in-re.aperta", 2, 2)]
+   [InlineData("curva-in-re.aperta", 4, 7)]
+   public void RevisionRejectsUnknownOrLockedTargets(string documentId, int bar, int degree)
+   {
+      var source = BriefHarmonizer.Compose(Melody(), Harmony(), TestContext.Current.CancellationToken);
+      Assert.Throws<ArgumentException>(() => BriefHarmonizer.Revise(source, new(documentId, 1, bar, degree)));
+   }
+
+   /// <summary>Checks the register on the requested degree even when the previous chord fits.</summary>
+   [Fact]
+   public void RevisionRejectsAnUnplayableReplacement()
+   {
+      var source = BriefHarmonizer.Compose(Melody(), Harmony() with { MinPitch = 38, MaxPitch = 54 }, TestContext.Current.CancellationToken);
+      Assert.Throws<ArgumentException>(() => BriefHarmonizer.Revise(source, Edit()));
    }
 }

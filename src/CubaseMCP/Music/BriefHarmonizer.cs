@@ -28,7 +28,7 @@ internal sealed record HarmonizedPhrase(string Id, MusicalDocument Document, Imm
 internal sealed record HarmonizationResult(BriefComposition Melody, HarmonizationBrief Harmony, ImmutableArray<HarmonizedPhrase> Alternatives);
 
 /// <summary>Realizza triadi diatoniche in stato fondamentale conservando la frase originale.</summary>
-internal static class BriefHarmonizer
+internal static partial class BriefHarmonizer
 {
    /// <summary>Genera due partiture distinte dal medesimo tema e conserva le provenienze degli eventi melodici.</summary>
    internal static HarmonizationResult Compose(CompositionBrief melody, HarmonizationBrief harmony, CancellationToken token = default)
@@ -49,16 +49,38 @@ internal static class BriefHarmonizer
       }
 
       var source = BriefComposer.Compose(melody, token);
-      var tonic = SpelledPitch.Parse(melody.Tonic);
-      // Calcola le triadi in un'ottava centrale. Il registro effettivo viene scelto per battuta.
-      var reference = new SpelledPitch(tonic.Name, tonic.Octave + 4 - tonic.Midi / 12);
-      var scale = new MusicalScale(reference, ScalePattern.Find(melody.Mode)!);
+      var scale = ReferenceScale(melody);
       var chords = harmony.Alternatives.SelectMany(p => p.Degrees).Distinct().ToDictionary(d => d, d => TertianChord.FromDegree(scale, d, 3));
       var notesByPart = source.Document.Notes.ToLookup(n => n.PartId);
       var proposals = harmony.Alternatives.Select(p => Realize(source.Document, notesByPart, chords, harmony, p, token)).ToImmutableArray();
       if (proposals[0].Bars.Select(b => b.Degree).SequenceEqual(proposals[1].Bars.Select(b => b.Degree)))
          throw new ArgumentException("The two palettes yield the same progression for this melody.");
       return new(source, harmony, proposals);
+   }
+
+   private static MusicalScale ReferenceScale(CompositionBrief melody)
+   {
+      var tonic = SpelledPitch.Parse(melody.Tonic);
+      // Calcola le triadi in un'ottava centrale. Il registro effettivo viene scelto per battuta.
+      var reference = new SpelledPitch(tonic.Name, tonic.Octave + 4 - tonic.Midi / 12);
+      return new(reference, ScalePattern.Find(melody.Mode) ?? throw new ArgumentException("Unknown scale in melody brief."));
+   }
+
+   /// <summary>Riscontro armonico e altezze della triade ordinata dal basso verso l'acuto.</summary>
+   private sealed record VoicedChord(BarHarmony Evidence, int[] Pitches);
+
+   private static VoicedChord? VoiceChord(MusicalNote[] theme, HarmonizationBrief harmony, int degree, TertianChord chord, string reason)
+   {
+      int ceiling = Math.Min(harmony.MaxPitch, theme.Min(n => n.Pitch) - 1);
+      // Posizione più acuta in stato fondamentale che rispetti sia il registro sia la melodia.
+      int top = chord.Tones[^1].Midi;
+      int targetTop = ceiling - ((ceiling - top) % 12 + 12) % 12;
+      int shift = targetTop - top;
+      if (chord.Bass.Midi + shift < harmony.MinPitch) return null;
+      var matches = theme.Where(n => chord.Tones.Any(t => t.Midi % 12 == n.Pitch % 12)).ToArray();
+      var evidence = new BarHarmony(theme[0].PartId, degree, chord.Root.ToString(), chord.Quality.ToString(), reason,
+         matches.Sum(n => n.DurationTicks), theme.Sum(n => n.DurationTicks), [.. matches.Select(n => n.Id)]);
+      return new(evidence, [.. chord.Tones.Select(t => t.Midi + shift)]);
    }
 
    private static HarmonizedPhrase Realize(MusicalDocument melody, ILookup<string, MusicalNote> notesByPart,
@@ -70,34 +92,22 @@ internal static class BriefHarmonizer
       foreach (var part in melody.Parts)
       {
          token.ThrowIfCancellationRequested();
-         var theme = notesByPart[part.Id];
-         int ceiling = Math.Min(harmony.MaxPitch, theme.Min(n => n.Pitch) - 1);
-         int melodyTicks = theme.Sum(n => n.DurationTicks);
+         var theme = notesByPart[part.Id].ToArray();
          bool final = part == melody.Parts[^1];
-         BarHarmony? best = null;
-         int[] pitches = [];
+         VoicedChord? best = null;
          foreach (int degree in palette.Degrees)
          {
             if (final && degree != palette.FinalDegree) continue;
-            var chord = chords[degree];
-            // Posizione più acuta in stato fondamentale che rispetti sia il registro sia la melodia.
-            int top = chord.Tones[^1].Midi;
-            int targetTop = ceiling - ((ceiling - top) % 12 + 12) % 12;
-            int shift = targetTop - top;
-            if (chord.Bass.Midi + shift < harmony.MinPitch) continue;
-            var matches = theme.Where(n => chord.Tones.Any(t => t.Midi % 12 == n.Pitch % 12)).ToArray();
-            int ticks = matches.Sum(n => n.DurationTicks);
-            if (best is not null && ticks <= best.ChordToneTicks) continue;
-            best = new(part.Id, degree, chord.Root.ToString(), chord.Quality.ToString(), final ? "final_degree" : "chord_tone_duration",
-               ticks, melodyTicks, [.. matches.Select(n => n.Id)]);
-            pitches = [.. chord.Tones.Select(t => t.Midi + shift)];
+            var candidate = VoiceChord(theme, harmony, degree, chords[degree], final ? "final_degree" : "chord_tone_duration");
+            if (candidate is not null && (best is null || candidate.Evidence.ChordToneTicks > best.Evidence.ChordToneTicks))
+               best = candidate;
          }
          if (best is null) throw new ArgumentException($"No admissible triad for {palette.Id} in {part.Id} within the requested register below the melody.");
-         bars.Add(best);
+         bars.Add(best.Evidence);
          string partId = part.Id + ".harmony";
          parts.Add(new(partId, "harmony", part.StartTick, part.EndTick));
-         for (int i = 0; i < pitches.Length; i++)
-            notes.Add(new($"{partId}.n{i + 1}", partId, 0, part.EndTick - part.StartTick, pitches[i], harmony.Velocity));
+         for (int i = 0; i < best.Pitches.Length; i++)
+            notes.Add(new($"{partId}.n{i + 1}", partId, 0, part.EndTick - part.StartTick, best.Pitches[i], harmony.Velocity));
       }
       var document = melody with
       {

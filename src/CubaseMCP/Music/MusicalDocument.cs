@@ -184,6 +184,7 @@ internal sealed record PreviewArguments(MusicalDocument Document);
 [JsonSerializable(typeof(BriefComposition))]
 [JsonSerializable(typeof(HarmonizationBrief))]
 [JsonSerializable(typeof(HarmonizationResult))]
+[JsonSerializable(typeof(HarmonyEdit))]
 [JsonSerializable(typeof(BriefArguments))]
 [JsonSerializable(typeof(MotifArguments))]
 [JsonSerializable(typeof(ArrangementArguments))]
