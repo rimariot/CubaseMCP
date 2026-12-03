@@ -38,11 +38,33 @@ dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Re
 
 La build Release ha generato la documentazione XML del modulo e dei test. In una prova separata, il client di integrazione ha avviato il server Native AOT Windows x64 e superato 114 controlli di protocollo con `--expect-aot` e `CUBASEMCP_STATE_DIR` impostata su `artifacts/1.6/test-state`. La prova delle misure audio è la suite xUnit sopra indicata.
 
+## Secondo incremento · Confronto delle acquisizioni Ring05
+
+Il 3 dicembre 2026 il collaudo offline ha riletto le due acquisizioni del 29 novembre con `mastering_compare`. Il modulo Loudness 2 di SuperVision 16.0.5.54 ha fornito i display via DirectAccess. I record identificano il canale, l’istanza e lo slot `insert.15`. Il nome **Stereo Out** e la posizione **post-fader** vengono dal verbale della sessione Artist. Le copie di prova conservano i campi originali e aggiungono questa attribuzione in `chainPoint.documentedPlacement`. Per una cattura priva di annotazione il rapporto indica `null` in quel campo. [Verbale Artist](VERIFICA_0.9.md) · [Acquisizioni di prova](../tests/CubaseMCP.UnitTests/Fixtures/Audio)
+
+| Misura | A | B | B − A |
+| --- | ---: | ---: | ---: |
+| Loudness integrato | −25,4 LUFS | −28,9 LUFS | −3,5 LU |
+| True peak | −8,24 dBTP | −11,84 dBTP | −3,60 dB |
+| Range mostrato dal modulo | 4,9 LU | 4,9 LU | 0 LU |
+
+La finestra richiesta parte da `1.1.1.0` e dura 16.000 ms in entrambi i passaggi. La posizione di arresto osservata è `9.2.1.33` per A e `9.1.4.99` per B. Il rapporto conserva questi due arresti, il cui scarto risente del polling e dell’arresto del trasporto. Entrambi i passaggi hanno 34 variazioni su 49 letture. L’ultima variazione cade a 16.103 ms per A e a 16.027 ms per B. La freschezza si riferisce ai cambiamenti osservati durante quel passaggio.
+
+Il confronto richiede la stessa partenza e la stessa durata anche con `reference: true`, che permette un altro programma o canale nello stesso progetto. Una finestra diversa restituisce `measurement_scope_mismatch`. Una lettura senza variazioni verificate restituisce `unverified_measurement`. In entrambi i casi il rapporto omette i delta. Nella prova archiviata a editor chiuso SuperVision manteneva −28,6 LUFS e −11,56 dBTP. MixConsole osservava due nuovi callback numerici in 1.286 ms sul meter del canale, con un massimo campionato di −12 dB. La cattura SuperVision restituì `unknown / no_live_supervision_updates`. [Prove xUnit](../tests/CubaseMCP.UnitTests/Ring05MeasurementTests.cs)
+
+Il primo comando ripete gli 11 casi Ring05 con le risorse incorporate. Il secondo esegue la suite completa, che ha superato tutti i 271 test a Cubase chiuso.
+
+```powershell
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --filter-class CubaseMCP.UnitTests.Ring05MeasurementTests
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --no-build
+```
+
+Nella prova su Windows x64, il server Native AOT ha riletto le due copie annotate da un archivio di test tramite lo strumento esistente `mastering_compare`. Il rapporto JSON su STDIO contiene gli stessi delta della tabella. Il client di integrazione ha superato tutti i 114 controlli di protocollo con `--expect-aot`. La build Release ha generato la documentazione XML del server e dei test.
+
 ## Incrementi successivi
 
 | Incremento | Consegna prevista | Prova di accettazione |
 | --- | --- | --- |
-| 2 · Qualificare le fonti della DAW | Leggere fonte, unità, finestra, punto della catena e freschezza dei rapporti MixConsole e SuperVision. Riutilizzare le acquisizioni archiviate di Ring05, Stereo Out, insert 15 post-fader. | Dal verbale 0.9 si attendono −25,4 e −28,9 LUFS, −8,24 e −11,84 dBTP. B − A vale −3,5 LU e −3,60 dB. Verificare anche il rifiuto di una finestra diversa e il caso del display fermo. [Misure archiviate](VERIFICA_0.9.md) · [Confronto già disponibile](../src/CubaseMCP/Studio/AudioSession.cs) |
 | 3 · Scelta timbrica, mix e ascolto | Sulla ripresa di r4 identificare gli strumenti, i preset effettivamente disponibili e il routing di melodia e basso. Motivare un solo intervento reversibile e dichiarare il risultato sonoro atteso. | Su una copia identificata in Artist, ascoltare A e B dallo stesso cursore per la stessa durata, annotare il giudizio del musicista e rileggere il parametro e le misure disponibili sullo stesso punto della catena. Verificare il ripristino di A. [Forma della ripresa](VERIFICA_1.5_MCP.md#forma-e-ruoli) · [Precedente di routing e ascolto](VERIFICA_1.2_AUDIO.md) |
 | 4 · Consegna MCP | Esporre a Codex il rapporto con fonti, finestre, unità, differenze e motivi delle indisponibilità. | Sul binario Native AOT estratto, ripetere il caso offline dal client e confrontare il catalogo con le 76 definizioni della 1.5 su entrambi i protocolli. Collegare i risultati al verbale separato dell’ascolto in Artist. |
 

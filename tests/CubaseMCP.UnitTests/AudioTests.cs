@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-12-03
 // Tests native SuperVision result selection, gain constraints, meter freshness and comparison scope.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -64,6 +64,9 @@ public sealed class AudioTests
    public void ChecksComparisonScope()
    {
       var a = new JsonObject { ["context"] = "project", ["declaredScope"] = "bars 1-9", ["channelId"] = "out",
+         ["source"] = "SuperVision/DirectAccess", ["unit"] = "LUFS", ["polls"] = 3, ["changedPolls"] = 2,
+         ["startCursor"] = new JsonObject { ["time"] = "1.1.1.0", ["format"] = "bars" }, ["requestedDurationMs"] = 16000,
+         ["slot"] = "insert.15", ["module"] = 2, ["instance"] = "meter",
          ["integratedLufs"] = -18.7, ["truePeakDbtp"] = -2.0, ["freshness"] = "changes_observed_during_pass" };
       var b = (JsonObject)a.DeepClone();
       b["channelId"] = "reference";

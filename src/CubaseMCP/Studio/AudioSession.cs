@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-12-03
 // Campiona i meter di Cubase, prepara bilanciamenti reversibili e confronta misure di mastering.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -50,6 +50,7 @@ internal sealed class AudioSession(BridgeProbe bridge, StudioStore store)
          var reading = save ? Capture(args, Call, Cleanup, token) : SuperVision.Read(args, Call);
          if (!save) reading["transport"] = Call("transport_state", new()).DeepClone();
          reading["observedUtc"] = DateTimeOffset.UtcNow.ToString("O");
+         reading = DawMeterReport.SuperVision(reading);
          if (!save) return new() { ["status"] = "verified", ["measurement"] = reading };
          if (reading["integratedLufs"] is null || reading["truePeakDbtp"] is null)
             return new() { ["status"] = "unknown", ["reason"] = "absolute_measurement_unavailable", ["measurement"] = reading };
@@ -160,17 +161,33 @@ internal sealed class AudioSession(BridgeProbe bridge, StudioStore store)
          ["remeasureRequired"] = true };
    }
 
-   /// <summary>Confronta misure della stessa catena; consente una traccia di riferimento solo su richiesta esplicita.</summary>
+   /// <summary>Confronta passaggi aggiornati con la stessa finestra richiesta. Il riferimento può cambiare programma o catena.</summary>
    internal static JsonObject Compare(JsonObject a, JsonObject b, bool reference)
    {
-      if ((string?)a["freshness"] != "changes_observed_during_pass" || (string?)b["freshness"] != "changes_observed_during_pass")
+      static bool Fresh(JsonObject pass) => (string?)pass["freshness"] == "changes_observed_during_pass"
+         && (int?)pass["changedPolls"] is int changes && changes > 0 && changes < (int?)pass["polls"];
+      if (!Fresh(a) || !Fresh(b))
          return Failure("unverified_measurement");
-      if (!JsonNode.DeepEquals(a["context"], b["context"])) return Failure("context_mismatch");
-      if (!reference && new[] { "declaredScope", "startCursor", "requestedDurationMs", "channelId", "slot", "instance", "module" }.Any(k => !JsonNode.DeepEquals(a[k], b[k])))
+      if ((string?)a["source"] != "SuperVision/DirectAccess" || (string?)b["source"] != "SuperVision/DirectAccess"
+         || (string?)a["unit"] != "LUFS" || (string?)b["unit"] != "LUFS") return Failure("incompatible_measurement_source_or_unit");
+      if (a["context"] is null || !JsonNode.DeepEquals(a["context"], b["context"])) return Failure("context_mismatch");
+      bool Matches(string key) => a[key] is not null && JsonNode.DeepEquals(a[key], b[key]);
+      if (a["startCursor"]?["time"] is null || (int?)a["requestedDurationMs"] is not > 0
+         || !Matches("startCursor") || !Matches("requestedDurationMs"))
          return Failure("measurement_scope_mismatch");
+      if (!reference)
+      {
+         var positionA = a["chainPoint"]?["documentedPlacement"]?["faderPosition"];
+         var positionB = b["chainPoint"]?["documentedPlacement"]?["faderPosition"];
+         if (!new[] { "declaredScope", "channelId", "slot", "instance", "module" }.All(Matches)
+            || (positionA is not null && positionB is not null && !JsonNode.DeepEquals(positionA, positionB)))
+            return Failure("measurement_scope_mismatch");
+      }
       double? Delta(string key) => a[key] is null || b[key] is null ? null : Round((double)b[key]! - (double)a[key]!);
       return new() { ["status"] = "verified", ["comparison"] = reference ? "reference" : "same_declared_scope",
-         ["before"] = a.DeepClone(), ["after"] = b.DeepClone(), ["integratedDeltaLu"] = Delta("integratedLufs"),
+         ["before"] = DawMeterReport.SuperVision(a), ["after"] = DawMeterReport.SuperVision(b),
+         ["deltaUnits"] = new JsonObject { ["integratedDeltaLu"] = "LU", ["truePeakDeltaDb"] = "dB", ["rangeDeltaLu"] = "LU" },
+         ["integratedDeltaLu"] = Delta("integratedLufs"),
          ["truePeakDeltaDb"] = Delta("truePeakDbtp"), ["rangeDeltaLu"] = Delta("rangeLu") };
    }
 
@@ -276,6 +293,6 @@ internal sealed class AudioSession(BridgeProbe bridge, StudioStore store)
       result["start"] = start["cursor"]?.DeepClone();
       result["end"] = end["cursor"]?.DeepClone();
       result["durationMs"] = watch.ElapsedMilliseconds;
-      return result;
+      return DawMeterReport.MixConsole(result);
    }
 }

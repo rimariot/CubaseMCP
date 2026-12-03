@@ -8,5 +8,6 @@
       <PackageReference Include="xunit.v3.mtp-v2" Version="3.2.2" PrivateAssets="all" />
       <ProjectReference Include="../../src/CubaseMCP/CubaseMCP.csproj" />
       <EmbeddedResource Include="Fixtures/Music/*.json" LogicalName="Music.%(Filename)%(Extension)" />
+      <EmbeddedResource Include="Fixtures/Audio/*.json" LogicalName="Audio.%(Filename)%(Extension)" />
    </ItemGroup>
 </Project>

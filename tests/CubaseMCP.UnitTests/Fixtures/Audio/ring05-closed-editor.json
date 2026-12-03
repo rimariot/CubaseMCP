@@ -1,0 +1,33 @@
+{
+   "mixConsolePlayback": {
+      "status": "verified",
+      "reason": null,
+      "source": "MixConsole/meter_callback",
+      "sampledMaxDb": -12,
+      "samples": 2,
+      "leftSampledMaxDb": -11.8,
+      "rightSampledMaxDb": -11.8,
+      "clipFlagSeen": false,
+      "targetDb": -12,
+      "suggestedGainDb": 0,
+      "context": "1795978146971-6696561190737682",
+      "channelId": "604DE95A858E93754BEA0BE43A9D6B2",
+      "start": {
+         "time": "1. 3. 1. 12",
+         "format": "Misure e movimenti"
+      },
+      "end": {
+         "time": "2. 1. 4. 53",
+         "format": "Misure e movimenti"
+      },
+      "durationMs": 1286
+   },
+   "heldWhilePlaying": {
+      "integratedLufs": -28.6,
+      "truePeakDbtp": -11.56
+   },
+   "capture": {
+      "status": "unknown",
+      "reason": "no_live_supervision_updates"
+   }
+}

@@ -1,0 +1,78 @@
+{
+   "source": "SuperVision/DirectAccess",
+   "channelId": "604DE95A858E93754BEA0BE43A9D6B2",
+   "slot": "insert.15",
+   "instance": "insert.15:1591:D43FBF415D8F5F9AFD5DC91E2F839063",
+   "pluginVersion": "16.0.5.54",
+   "module": 2,
+   "unit": "LUFS",
+   "pause": "On",
+   "autoReset": "On",
+   "holdOnStop": "On",
+   "freshness": "changes_observed_during_pass",
+   "integratedIndex": 57,
+   "truePeakIndex": 56,
+   "integratedBinding": "[11360,\"Integrated\",\"continuous\"]",
+   "truePeakBinding": "[11350,\"True Peak\",\"continuous\"]",
+   "integratedLufs": -28.9,
+   "truePeakDbtp": -11.84,
+   "shortTermLufs": -31.5,
+   "momentaryLufs": -31.7,
+   "rangeLu": 4.9,
+   "integratedDisplay": "-28.9 LUFS",
+   "truePeakDisplay": "-11.84 dB",
+   "startCursor": {
+      "time": "1. 1. 1.  0",
+      "format": "Misure e movimenti"
+   },
+   "transport": {
+      "playing": false,
+      "stopped": true,
+      "recording": false,
+      "cursorSampleMs": 1795983151826,
+      "cycle": false,
+      "metronome": false,
+      "bpm": 120,
+      "cursor": {
+         "time": "9. 1. 4. 99",
+         "format": "Misure e movimenti"
+      },
+      "left": {
+         "time": "22. 1. 1.  0",
+         "format": "Misure e movimenti"
+      },
+      "right": {
+         "time": "25. 1. 1.  0",
+         "format": "Misure e movimenti"
+      }
+   },
+   "requestedDurationMs": 16000,
+   "polls": 49,
+   "changedPolls": 34,
+   "lastChangeMs": 16027,
+   "observedUtc": "2026-11-29T20:12:33.2911491+00:00",
+   "assessment": {
+      "targetLufs": -29,
+      "ceilingDbtp": -1,
+      "gainToTargetDb": -0.1,
+      "headroomDb": 10.84,
+      "suggestedStaticGainDb": -0.1,
+      "peakLimited": false,
+      "estimatedIntegratedLufs": -29,
+      "estimatedTruePeakDbtp": -11.94,
+      "remeasureRequired": true
+   },
+   "id": "5296ff885e9a4b18921ab86c128a2884",
+   "formatVersion": 1,
+   "kind": "measurement",
+   "context": "1795978146971-6696561190737682",
+   "declaredScope": "Ring05 / 120 BPM / from bar 1",
+   "scopeSource": "caller",
+   "chainPoint": {
+      "documentedPlacement": {
+         "channelName": "Stereo Out",
+         "faderPosition": "post_fader",
+         "source": "docs/VERIFICA_0.9.md"
+      }
+   }
+}
