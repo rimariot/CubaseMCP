@@ -1,9 +1,10 @@
-# CubaseMCP 1.8 · Milestone chiusa su main
+# CubaseMCP 1.9 · In sviluppo su main
 
 CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 82 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
+| In sviluppo su `main` | 1.9 · Integrated Production Preview, primo incremento | In modalità Assistant puoi verificare offline l’intro di *Neon Dreams*. L’anteprima riporta le 62 note di pad, basso e lead, la durata prevista e lo stato delle fasi di registrazione e rilettura. [Partitura e prova ripetibile](docs/PIANO_1.9.md) |
 | Ultima milestone chiusa | 1.8 · AI Creative Composer | Da Codex puoi armonizzare un brief, rivedere l’accordo di una battuta e confrontare le proposte. Su *Curva in Re* la rubrica confronta «tonica» r1 e «aperta» r2. La preferenza musicale resta all’ascolto. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-18-nel-perimetro-offline) · [Collaudo](docs/PIANO_1.8.md#quarto-incremento--workflow-creativo-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -14,8 +15,8 @@ Il [manuale d’uso di CubaseMCP 1.0](docs/MANUALE_1.0.md) segue la composizione
 Per usare la release distribuita, estrarre `CubaseMCP-1.0.0-win-x64.zip` in una cartella stabile e seguire `LEGGIMI.md`. Per provare la versione in sviluppo, compilare da `main` con PowerShell dalla radice del repository.
 
 ```powershell
-dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts/1.8/native
-$server = (Resolve-Path '.\artifacts\1.8\native\CubaseMCP.exe').Path
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts/1.9/native
+$server = (Resolve-Path '.\artifacts\1.9\native\CubaseMCP.exe').Path
 ```
 
 Il runtime .NET e il bridge sono incorporati nell’EXE. Il PDB generato dal linker resta nella cartella di pubblicazione per il debug. La guida della 1.0 documenta la produzione dello ZIP e dei checksum dai sorgenti della release. [Guida della release](docs/GUIDA_1.0.md) · [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
@@ -28,6 +29,15 @@ codex mcp get cubase-local
 ```
 
 Aprire una nuova sessione Codex e chiedere «Usa midi_list_devices di cubase-local ed elenca gli ingressi e le uscite». Per rimuovere la registrazione usare `codex mcp remove cubase-local`. Il collaudo automatico usa un profilo temporaneo. [Configurazione MCP in Codex](https://developers.openai.com/codex/mcp/)
+
+## Anteprima di produzione offline
+
+Per esaminare le otto battute dell’intro di *Neon Dreams* in La minore a 110 BPM, usare l’EXE compilato sopra. Il comando legge partitura e Blueprint. Scrive su STDERR un rapporto JSON con gli eventi MIDI per canale, le attese del piano e le evidenze ancora da raccogliere in Artist.
+
+```powershell
+$corpus = 'tests/CubaseMCP.UnitTests/Fixtures/Music'
+& $server --preview-production "$corpus/neon-dreams-intro.json" "$corpus/neon-dreams-intro-blueprint.json"
+```
 
 ## Strumenti
 

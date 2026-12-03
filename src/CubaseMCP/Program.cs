@@ -27,6 +27,22 @@ internal static class Program
    {
       try
       {
+         if (args is ["--preview-production", var previewScorePath, var blueprintPath])
+         {
+            try
+            {
+               using var score = File.OpenRead(previewScorePath);
+               using var plan = File.OpenRead(blueprintPath);
+               var blueprint = JsonSerializer.Deserialize(plan, BlueprintJsonContext.Default.ProductionBlueprint) ?? throw new JsonException("Missing blueprint.");
+               Console.Error.WriteLine(ProductionPreview.Create(MusicalDocument.Read(score), blueprint).ToJsonString());
+               return 0;
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentException)
+            {
+               Console.Error.WriteLine(ex.Message);
+               return 1;
+            }
+         }
          if (args is ["--preflight-blueprint", ..]) return RunBlueprintCommand(args, CancellationToken.None);
          if (args is ["--run-blueprint-offline", ..]) return RunCancellableBlueprint(args);
          if (args is ["--compare-harmonizations", var reportPath])
@@ -224,6 +240,7 @@ internal static class Program
          }
          if (args.Length != 0)
          {
+            Console.Error.WriteLine("Usage: CubaseMCP --preview-production <document.json> <blueprint.json>");
             Console.Error.WriteLine("Usage: CubaseMCP --preflight-blueprint <arrangement.json> <blueprint.json> [approval.json]");
             Console.Error.WriteLine(BlueprintRunUsage);
             Console.Error.WriteLine("Usage: CubaseMCP --harmonize-brief <melody-brief.json> <harmony-brief.json>");

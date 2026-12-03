@@ -1,0 +1,42 @@
+{
+   "schemaVersion": 1,
+   "blueprintId": "neon-dreams-intro-assistant",
+   "goal": "Preparare le otto battute iniziali di Neon Dreams su tre voci e identificare il riscontro richiesto in Artist.",
+   "musicalDocument": {
+      "documentId": "neon-dreams-intro",
+      "revision": 1,
+      "sha256": "BBADEB6235ADD1A907CA5957F68CCF4356C3A7D83025F39B00D06E92974B2CBE"
+   },
+   "stages": [
+      {
+         "id": "preview",
+         "dependsOn": [],
+         "capability": "music_preview_midi",
+         "partIds": ["intro.pad", "intro.bass", "intro.lead"],
+         "expectedNotes": 62,
+         "acceptance": "Contare 24 note di pad, 24 di basso e 14 di lead nella finestra delle otto battute.",
+         "maxAttempts": 1,
+         "onFailure": "pause"
+      },
+      {
+         "id": "record",
+         "dependsOn": ["preview"],
+         "capability": "midi_record_composition",
+         "partIds": ["intro.pad", "intro.bass", "intro.lead"],
+         "expectedNotes": 62,
+         "acceptance": "Per una presa in Artist occorrono una copia associata, tre destinazioni verificate e la conferma della registrazione.",
+         "maxAttempts": 1,
+         "onFailure": "verify_before_retry"
+      },
+      {
+         "id": "verify",
+         "dependsOn": ["record"],
+         "capability": "midi_capture_playback",
+         "partIds": ["intro.pad", "intro.bass", "intro.lead"],
+         "expectedNotes": 62,
+         "acceptance": "Confrontare con un ritorno MIDI indipendente gli attacchi, le durate, le altezze, i canali e le velocity.",
+         "maxAttempts": 1,
+         "onFailure": "pause"
+      }
+   ]
+}
