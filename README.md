@@ -4,7 +4,7 @@ CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 82 stru
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 1.9 · Integrated Production Preview, secondo incremento | In modalità Co-Composer puoi esaminare *Neon Dreams* a 32 battute. L’anteprima verifica le 62 note dell’intro originale e comprende il tema A e l’apertura del tema B. [Partitura e prova ripetibile](docs/PIANO_1.9.md#secondo-incremento--neon-dreams-a-32-battute) |
+| In sviluppo su `main` | 1.9 · Integrated Production Preview, terzo incremento | In modalità Autonomous Composer puoi completare *Neon Dreams* a 112 battute partendo dalla r2. Il rapporto contiene la partitura r3, le otto sezioni, il Blueprint e la verifica delle prime 32 battute. [Forma completa e collaudo](docs/PIANO_1.9.md#terzo-incremento--neon-dreams-a-112-battute) |
 | Ultima milestone chiusa | 1.8 · AI Creative Composer | Da Codex puoi armonizzare un brief, rivedere l’accordo di una battuta e confrontare le proposte. Su *Curva in Re* la rubrica confronta «tonica» r1 e «aperta» r2. La preferenza musicale resta all’ascolto. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-18-nel-perimetro-offline) · [Collaudo](docs/PIANO_1.8.md#quarto-incremento--workflow-creativo-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -43,6 +43,14 @@ Per esaminare la proposta Co-Composer di 32 battute, passare la partitura r2, il
 
 ```powershell
 & $server --preview-production "$corpus/neon-dreams-32-r2.json" "$corpus/neon-dreams-32-r2-blueprint.json" --co-compose "$corpus/neon-dreams-intro.json"
+```
+
+Per comporre le successive 80 battute in modalità Autonomous Composer, usare la stessa r2 e il suo Blueprint. Il comando produce la r3 in memoria e scrive il rapporto JSON su STDERR. La proprietà `document` contiene la partitura completa e `protectedPrefix` identifica i 366 eventi conservati.
+
+```powershell
+& $server --preview-production "$corpus/neon-dreams-32-r2.json" "$corpus/neon-dreams-32-r2-blueprint.json" --autonomous neon-dreams 2> artifacts/1.9/neon-dreams-112.json
+$report = Get-Content -Raw artifacts/1.9/neon-dreams-112.json | ConvertFrom-Json
+$report.sections | Format-Table id, firstBar, lastBar
 ```
 
 ## Strumenti

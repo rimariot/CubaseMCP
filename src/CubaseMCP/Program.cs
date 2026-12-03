@@ -28,20 +28,24 @@ internal static class Program
       try
       {
          if (args is ["--preview-production", var previewScorePath, var blueprintPath, .. var previewOptions] &&
-            previewOptions is [] or ["--co-compose", _])
+            previewOptions is [] or ["--co-compose", _] or ["--autonomous", "neon-dreams"])
          {
             try
             {
                using var score = File.OpenRead(previewScorePath);
                using var plan = File.OpenRead(blueprintPath);
                var blueprint = JsonSerializer.Deserialize(plan, BlueprintJsonContext.Default.ProductionBlueprint) ?? throw new JsonException("Missing blueprint.");
+               var document = MusicalDocument.Read(score);
                MusicalDocument? original = null;
-               if (previewOptions is [_, var originalPath])
+               if (previewOptions is ["--co-compose", var originalPath])
                {
                   using var intro = File.OpenRead(originalPath);
                   original = MusicalDocument.Read(intro);
                }
-               Console.Error.WriteLine(ProductionPreview.Create(MusicalDocument.Read(score), blueprint, original).ToJsonString());
+               var report = previewOptions is ["--autonomous", "neon-dreams"]
+                  ? ProductionPreview.CompleteNeonDreams(document, blueprint)
+                  : ProductionPreview.Create(document, blueprint, original);
+               Console.Error.WriteLine(report.ToJsonString());
                return 0;
             }
             catch (Exception ex) when (ex is JsonException or ArgumentException)
@@ -247,7 +251,7 @@ internal static class Program
          }
          if (args.Length != 0)
          {
-            Console.Error.WriteLine("Usage: CubaseMCP --preview-production <document.json> <blueprint.json> [--co-compose <original.json>]");
+            Console.Error.WriteLine("Usage: CubaseMCP --preview-production <document.json> <blueprint.json> [--co-compose <original.json> | --autonomous neon-dreams]");
             Console.Error.WriteLine("Usage: CubaseMCP --preflight-blueprint <arrangement.json> <blueprint.json> [approval.json]");
             Console.Error.WriteLine(BlueprintRunUsage);
             Console.Error.WriteLine("Usage: CubaseMCP --harmonize-brief <melody-brief.json> <harmony-brief.json>");

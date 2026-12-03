@@ -17,7 +17,12 @@ using CubaseMCP.Protocol;
 namespace CubaseMCP.Studio;
 
 /// <summary>Identifica il contenuto della revisione con il digest del documento musicale v1.</summary>
-internal sealed record BlueprintDocument(string DocumentId, int Revision, string Sha256);
+internal sealed record BlueprintDocument(string DocumentId, int Revision, string Sha256)
+{
+   /// <summary>Calcola l'identità della partitura con la serializzazione canonica usata nel preflight.</summary>
+   internal static BlueprintDocument From(MusicalDocument document) => new(document.DocumentId, document.Revision,
+      Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(document, MusicJsonContext.Default.MusicalDocument))));
+}
 
 /// <summary>Descrive le dipendenze, le risorse musicali e le condizioni previste per una fase.</summary>
 internal sealed record BlueprintStage(string Id, string[] DependsOn, string Capability, string[] PartIds, int ExpectedNotes,
@@ -36,9 +41,8 @@ internal sealed record ProductionBlueprint(int SchemaVersion, string BlueprintId
       document.Validate();
       if (SchemaVersion != 1 || string.IsNullOrWhiteSpace(BlueprintId) || string.IsNullOrWhiteSpace(Goal) || Stages.Length == 0)
          throw new ArgumentException("Expected a v1 blueprint with ID, goal and stages.");
-      string documentHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(document, MusicJsonContext.Default.MusicalDocument)));
       if (MusicalDocument.DocumentId != document.DocumentId || MusicalDocument.Revision != document.Revision ||
-         !string.Equals(MusicalDocument.Sha256, documentHash, StringComparison.OrdinalIgnoreCase))
+         !string.Equals(MusicalDocument.Sha256, BlueprintDocument.From(document).Sha256, StringComparison.OrdinalIgnoreCase))
          throw new ArgumentException("musical_document_mismatch");
       var json = BlueprintJsonContext.Default;
       string planHash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(this, json.ProductionBlueprint)));

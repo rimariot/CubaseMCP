@@ -2,12 +2,13 @@
 // Author: Riccardo Mariotti
 // Created: 2026-12-03
 // Last-Modified: 2026-12-03
-// Prepara l’anteprima offline del Blueprint e verifica la conservazione dell’intro in modalità Co-Composer.
+// Prepara le anteprime offline e il Blueprint della forma completa, con verifica delle battute protette.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CubaseMCP.Midi;
 using CubaseMCP.Music;
 using CubaseMCP.Protocol;
 
@@ -17,7 +18,33 @@ namespace CubaseMCP.Studio;
 internal static class ProductionPreview
 {
    /// <summary>Calcola eventi e durata di ogni finestra di anteprima convalidata senza aprire MIDI o DAW.</summary>
-   internal static JsonObject Create(MusicalDocument document, ProductionBlueprint blueprint, MusicalDocument? original = null)
+   internal static JsonObject Create(MusicalDocument document, ProductionBlueprint blueprint, MusicalDocument? original = null) =>
+      Preview(document, blueprint, original, original is null ? "assistant_offline" : "co_composer_offline");
+
+   /// <summary>Convalida la r2, compone la forma completa e consegna partitura, piano e anteprima della r3.</summary>
+   internal static JsonObject CompleteNeonDreams(MusicalDocument original, ProductionBlueprint originalPlan)
+   {
+      originalPlan.Preflight(original);
+      var (document, sections) = NeonDreamsComposer.Compose(original);
+      string[] parts = [.. document.Parts.Select(p => p.Id)];
+      int notes = document.Notes.Length;
+      var plan = new ProductionBlueprint(1, "neon-dreams-112-autonomous", "Preparare le 112 battute di Neon Dreams conservando la r2.",
+         BlueprintDocument.From(document),
+         [
+            new("preview", [], CompositionTools.Preview, parts, notes, "Verificare forma, quattro voci e prefisso r2.", 1, "pause"),
+            new("record", ["preview"], ComposerSession.Record, parts, notes, "Richiedere conferma della presa sulle destinazioni verificate in Artist.", 1, "verify_before_retry"),
+            new("verify", ["record"], ComposerSession.Passive, parts, notes, "Confrontare la presa con il ritorno MIDI indipendente.", 1, "pause")
+         ]);
+      var report = Preview(document, plan, original, "autonomous_composer_offline");
+      report["protectedPrefix"]!["sha256"] = originalPlan.MusicalDocument.Sha256;
+      var json = MusicJsonContext.Default;
+      report["sections"] = JsonSerializer.SerializeToNode(sections, json.ImmutableArrayArrangementSection);
+      report["document"] = JsonSerializer.SerializeToNode(document, json.MusicalDocument);
+      report["blueprint"] = JsonSerializer.SerializeToNode(plan, BlueprintJsonContext.Default.ProductionBlueprint);
+      return report;
+   }
+
+   private static JsonObject Preview(MusicalDocument document, ProductionBlueprint blueprint, MusicalDocument? original, string mode)
    {
       var midi = DocumentReview.Preview(document, CancellationToken.None);
       var protectedIntro = original is null ? null : VerifyIntro(original, document, midi);
@@ -40,7 +67,7 @@ internal static class ProductionPreview
 
       var report = new JsonObject
       {
-         ["mode"] = original is null ? "assistant_offline" : "co_composer_offline",
+         ["mode"] = mode,
          ["source"] = document.Source, ["ticksPerQuarter"] = midi.TicksPerQuarter,
          ["tempoMap"] = JsonSerializer.SerializeToNode(document.TempoMap, json.ImmutableArrayTempoChange),
          ["meterMap"] = JsonSerializer.SerializeToNode(document.MeterMap, json.ImmutableArrayMeterChange),
@@ -48,7 +75,8 @@ internal static class ProductionPreview
          ["preflight"] = preflight, ["previews"] = previews,
          ["hostEvidence"] = new JsonObject { ["trackRouting"] = "not_observed", ["midiPlayback"] = "not_observed", ["audio"] = "not_measured" }
       };
-      if (protectedIntro is not null) report["protectedIntro"] = protectedIntro;
+      if (protectedIntro is not null)
+         report[mode == "co_composer_offline" ? "protectedIntro" : "protectedPrefix"] = protectedIntro;
       return report;
    }
 

@@ -80,4 +80,44 @@ Il 3 dicembre 2026 la build Release ha generato la documentazione XML con zero a
 
 Sull’EXE Native AOT Windows x64, due avvii hanno prodotto lo stesso rapporto Co-Composer byte per byte con STDOUT vuoto. Una copia della r2 con la prima velocity del pad portata da 58 a 59 è stata rifiutata con `protected_intro_changed`. Il rapporto Assistant della r1 coincide byte per byte con quello archiviato nel primo incremento. Le evidenze locali sono in `artifacts/1.9/co-composer` e l’impronta SHA-256 dell’eseguibile è `F17867D00DBE588605994A0966585CF6E527C65FCB320232E46D6C773D7899AF`.
 
-Per la 1.9 restano aperti l’estensione a 112 battute, la modalità Autonomous Composer, la realizzazione in Artist e il collaudo di sessione lunga. [Obiettivi della milestone](VISION_2.0.md#11-roadmap-incrementale-1120)
+## Terzo incremento · Neon Dreams a 112 battute
+
+La modalità **Autonomous Composer** realizza offline la forma Synthwave prevista dalla visione. Il comando legge le 32 battute della r2 e ne confronta l’impronta con il Blueprint archiviato. Compone quindi le altre 80 battute a partire dalle frasi del pad, del basso, del lead e dell’arpeggiatore. Nelle battute 33–40 crea nuove parti per la risposta del tema B e conserva i bordi delle parti già presenti alle battute 25–32. [Forma prevista](VISION_2.0.md#101-produzione-synthwave) · [Partitura di partenza](../tests/CubaseMCP.UnitTests/Fixtures/Music/neon-dreams-32-r2.json) · [Composizione della r3](../src/CubaseMCP/Music/NeonDreamsComposer.cs)
+
+| Battute inclusive | Sezione | Trattamento musicale | Note |
+| --- | --- | --- | ---: |
+| 1–8 | Intro | Ingressi originali di pad, basso e lead | 62 |
+| 9–24 | Tema A | Tema sincopato e ingresso dell’arpeggiatore alla battuta 17 | 232 |
+| 25–40 | Tema B | Apertura della r2, seguita da una risposta col lead un’ottava sotto | 144 |
+| 41–56 | Tema A2 | Frasi di A in ordine variato, poi arpeggiatore e lead un’ottava sopra | 232 |
+| 57–72 | Tema B2 | Arpeggio di otto crome sulla triade del pad e seconda frase nel registro acuto | 272 |
+| 73–80 | Breakdown | Quattro battute di solo pad, poi rientra il basso | 40 |
+| 81–104 | Finale | Tre frasi di otto battute su quattro voci riprendono A e B | 426 |
+| 105–112 | Outro | Escono prima il lead e poi il basso. Il pad tiene La–Do–Mi fino alla fine | 54 |
+
+La partitura r3 conta 1.462 note, di cui 366 provengono dalla r2. A 110 BPM in 4/4 la fine esclusa è il tick 215.040 e la durata prevista è 4 min 4,364 s. Il Blueprint restituito identifica la r3 e riporta la registrazione in attesa di autorizzazione e la rilettura dipendente dalla presa. La realizzazione sonora in Artist e il collaudo di sessione lunga rimangono aperti.
+
+### Ripetere la composizione e consultare la partitura
+
+Da PowerShell, nella radice del repository, il rapporto completo va su STDERR. I campi `document` e `blueprint` si possono riusare con l’anteprima ordinaria o con `production_validate`. Il campo `protectedPrefix` riporta l’impronta della r2, l’intervallo da 0 a 61.440 tick (fine esclusa) e gli eventi coincidenti.
+
+```powershell
+$lab = 'artifacts/1.9/autonomous'
+$corpus = 'tests/CubaseMCP.UnitTests/Fixtures/Music'
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o "$lab/native"
+& "$lab/native/CubaseMCP.exe" --preview-production "$corpus/neon-dreams-32-r2.json" "$corpus/neon-dreams-32-r2-blueprint.json" --autonomous neon-dreams 2> "$lab/rapporto.json"
+$report = Get-Content -Raw "$lab/rapporto.json" | ConvertFrom-Json
+$report.sections | Format-Table id, firstBar, lastBar
+$report.protectedPrefix
+$report.document | ConvertTo-Json -Depth 10 | Set-Content "$lab/neon-dreams-112-r3.json" -Encoding utf8
+$report.blueprint | ConvertTo-Json -Depth 10 | Set-Content "$lab/neon-dreams-112-r3-blueprint.json" -Encoding utf8
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --filter-class CubaseMCP.UnitTests.NeonDreamsComposerTests
+```
+
+### Esiti del terzo incremento
+
+Il 3 dicembre 2026 la build Release ha generato la documentazione XML con zero avvisi ed errori. Sono passati **383 test xUnit**, compresi 12 nuovi casi. Per ciascuna delle otto sezioni i test confrontano le battute attese con gli eventi realmente presenti nella partitura, i loro bordi, le voci e il totale delle note. Per il prefisso confrontano con la r2 i 366 eventi MIDI, i dati delle note, le 10 parti, le quattro voci e le mappe di tempo, metrica e tonalità. [Test della forma e del prefisso](../tests/CubaseMCP.UnitTests/NeonDreamsComposerTests.cs)
+
+Due esecuzioni Native AOT Windows x64 hanno prodotto rapporti identici byte per byte con STDOUT vuoto. La rilettura della partitura r3 con il Blueprint generato ha restituito gli stessi 1.462 eventi. Modificando la velocity dell’ultima nota della r2, il comando ha restituito codice 1 e `musical_document_mismatch`. I rapporti Assistant e Co-Composer coincidono byte per byte con quelli dei primi due incrementi.
+
+Il digest canonico della partitura r3 nel Blueprint è `0C0AD9205DBC6ABB1F27C638800E9CF405C4D815E9436FF1A5F6394CB7E7E642`. L’eseguibile collaudato ha SHA-256 `3AD6C631D811E2BF166A2907951F4998CA7ABEF8ABA3F3C4E2EB02928D6EBC2B`. Partitura, Blueprint, rapporti e risultato xUnit sono in `artifacts/1.9/autonomous`.

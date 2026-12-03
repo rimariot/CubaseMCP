@@ -18,7 +18,8 @@ namespace CubaseMCP.UnitTests;
 /// <summary>Checks the Neon Dreams previews, revision binding, protected intro and stage boundaries.</summary>
 public sealed class ProductionPreviewTests
 {
-   private static (MusicalDocument Score, ProductionBlueprint Plan) ReadProduction(string name)
+   /// <summary>Reads the archived score and its independently pinned production blueprint.</summary>
+   internal static (MusicalDocument Score, ProductionBlueprint Plan) ReadProduction(string name)
    {
       var assembly = typeof(ProductionPreviewTests).Assembly;
       using var score = assembly.GetManifestResourceStream($"Music.{name}.json")!;
