@@ -166,6 +166,15 @@ internal sealed record RevisionArguments(MusicalDocument Before, MusicalDocument
 /// <summary>Documento da proiettare in note MIDI assolute.</summary>
 internal sealed record PreviewArguments(MusicalDocument Document);
 
+/// <summary>Brief melodico e armonico inviati dal client per comporre due proposte.</summary>
+internal sealed record HarmonizeArguments(CompositionBrief Melody, HarmonizationBrief Harmony);
+
+/// <summary>Entrambe le proposte correnti e la revisione richiesta su una battuta.</summary>
+internal sealed record ReviseHarmonyArguments(HarmonizationResult Proposals, HarmonyEdit Edit);
+
+/// <summary>Rapporto in linea contenente le due revisioni da confrontare.</summary>
+internal sealed record CompareHarmonizationsArguments(HarmonizationResult Proposals);
+
 /// <summary>Metadati JSON generati in compilazione per leggere e scrivere lo schema su Native AOT.</summary>
 [JsonSourceGenerationOptions(PropertyNamingPolicy = JsonKnownNamingPolicy.CamelCase,
    GenerationMode = JsonSourceGenerationMode.Metadata, RespectRequiredConstructorParameters = true,
@@ -186,6 +195,9 @@ internal sealed record PreviewArguments(MusicalDocument Document);
 [JsonSerializable(typeof(HarmonizationResult))]
 [JsonSerializable(typeof(HarmonyEdit))]
 [JsonSerializable(typeof(HarmonyRubricReport))]
+[JsonSerializable(typeof(HarmonizeArguments))]
+[JsonSerializable(typeof(ReviseHarmonyArguments))]
+[JsonSerializable(typeof(CompareHarmonizationsArguments))]
 [JsonSerializable(typeof(BriefArguments))]
 [JsonSerializable(typeof(MotifArguments))]
 [JsonSerializable(typeof(ArrangementArguments))]

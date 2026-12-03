@@ -80,6 +80,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
       list.Add((JsonNode)AudioReportTool.Definition());
       list.Add((JsonNode)BlueprintTools.Definition(BlueprintTools.Validate));
       list.Add((JsonNode)BlueprintTools.Definition(BlueprintTools.Run));
+      foreach (string name in HarmonizationTools.Names) list.Add((JsonNode)HarmonizationTools.Definition(name));
       return new JsonObject { ["tools"] = list };
    }
 
@@ -87,7 +88,8 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
    internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name) ||
       Array.Exists(ProjectTool.All, t => t.Name == name) || ComposerSession.Names.Contains(name) || StudioSchema.Names.Contains(name) ||
       AudioSchema.Names.Contains(name) || name is ProjectDiscovery.Discover or ProjectDiscovery.Associate or TrackInventory.Name or
-         ComposerSession.Passive or AudioReportTool.Name or BlueprintTools.Validate or BlueprintTools.Run || MusicTools.Names.Contains(name);
+         ComposerSession.Passive or AudioReportTool.Name or BlueprintTools.Validate or BlueprintTools.Run ||
+      MusicTools.Names.Contains(name) || HarmonizationTools.Names.Contains(name);
 
    /// <summary>Esegue uno strumento già validato e prepara il risultato MCP.</summary>
    /// <param name="name">Nome dello strumento presente nel registro.</param>
@@ -121,7 +123,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
          return BlueprintTools.Call(name, arguments ?? new(), cancellation);
       if (name == AudioReportTool.Name)
          return AudioReportTool.Call(arguments ?? new(), cancellation);
-      if (MusicTools.Names.Contains(name))
+      if (MusicTools.Names.Contains(name) || HarmonizationTools.Names.Contains(name))
          return MusicTools.Call(name, arguments ?? new(), cancellation);
       if (name == TrackInventory.Name)
       {

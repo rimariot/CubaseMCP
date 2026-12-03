@@ -89,6 +89,7 @@ internal static class MusicTools
             var report = VoiceLeading.Compare(args.Document, args.Query, cancellation);
             data = JsonSerializer.SerializeToNode(report, json.VoiceLeadingReport)!.AsObject();
          }
+         else if (HarmonizationTools.Names.Contains(name)) data = HarmonizationTools.Call(name, arguments, cancellation);
          else data = CompositionTools.Call(name, arguments, cancellation);
          cancellation.ThrowIfCancellationRequested();
          return ToolRegistry.Wrap(data, false);

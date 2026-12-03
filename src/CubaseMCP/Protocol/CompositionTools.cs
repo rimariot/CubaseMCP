@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-12-01
-// Last-Modified: 2026-12-01
+// Last-Modified: 2026-12-03
 // Espone al client MCP composizione simbolica, confronto delle revisioni e anteprima MIDI offline.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -19,6 +19,26 @@ internal static class CompositionTools
    internal const string Compare = "music_compare_revisions";
    internal const string Preview = "music_preview_midi";
    internal const string Arrange = "music_arrange_theme";
+
+   /// <summary>Restituisce il contratto del brief melodico con registri MIDI, accenti, ruoli e modi supportati.</summary>
+   internal static JsonObject BriefSchema()
+   {
+      var brief = JsonNode.Parse("""
+         {"type":"object","additionalProperties":false,
+          "required":["id","request","tonic","mode","finalMotifDegree","minPitch","maxPitch","bpm","form","accents"],
+          "properties":{"id":{"$ref":"#/$defs/text"},"request":{"$ref":"#/$defs/text"},
+            "tonic":{"type":"string","description":"Spelled tonic with Artist octave, e.g. D3 (MIDI 62)."},
+            "mode":{"type":"string"},"finalMotifDegree":{"type":"integer","minimum":1,"maximum":8},
+            "minPitch":{"type":"integer","minimum":0,"maximum":127},"maxPitch":{"type":"integer","minimum":0,"maximum":127},
+            "bpm":{"type":"number","exclusiveMinimum":0},"form":{"type":"array","minItems":1,
+               "description":"One role per 3/4 bar, starting with theme.","items":{"enum":["theme","sequence","reprise","retrograde"]}},
+            "accents":{"type":"object","additionalProperties":false,"required":["themeNote","sequenceNote","baseVelocity","accentVelocity"],
+               "properties":{"themeNote":{"type":"integer","minimum":1,"maximum":4},"sequenceNote":{"type":"integer","minimum":1,"maximum":4},
+                  "baseVelocity":{"type":"integer","minimum":1,"maximum":126},"accentVelocity":{"type":"integer","minimum":2,"maximum":127}}}}}
+         """)!.AsObject();
+      brief["properties"]!["mode"]!["enum"] = new JsonArray(ScalePattern.Names.Select(n => (JsonNode?)n).ToArray());
+      return brief;
+   }
 
    /// <summary>Annuncia i campi richiesti e riusa lo schema v1 per ogni documento in linea.</summary>
    internal static JsonObject Definition(string name, JsonObject document, JsonObject definitions)
@@ -42,20 +62,7 @@ internal static class CompositionTools
       {
          case Phrase:
             description = "Compose an inline v1 phrase from a structured brief, or generate a rhythmic variant of a motif and assemble the proposal and response. Returns the document and its motif development.";
-            props["brief"] = JsonNode.Parse("""
-               {"type":"object","additionalProperties":false,
-                "required":["id","request","tonic","mode","finalMotifDegree","minPitch","maxPitch","bpm","form","accents"],
-                "properties":{"id":{"$ref":"#/$defs/text"},"request":{"$ref":"#/$defs/text"},
-                  "tonic":{"type":"string","description":"Spelled tonic with Artist octave, e.g. D3 (MIDI 62)."},
-                  "mode":{"type":"string"},"finalMotifDegree":{"type":"integer","minimum":1,"maximum":8},
-                  "minPitch":{"type":"integer","minimum":0,"maximum":127},"maxPitch":{"type":"integer","minimum":0,"maximum":127},
-                  "bpm":{"type":"number","exclusiveMinimum":0},"form":{"type":"array","minItems":1,
-                     "description":"One role per 3/4 bar, starting with theme.","items":{"enum":["theme","sequence","reprise","retrograde"]}},
-                  "accents":{"type":"object","additionalProperties":false,"required":["themeNote","sequenceNote","baseVelocity","accentVelocity"],
-                     "properties":{"themeNote":{"type":"integer","minimum":1,"maximum":4},"sequenceNote":{"type":"integer","minimum":1,"maximum":4},
-                        "baseVelocity":{"type":"integer","minimum":1,"maximum":126},"accentVelocity":{"type":"integer","minimum":2,"maximum":127}}}}}
-               """);
-            props["brief"]!["properties"]!["mode"]!["enum"] = new JsonArray(ScalePattern.Names.Select(n => (JsonNode?)n).ToArray());
+            props["brief"] = BriefSchema();
             schema["oneOf"] = JsonNode.Parse("""[{"required":["brief"],"maxProperties":1},{"required":["motif","variation"],"maxProperties":2}]""");
             break;
          case Compare:

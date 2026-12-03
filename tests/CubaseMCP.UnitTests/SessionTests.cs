@@ -44,6 +44,70 @@ public sealed class SessionTests
       ["document"] = JsonSerializer.SerializeToNode(ProductionBlueprintTests.Score, MusicJsonContext.Default.MusicalDocument)
    };
 
+   private static JsonObject CreativeBriefs() => new() { ["melody"] = Read("curva-in-re-brief"), ["harmony"] = Read("curva-in-re-harmony") };
+
+   /// <summary>Checks discovery, required inline inputs, read-only effects and cancellation without a MIDI device.</summary>
+   [Theory]
+   [InlineData("music_harmonize_brief", "melody", "harmony")]
+   [InlineData("music_revise_harmony", "proposals", "edit")]
+   [InlineData("music_compare_harmonizations", "proposals")]
+   public void CreativeToolsPublishClosedReadOnlyContracts(string name, params string[] required)
+   {
+      var registry = new ToolRegistry(new OfflineCatalog());
+      Assert.True(registry.Contains(name));
+      var tool = registry.List()["tools"]!.AsArray().Single(t => (string?)t!["name"] == name)!;
+      var schema = tool["inputSchema"]!;
+      Assert.Equal("object", (string?)schema["type"]);
+      Assert.False((bool?)schema["additionalProperties"]);
+      Assert.Equal(required, schema["required"]!.AsArray().Select(n => (string?)n));
+      Assert.True((bool?)tool["annotations"]!["readOnlyHint"]);
+      Assert.False((bool?)tool["annotations"]!["destructiveHint"]);
+      Assert.False((bool?)tool["annotations"]!["openWorldHint"]);
+      var rejected = registry.Call(name, ServerIdentity.Modern, TestContext.Current.CancellationToken, new());
+      Assert.True((bool?)rejected["isError"]);
+      Assert.Equal("invalid_arguments", (string?)rejected["structuredContent"]!["reason"]);
+      Assert.Throws<OperationCanceledException>(() => registry.Call(name, ServerIdentity.Legacy, new CancellationToken(true)));
+   }
+
+   /// <summary>Checks the round trip of the three tool payloads against the offline implementation.</summary>
+   [Fact]
+   public void CreativeToolsRoundTripBothRevisionsWithoutMidi()
+   {
+      var token = TestContext.Current.CancellationToken;
+      var registry = new ToolRegistry(new OfflineCatalog());
+      JsonNode Call(string name, JsonObject args)
+      {
+         var response = registry.Call(name, ServerIdentity.Modern, token, args);
+         Assert.False((bool?)response["isError"]);
+         var data = response["structuredContent"]!;
+         Assert.True(JsonNode.DeepEquals(data, JsonNode.Parse((string)response["content"]![0]!["text"]!)));
+         return data.DeepClone();
+      }
+
+      var proposals = Call(HarmonizationTools.Compose, CreativeBriefs());
+      var revised = Call(HarmonizationTools.Revise, new() { ["proposals"] = proposals, ["edit"] = Read("curva-in-re-harmony-edit") });
+      var rubric = Call(HarmonizationTools.Compare, new() { ["proposals"] = revised });
+      var reference = BriefHarmonizerTests.RevisedCurvaInRe(token);
+      var json = MusicJsonContext.Default;
+      Assert.True(JsonNode.DeepEquals(revised, JsonSerializer.SerializeToNode(reference, json.HarmonizationResult)));
+      Assert.True(JsonNode.DeepEquals(rubric, JsonSerializer.SerializeToNode(HarmonyRubric.Compare(reference, token), json.HarmonyRubricReport)));
+   }
+
+   /// <summary>Rejects both an unknown nested field and a palette outside the supported degree range.</summary>
+   [Theory]
+   [InlineData(true)]
+   [InlineData(false)]
+   public void CreativeBriefErrorsAreStructured(bool unknownField)
+   {
+      var args = CreativeBriefs();
+      if (unknownField) args["melody"]!["accents"]!["other"] = 1;
+      else args["harmony"]!["alternatives"]![0]!["degrees"]![0] = 8;
+      var result = new ToolRegistry(new OfflineCatalog()).Call(HarmonizationTools.Compose, ServerIdentity.Legacy,
+         TestContext.Current.CancellationToken, args);
+      Assert.True((bool?)result["isError"]);
+      Assert.Equal("invalid_arguments", (string?)result["structuredContent"]!["reason"]);
+   }
+
    /// <summary>Checks that simulation approvals and workflow controls have distinct MCP contracts.</summary>
    [Theory]
    [InlineData("production_validate", true)]

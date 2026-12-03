@@ -102,3 +102,55 @@ dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Re
 Il 3 dicembre 2026 la build Release ha generato la documentazione XML con zero avvisi ed errori. Sono passati **344 test xUnit**, inclusi i nove casi della rubrica. I test confrontano i valori della tabella con conteggi indipendenti e verificano che una modifica delle note venga rilevata anche quando le annotazioni armoniche archiviate riportano ancora l’accordo precedente. Controllano inoltre una melodia alterata, i vincoli del brief, il rifiuto di partiture incompatibili e la conservazione dell’ordine delle proposte. [Test xUnit](../tests/CubaseMCP.UnitTests/HarmonyRubricTests.cs)
 
 L’EXE Native AOT Windows x64 ha confrontato il rapporto archiviato del secondo incremento. Due esecuzioni hanno prodotto lo stesso JSON byte per byte con STDOUT vuoto. Il confronto e il risultato xUnit sono in `artifacts/1.8/rubrica/confronto.json` e `artifacts/1.8/rubrica/suite.trx`.
+
+## Quarto incremento · Workflow creativo via MCP
+
+I tre strumenti lavorano in memoria sui dati forniti dal client. Per ripetere il caso di *Curva in Re*, passare a ogni chiamata il contenuto strutturato della precedente.
+
+| Passo | Strumento e ingressi | Risultato osservato |
+| --- | --- | --- |
+| Comporre | `music_harmonize_brief` con i brief `melody` e `harmony` | «tonica» r1 e «aperta» r1, 28 note ciascuna |
+| Rivedere | `music_revise_harmony` con il risultato in `proposals` e la richiesta in `edit` per `curva-in-re.aperta`, revisione 1, battuta 2, grado 7 | «tonica» r1 e «aperta» r2. In battuta 2 le tre altezze passano da 43, 47, 50 a 48, 52, 55 |
+| Confrontare | `music_compare_harmonizations` con il risultato della revisione in `proposals` | Rubrica per le due revisioni effettive e preferenza musicale `requires_listening` |
+
+### Confronto da Codex su Native AOT
+
+Il 3 dicembre 2026 il client MCP dell’app-server Codex ha caricato l’EXE Windows x64 estratto dallo ZIP in un profilo temporaneo. `server_info` ha confermato Native AOT e il protocollo `2026-07-28`. Codex ha eseguito i tre passi della tabella, ha verificato con `music_compare_revisions` che la revisione cambiasse solo le tre altezze e ha ottenuto il rifiuto della richiesta basata su r1 quando l’ha ripetuta su r2. [Collaudo del client](../tests/CubaseMCP.Tests/CreativeWorkflowCheck.cs)
+
+| Rubrica restituita a Codex | «tonica» r1 | «aperta» r2 |
+| --- | --- | --- |
+| Eventi identici al tema | 16 su 16 | 16 su 16 |
+| Copertura armonica | 4680 / 5760 tick · 81,25% | 2520 / 5760 tick · 43,75% |
+| Movimento totale delle tre voci | 12 semitoni | 48 semitoni |
+| Salto singolo massimo | 2 semitoni | 7 semitoni |
+
+I due rapporti delle partiture e la rubrica ottenuti da Codex coincidono, campo per campo, con i JSON dei primi tre incrementi. I file raccolti da Codex e dai due client STDIO sono identici byte per byte. La scelta musicale resta affidata all’ascolto.
+
+### Catalogo rispetto alla 1.7
+
+| Protocollo | Confronto di `tools/list` fra gli eseguibili 1.7 e 1.8 |
+| --- | --- |
+| `2025-11-25` con handshake | 79 definizioni complete identiche e nello stesso ordine, inclusi schemi e annotazioni |
+| `2026-07-28` con metadati per richiesta | Stesso riscontro per tutte le 79 definizioni |
+
+Il catalogo della 1.8 conta 82 strumenti. Nelle posizioni 80, 81 e 82 compaiono, nell’ordine, `music_harmonize_brief`, `music_revise_harmony` e `music_compare_harmonizations`. L’EXE di riferimento della 1.7 ha SHA-256 `5AE01AA86D7258BB3EEBF534E245D3B2A5995A5A193257AD768363420324C29A`. L’EXE estratto di questo incremento ha SHA-256 `E4ADB3AD4A9982B5F0CE90671D6D3F0A8E0EEBC525E1ED95A7ECFC7B0877803B`. [Provenienza del binario 1.7](PIANO_1.7.md#quarto-incremento--workflow-via-mcp)
+
+La build Release ha generato la documentazione XML con zero avvisi ed errori. Sono passati **350 test xUnit**, **40 controlli del workflow creativo** su STDIO e Codex e **20 controlli di regressione** del Blueprint offline di r4. Le evidenze locali sono in `artifacts/1.8/collaudo`. Le sottocartelle `codex`, `2025-11-25` e `2026-07-28` contengono le proposte e la rubrica. I log sono `client-codex.log`, `catalogo.log` e `suite.trx`.
+
+### Ripetere il collaudo MCP
+
+Dalla radice del repository, usare una nuova cartella di uscita e l’eseguibile archiviato della 1.7. Il runner include i due brief e la richiesta di revisione nelle sue risorse.
+
+```powershell
+$lab = 'artifacts/1.8/ripetizione-mcp'
+$baseline = 'artifacts/1.7/collaudo/estratto/CubaseMCP.exe'
+dotnet build CubaseMCP.slnx -c Release -m:1
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --no-build
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o "$lab/native"
+Compress-Archive -LiteralPath "$lab/native/CubaseMCP.exe", 'LICENSE' -DestinationPath "$lab/candidata.zip"
+Expand-Archive -LiteralPath "$lab/candidata.zip" -DestinationPath "$lab/estratto"
+$runner = 'tests/CubaseMCP.Tests/bin/Release/net10.0/win-x64/CubaseMCP.Tests.exe'
+$exe = "$lab/estratto/CubaseMCP.exe"
+& $runner $exe --creative-offline $lab --codex
+& $runner $exe --compare-catalog-1.7 $baseline
+```
