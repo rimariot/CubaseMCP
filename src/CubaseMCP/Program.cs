@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-12-01
+// Last-Modified: 2026-12-03
 // Avvia il server MCP su STDIO e gestisce la chiusura della sessione.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -10,6 +10,7 @@ using CubaseMCP.Cubase;
 using CubaseMCP.Midi;
 using CubaseMCP.Music;
 using CubaseMCP.Protocol;
+using CubaseMCP.Studio;
 using CubaseMCP.Transport;
 using System.Text;
 using System.Text.Json;
@@ -26,6 +27,7 @@ internal static class Program
    {
       try
       {
+         if (args is ["--preflight-blueprint", ..]) return PreflightBlueprint(args);
          if (args is ["--chord", ..] && args.Length is 6 or 7) return DescribeChord(args);
          if (args is ["--revise-density", var arrangementPath, var densityPath])
          {
@@ -169,6 +171,7 @@ internal static class Program
          }
          if (args.Length != 0)
          {
+            Console.Error.WriteLine("Usage: CubaseMCP --preflight-blueprint <arrangement.json> <blueprint.json> [approval.json]");
             Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --vary-rhythm <file.json> <query.json> | --assemble-phrase <motif.json> <variant.json> | --compose-brief <brief.json> | --arrange-theme <motif.json> <variation.json> [velocity-edit.json] [--transition] | --revise-density <arrangement.json> <density-edit.json> | --analyze-harmony <file.json> <startTick> <endTick> | --voice-leading <file.json> <query.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
             return 1;
          }
@@ -185,6 +188,38 @@ internal static class Program
          return 0;
       }
       catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+      {
+         Console.Error.WriteLine(ex.Message);
+         return 1;
+      }
+   }
+
+   /// <summary>Risolve il Blueprint con la partitura archiviata e le autorizzazioni di simulazione, prima di aprire il MIDI.</summary>
+   private static int PreflightBlueprint(string[] args)
+   {
+      if (args.Length is not (3 or 4))
+      {
+         Console.Error.WriteLine("Expected --preflight-blueprint <arrangement.json> <blueprint.json> [approval.json].");
+         return 1;
+      }
+      try
+      {
+         using var score = File.OpenRead(args[1]);
+         using var plan = File.OpenRead(args[2]);
+         var arrangement = JsonSerializer.Deserialize(score, MusicJsonContext.Default.ThemeArrangement) ?? throw new JsonException("Missing arrangement.");
+         var json = BlueprintJsonContext.Default;
+         var blueprint = JsonSerializer.Deserialize(plan, json.ProductionBlueprint) ?? throw new JsonException("Missing blueprint.");
+         BlueprintApproval? approval = null;
+         if (args.Length == 4)
+         {
+            using var file = File.OpenRead(args[3]);
+            approval = JsonSerializer.Deserialize(file, json.BlueprintApproval) ?? throw new JsonException("Missing approval.");
+         }
+         var report = blueprint.Preflight(arrangement.Document, approval);
+         Console.Error.WriteLine(report.ToJsonString());
+         return (string?)report["status"] == "validated" ? 0 : 2;
+      }
+      catch (Exception ex) when (ex is JsonException or ArgumentException)
       {
          Console.Error.WriteLine(ex.Message);
          return 1;

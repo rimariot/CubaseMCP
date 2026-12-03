@@ -194,3 +194,9 @@ Il responsabile del progetto ha approvato le capacità verificate nel collaudo o
 | Capacità | Fonte e modalità di accesso | Prova in Artist 16.0.5 |
 | --- | --- | --- |
 | Realizzare la ripresa di r4 e valutare una modifica reversibile del mix | 42 note dal documento r4, registrazione MIDI confermata e ritorno indipendente. Preset nell’Inspector, strumenti via DirectAccess, fader del basso e meter di Stereo Out via MixConsole | Verificate 42/42 note. Due ascolti delle battute 25–32 a 0,00 e −3,62 dB sul basso. Il musicista riferisce una differenza poco evidente. Rollback e rilettura di 0,00 dB anche dopo la riapertura del CPR. [Verbale](VERIFICA_1.6_ASCOLTO.md) |
+
+## Sviluppo 1.7 · Production Blueprint · 3 dicembre 2026
+
+| Capacità | Fonte e modalità di accesso | Prova offline |
+| --- | --- | --- |
+| Verificare un piano di produzione prima di aprire la DAW | Comando locale `--preflight-blueprint`, partitura identificata da ID, revisione e SHA-256, parti e autorizzazioni per fase | Su r4 Native AOT risolve le 42 note della ripresa, segnala la registrazione in attesa e blocca la verifica dipendente. Con l’approvazione simulata valida le tre fasi. xUnit copre anche cicli, risorse sconosciute e piano o partitura modificati. [Contratto e riproduzione](PIANO_1.7.md) |

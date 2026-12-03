@@ -1,20 +1,25 @@
-# CubaseMCP 1.0
+# CubaseMCP 1.7 · In sviluppo su main
 
-Server MCP locale per Codex su Windows x64. I suoi 66 strumenti coprono trasporto, progetto, MixConsole, VST, composizione e registrazione MIDI, automazione, editing, snapshot, workflow e mastering misurato con SuperVision. Il motore musicale è Cubase. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato su Artist 16.0.5](docs/VERIFICA_1.0.md)
+CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 77 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
+
+| Stato | Versione | Cosa puoi usare |
+| --- | --- | --- |
+| In sviluppo su `main` | 1.7 · Production Workflow Engine | Il comando locale `--preflight-blueprint` controlla revisione, parti, dipendenze e autorizzazioni prima di una sessione in Artist. Il primo caso verificato usa le 42 note della ripresa di r4. [Esempio e comandi](docs/PIANO_1.7.md) |
+| Ultima milestone chiusa | 1.6 · Advanced Audio Intelligence | Confronto di finestre stereo con `audio_compare_samples`, misure SuperVision archiviate e ascolto A/B in Artist. [Collaudo MCP](docs/VERIFICA_1.6_MCP.md) · [Verbale di ascolto](docs/VERIFICA_1.6_ASCOLTO.md) |
+| Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
 Il [manuale d’uso di CubaseMCP 1.0](docs/MANUALE_1.0.md) segue la composizione e l’arrangiamento di una canzone di 64 battute e di un brano strumentale di 40. Contiene spartiti MIDI da provare, istruzioni per registrare e riascoltare le parti e una tabella dei limiti della versione.
 
 ## Avvio rapido con Codex
 
-Estrarre `CubaseMCP-1.0.0-win-x64.zip` in una cartella stabile e seguire `LEGGIMI.md`. Per produrre lo stesso tipo di pacchetto dai sorgenti usare PowerShell dalla radice del progetto.
+Per usare la release distribuita, estrarre `CubaseMCP-1.0.0-win-x64.zip` in una cartella stabile e seguire `LEGGIMI.md`. Per provare la versione in sviluppo, compilare da `main` con PowerShell dalla radice del repository.
 
 ```powershell
-dotnet build -c Release
-.\eng\Publish-Release.ps1
-$server = (Resolve-Path '.\artifacts\1.0.0\win-x64\CubaseMCP.exe').Path
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts/1.7/native
+$server = (Resolve-Path '.\artifacts\1.7\native\CubaseMCP.exe').Path
 ```
 
-La cartella `artifacts\1.0.0` contiene ZIP e checksum SHA-256. Il runtime .NET e il bridge 0.8.0 sono incorporati nell’EXE. Il PDB generato dal linker resta nella cartella di pubblicazione per il debug. [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
+Il runtime .NET e il bridge sono incorporati nell’EXE. Il PDB generato dal linker resta nella cartella di pubblicazione per il debug. La guida della 1.0 documenta la produzione dello ZIP e dei checksum dai sorgenti della release. [Guida della release](docs/GUIDA_1.0.md) · [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
 
 Per registrare **in modo persistente** il server nel proprio profilo Codex, impostare `$server` sul percorso definitivo dell'EXE ed eseguire i seguenti comandi. Il primo scrive la configurazione del profilo. La forma con il doppio trattino è stata verificata con `codex mcp add --help` e con una registrazione temporanea sulla CLI installata.
 
@@ -70,6 +75,12 @@ Gli strumenti diagnostici e le letture di trasporto e banco accettano un oggetto
 | `supervision_read` | Cerca il modulo Loudness nell’insert richiesto e rilegge i risultati nativi, anche durante la riproduzione |
 | `mastering_capture`, `mastering_compare` | Salva una misura a trasporto fermo, calcola il margine di guadagno rispetto a LUFS e true peak e confronta due acquisizioni o una traccia di riferimento |
 | `mastering_chain_plan` | Prepara una sequenza verificabile di modifiche al bus misurato, a EQ, dinamica, processori stereo, saturazione, limiter e parametri VST disponibili |
+| `project_discover`, `project_associate`, `project_track_inventory` | Osserva il progetto aperto, lo associa su conferma e ricostruisce l’inventario di tracce e canali |
+| `midi_capture_playback` | Ascolta passivamente il ritorno durante il playback e confronta le note con la partitura attesa |
+| `music_analyze_harmony`, `music_compare_voicings` | Analizza armonia, progressioni e conduzione delle voci in un documento musicale |
+| `music_compose_phrase`, `music_compare_revisions`, `music_preview_midi` | Costruisce frasi, confronta revisioni per ID e restituisce l’anteprima MIDI con attacchi, durate e canali |
+| `music_arrange_theme` | Orchestra un motivo in quattro sezioni su melodia, basso e pad, con revisioni selettive della velocity del pad e della densità del basso |
+| `audio_compare_samples` | Confronta picco, RMS, cresta e correlazione di due finestre stereo, con unità e motivi delle metriche indisponibili |
 
 Per confrontare un mix con la DAW, acquisire uno snapshot A, effettuare le modifiche e acquisire B con gli stessi target. Passare i due ID a `snapshot_compare`. Per applicare solo alcune differenze, passare le relative chiavi di A a `snapshot_restore` con il contesto corrente e la conferma. Gli snapshot e i giornali sono salvati in `%LOCALAPPDATA%\CubaseMCP\studio`. La variabile `CUBASEMCP_STATE_DIR` permette di scegliere un archivio diverso. [Esempi e limiti operativi](docs/VERIFICA_0.8.md)
 
@@ -91,17 +102,11 @@ Per cambiare il volume, usare `mixconsole_channels`, selezionare il canale con `
 Occorrono l'SDK .NET 10.0.302 o una patch della stessa feature band, MSVC x64 con il carico di lavoro C++ desktop e Windows SDK. Il ripristino della soluzione acquisisce i pack Microsoft e xUnit per gli unit test. La diagnostica e l’inventario funzionano anche a DAW chiusa. Il test con il client richiede Codex CLI.
 
 ```powershell
-dotnet build -c Release
-dotnet test -c Release --no-build
-.\eng\Publish-Release.ps1
-$zip = '.\artifacts\1.0.0\CubaseMCP-1.0.0-win-x64.zip'
-Expand-Archive -LiteralPath $zip -DestinationPath '.\artifacts\1.0.0\estratto' -Force
-$server = (Resolve-Path '.\artifacts\1.0.0\estratto\CubaseMCP.exe').Path
-$env:CUBASEMCP_STATE_DIR = Join-Path $PWD 'artifacts\1.0.0\integration-studio'
-dotnet run --project tests/CubaseMCP.Tests -c Release --no-build -- "$server" --expect-aot --require-bridge --codex --stability
+dotnet build CubaseMCP.slnx -c Release -m:1
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --no-build
 ```
 
-`dotnet test` individua gli unit test xUnit in `tests/CubaseMCP.UnitTests`. Coprono anche il formato SysEx, le risposte obsolete o incompatibili, la perdita e il ripristino della connessione e l’installazione del driver. La suite di integrazione accetta `--require-bridge` per richiedere una risposta da un progetto aperto in Cubase 16. Omettere il flag per verificare il comportamento del server anche offline.
+La suite xUnit include il preflight del Blueprint, le misure audio, il formato SysEx, le risposte obsolete o incompatibili, la perdita e il ripristino della connessione e l’installazione del driver. Il piano 1.7 fornisce i comandi per ripetere il preflight su Native AOT. Per il collaudo di integrazione con un progetto aperto il runner accetta `--require-bridge`. [Prova offline 1.7](docs/PIANO_1.7.md) · [Collaudo completo della release 1.0](docs/VERIFICA_1.0.md)
 
 Il runner in `tests/CubaseMCP.Tests` esegue i test di integrazione su pipe reali e confronta i conteggi con chiamate WinMM indipendenti. Con `--codex` registra il server in una directory temporanea e lo invoca tramite l'app-server in una sessione effimera. [Interfaccia app-server](https://developers.openai.com/codex/app-server/)
 

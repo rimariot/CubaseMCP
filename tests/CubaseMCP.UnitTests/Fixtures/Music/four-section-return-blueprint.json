@@ -1,0 +1,42 @@
+{
+   "schemaVersion": 1,
+   "blueprintId": "four-section-return",
+   "goal": "Preparare e verificare la ripresa di melodia e basso nelle battute 25–32.",
+   "musicalDocument": {
+      "documentId": "four-section-theme",
+      "revision": 4,
+      "sha256": "ADEF625854A9EAD755E1ADD72E52D940D9DD0FA97C3C485141A8F573C4FBB2C5"
+   },
+   "stages": [
+      {
+         "id": "preview",
+         "dependsOn": [],
+         "capability": "music_preview_midi",
+         "partIds": ["return.lead", "return.bass"],
+         "expectedNotes": 42,
+         "acceptance": "Individuare le 42 note di piano e basso della ripresa.",
+         "maxAttempts": 1,
+         "onFailure": "pause"
+      },
+      {
+         "id": "record",
+         "dependsOn": ["preview"],
+         "capability": "midi_record_composition",
+         "partIds": ["return.lead", "return.bass"],
+         "expectedNotes": 42,
+         "acceptance": "Registrare sulle due tracce autorizzate della copia identificata.",
+         "maxAttempts": 1,
+         "onFailure": "verify_before_retry"
+      },
+      {
+         "id": "verify",
+         "dependsOn": ["record"],
+         "capability": "midi_capture_playback",
+         "partIds": ["return.lead", "return.bass"],
+         "expectedNotes": 42,
+         "acceptance": "Confermare sul ritorno MIDI le 42 note per canale, tempo, altezza e velocity.",
+         "maxAttempts": 2,
+         "onFailure": "verify_before_retry"
+      }
+   ]
+}

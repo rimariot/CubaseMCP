@@ -2,6 +2,9 @@
 
 Cubase Artist ospita il progetto musicale ed esegue registrazione, editing, sintesi e DSP. Codex decide e CubaseMCP traduce le decisioni in operazioni verificabili. Il server è originale e distribuito come un solo eseguibile Windows x64.
 
+- Sviluppare gli incrementi direttamente su `main` e pubblicare i commit collaudati su `origin/main`. Identificare le milestone con il commit di chiusura, senza creare branch o tag dedicati.
+- Aggiornare il README insieme a ogni incremento, anche per versioni intermedie non rilasciate. Indicare versione in sviluppo, ultima milestone chiusa, release distribuita e collegamenti alle capacità e alle prove correnti.
+
 - Sviluppare in C# 14 e .NET 10 LTS, pubblicare con Native AOT. Usare System.Text.Json con metadati generati o scrittura esplicita, primitive .NET e interoperabilità Windows documentata. Mantenere il codice compatibile con trimming e AOT.
 - Separare protocollo, logica applicativa e API native nello stesso processo. Introdurre un modulo quando ha un comportamento verificabile. Mantenere STDOUT esclusivamente per MCP. Scrivere i log tecnici su STDERR.
 - Conservare documenti e decisioni in italiano e gli identificatori in inglese. Documentare con commenti XML i tipi public in inglese e i tipi internal in italiano. Per i membri seguire la lingua del tipo. Aggiornare la matrice delle capacità con fonte, modalità di accesso e prova effettuata.
