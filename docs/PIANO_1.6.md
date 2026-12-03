@@ -61,11 +61,14 @@ dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Re
 
 Nella prova su Windows x64, il server Native AOT ha riletto le due copie annotate da un archivio di test tramite lo strumento esistente `mastering_compare`. Il rapporto JSON su STDIO contiene gli stessi delta della tabella. Il client di integrazione ha superato tutti i 114 controlli di protocollo con `--expect-aot`. La build Release ha generato la documentazione XML del server e dei test.
 
+## Terzo incremento · Ascolto della ripresa
+
+Il 3 dicembre 2026, su una copia dedicata in Artist 16.0.5, sono state registrate e rilette le 42 note della ripresa di r4. Il confronto ha riguardato il fader di Basic Saw Bass a 0,00 e −3,62 dB, con House Piano Chords sulla melodia. Dopo due ascolti A/B il musicista ha riferito «non ho sentito grandi differenze». Il valore A è stato ripristinato e verificato anche dopo la riapertura del CPR. [Partitura, ascolto e misure](VERIFICA_1.6_ASCOLTO.md)
+
 ## Incrementi successivi
 
 | Incremento | Consegna prevista | Prova di accettazione |
 | --- | --- | --- |
-| 3 · Scelta timbrica, mix e ascolto | Sulla ripresa di r4 identificare gli strumenti, i preset effettivamente disponibili e il routing di melodia e basso. Motivare un solo intervento reversibile e dichiarare il risultato sonoro atteso. | Su una copia identificata in Artist, ascoltare A e B dallo stesso cursore per la stessa durata, annotare il giudizio del musicista e rileggere il parametro e le misure disponibili sullo stesso punto della catena. Verificare il ripristino di A. [Forma della ripresa](VERIFICA_1.5_MCP.md#forma-e-ruoli) · [Precedente di routing e ascolto](VERIFICA_1.2_AUDIO.md) |
 | 4 · Consegna MCP | Esporre a Codex il rapporto con fonti, finestre, unità, differenze e motivi delle indisponibilità. | Sul binario Native AOT estratto, ripetere il caso offline dal client e confrontare il catalogo con le 76 definizioni della 1.5 su entrambi i protocolli. Collegare i risultati al verbale separato dell’ascolto in Artist. |
 
 Per le misure dal progetto, le fonti già qualificate sono i meter MixConsole e il modulo Loudness di SuperVision nelle condizioni del collaudo 0.9. Se una misura richiede telemetria continua al campione, documentare la lacuna. L’eventuale proposta di Audio Probe VST3 segue la decisione già registrata e richiede un’approvazione dedicata. [Decisione sulle fonti di misura](DECISIONS.md#misure-audio-e-audio-probe-nella-09)

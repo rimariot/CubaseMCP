@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-12-01
+// Last-Modified: 2026-12-03
 // Collauda il server eseguibile e confronta i conteggi MIDI con WinMM.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -47,6 +47,7 @@ internal static partial class Program
       {
          Console.Error.WriteLine("Usage: CubaseMCP.Tests <server.exe> [--expect-aot] [--require-bridge] [--codex] [--stability]");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --production-take <free-start-bar> --confirmed");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --return-take <r4.json> <active-context> --confirmed");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --interrupt-master <insert> --confirmed");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --compare-catalog <stable.exe> | --association-lab <legacy-journal-id>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --inventory-lab | --passive-lab [--expect-mismatch] | --compare-catalog-1.1 <1.1.exe>");
@@ -61,6 +62,12 @@ internal static partial class Program
       try
       {
          string exe = Path.GetFullPath(args[0]);
+         if (args is [_, "--return-take", var arrangementPath, var activeContext, "--confirmed"])
+         {
+            await ProductionTake.Run(exe, 25, ProductionTake.ReturnScore(arrangementPath), activeContext);
+            return 0;
+         }
+         if (args.Contains("--return-take")) throw new ArgumentException("Expected r4.json, active context and --confirmed.");
          if (args is [_, "--arrangement-offline", var r3, var r4, var evidence, .. var options])
          {
             if (options is not ([] or ["--codex"])) throw new ArgumentException("Expected optional --codex.");

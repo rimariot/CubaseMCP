@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-30
+// Last-Modified: 2026-12-03
 // Coordina clock musicale, trasporto di Cubase, emissione e rilettura indipendente delle parti.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -22,12 +22,12 @@ internal sealed partial class ComposerSession(IMidiDeviceCatalog catalog, Bridge
    /// <summary>Elenco dei comandi gestiti dal sequencer.</summary>
    internal static readonly string[] Names = [Preview, Record, Readback];
 
-   /// <summary>Valida lo spartito e riserva il trasporto musicale per tutta l’operazione.</summary>
-   internal JsonObject Run(string name, JsonObject args, CancellationToken token)
+   /// <summary>Usa lo spartito compilato dal documento di collaudo oppure compila la richiesta MCP e riserva il trasporto.</summary>
+   internal JsonObject Run(string name, JsonObject args, CancellationToken token, Composition? preparedScore = null)
    {
       try
       {
-         var score = Composition.Compile(args["score"], ComposerSchema.ScaleNames);
+         var score = preparedScore ?? Composition.Compile(args["score"], ComposerSchema.ScaleNames);
          if (name == Preview)
             return Composition.Only(args, "score") ? score.Preview() : Failure("invalid_arguments");
          bool record = name == Record;
