@@ -63,11 +63,19 @@ internal static partial class Program
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --creative-offline <evidence-dir> [--codex] | --compare-catalog-1.7 <1.7.exe>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --production-preview-offline <evidence-dir> [--codex] | --compare-catalog-1.8 <1.8.exe>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --production-revision-offline <evidence-dir> [--codex] | --compare-catalog-1.9 <1.9.exe>");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --production-routing-lab <document.json> <blueprint.json> <observed-context> <report.json>");
          return 2;
       }
       try
       {
          string exe = Path.GetFullPath(args[0]);
+         if (args.ElementAtOrDefault(1) == "--production-routing-lab")
+         {
+            if (args is not [_, _, var doc, var plan, var context, var reportPath])
+               throw new ArgumentException("Expected document.json, blueprint.json, observed mapping context and report.json.");
+            await ProjectAssociationCheck.ProductionRoutingLab(exe, doc, plan, context, reportPath);
+            return 0;
+         }
          if (args is [_, "--return-take", var arrangementPath, var activeContext, "--confirmed"])
          {
             await ProductionTake.Run(exe, 25, ProductionTake.ReturnScore(arrangementPath), activeContext);

@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-12-03
+// Last-Modified: 2026-12-04
 // Coordina clock musicale, trasporto di Cubase, emissione e rilettura indipendente delle parti.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -138,15 +138,21 @@ internal sealed partial class ComposerSession(IMidiDeviceCatalog catalog, Bridge
       for (int i = 0; i < targets.Length; i++)
       {
          var track = tracks.FirstOrDefault(t => (string?)t?["channelId"] == targets[i]);
-         if ((bool?)track?["midi"] != true || (bool?)track["armed"] != record || (!record && (bool?)track["monitor"] != false) ||
-            (string?)track["routing"]?["input"] != $"CubaseMCP Notes {channels[i]}" ||
-            (string?)track["routing"]?["output"] != NotePorts.Playback ||
-            (string?)track["routing"]?["channel"] != channels[i].ToString()) return false;
+         if (!HasComposerRoute(track, channels[i]) || (bool?)track!["armed"] != record || (!record && (bool?)track["monitor"] != false)) return false;
       }
-      return tracks.All(t => targets.Contains((string?)t?["channelId"]) ||
+      return OtherTracksIsolated(tracks, targets, record);
+   }
+
+   /// <summary>Controlla che altre tracce non possano contaminare la presa o il ritorno dedicato.</summary>
+   internal static bool OtherTracksIsolated(JsonArray tracks, string[] targets, bool record) =>
+      tracks.All(t => targets.Contains((string?)t?["channelId"]) ||
          ((!record || (bool?)t?["armed"] == false) && ((bool?)t?["midi"] == false ||
             ((string?)t?["routing"]?["output"] is { Length: > 0 } other && other != NotePorts.Playback))));
-   }
+
+   /// <summary>Confronta ingresso dedicato, uscita di ritorno e canale effettivamente riletti sulla traccia MIDI.</summary>
+   internal static bool HasComposerRoute(JsonNode? track, int channel) =>
+      (bool?)track?["midi"] == true && (string?)track["routing"]?["input"] == $"CubaseMCP Notes {channel}" &&
+      (string?)track["routing"]?["output"] == NotePorts.Playback && (string?)track["routing"]?["channel"] == channel.ToString();
 
    private long Anchor(string context, JsonObject state, int bar, double bpm, bool record, CancellationToken token)
    {

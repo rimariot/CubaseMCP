@@ -1,12 +1,15 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-30
-// Last-Modified: 2026-12-01
+// Last-Modified: 2026-12-04
 // Confronta i cataloghi nativi e verifica in una sessione MCP il cambio fra copie omonime di Artist.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
+using System.Text.Json;
 using System.Text.Json.Nodes;
+using CubaseMCP.Music;
+using CubaseMCP.Studio;
 
 namespace CubaseMCP.Tests;
 
@@ -28,6 +31,19 @@ internal static class ProjectAssociationCheck
       var data = reply["result"]!["structuredContent"]!.AsObject();
       Console.WriteLine(name + " " + data.ToJsonString());
       return data;
+   }
+
+   /// <summary>Interroga i soli strumenti MCP di lettura sul binario indicato e archivia anche i casi bloccati.</summary>
+   internal static async Task ProductionRoutingLab(string exe, string scorePath, string planPath, string expectedContext, string reportPath)
+   {
+      using var score = File.OpenRead(scorePath);
+      using var plan = File.OpenRead(planPath);
+      var blueprint = JsonSerializer.Deserialize(plan, BlueprintJsonContext.Default.ProductionBlueprint) ?? throw new JsonException("Missing blueprint.");
+      await using var peer = new JsonProcess(exe);
+      var report = await ProductionRouting.Inspect(MusicalDocument.Read(score), blueprint, expectedContext, (name, args) => CallTool(peer, name, args));
+      await peer.Finish();
+      await File.WriteAllTextAsync(reportPath, report.ToJsonString());
+      Console.WriteLine($"Routing: {report["status"]}; blockers: {report["blockers"]}");
    }
 
    /// <summary>Ascolta il progetto MIDI di riferimento nella sessione associata mentre l'operatore avvia Play in Artist.</summary>

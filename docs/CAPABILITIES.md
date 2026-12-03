@@ -224,7 +224,8 @@ Il responsabile del progetto ha approvato le capacità verificate nel collaudo o
 
 ## Sviluppo 2.0 · AI Music Intelligence & Production Engine
 
-| Capacità | Fonte e modalità di accesso | Prova offline |
+| Capacità | Fonte e modalità di accesso | Prova effettuata |
 | --- | --- | --- |
 | Rivedere il lead del tema B preservando basso e forma | Il comando locale `--preview-production` con `--revise neon-dreams-theme-b` riceve la r3 e il suo Blueprint. Il confronto per ID riporta i campi prima e dopo | xUnit e l’EXE Native AOT verificano 48 eventi modificati nelle battute 25–40 e 1.414 identici, comprese tutte le 366 note del basso. L’anteprima della r4 riletta dal nuovo Blueprint coincide con quella prodotta dalla revisione. [Prova e comandi](PIANO_2.0.md) |
 | Rivedere il tema B e confrontare r3 e r4 da Codex | `production_revise_theme_b` riceve partitura e Blueprint r3 in linea. `music_compare_revisions` ricalcola il confronto sulle due partiture e `production_preview` rilegge la r4 | Su Native AOT Codex ha verificato tutti i 1.462 eventi per ID, con 48 modifiche alla velocity e 24 note trasposte di un’ottava. Un Blueprint di un’altra revisione e una seconda applicazione alla r4 producono un errore. [Collaudo MCP](PIANO_2.0.md#confronto-r3-e-r4-da-codex) |
+| Preparare le destinazioni MIDI di una presa | Titolo della copia in Artist, contesto da `project_discover`, inventario del banco, due letture dei target, porte WinMM e trasporto. `--check-production-routing` verifica il routing delle voci della fase di registrazione | Su «Ascolto ripresa 1.6» pad e basso corrispondono a MIDI 01 e MIDI 02. Lead e arpeggiatore non hanno un target e mancano le porte 3 e 4. La copia è a 120 BPM, la r4 a 110. Il preflight ha bloccato l’intera presa. [Verbale in Artist e prove xUnit](PIANO_2.0.md#terzo-incremento--destinazioni-midi-in-artist) |

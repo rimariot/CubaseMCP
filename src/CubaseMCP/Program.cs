@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-12-03
+// Last-Modified: 2026-12-04
 // Avvia il server MCP su STDIO e gestisce la chiusura della sessione.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -239,6 +239,25 @@ internal static class Program
          }
          var midi = new WinMmDeviceCatalog();
          var bridge = new BridgeProbe(new WinMmBridgeTransport(midi));
+         if (args is ["--check-production-routing", var scorePath, var routingPlanPath, var expectedContext])
+         {
+            try
+            {
+               using var score = File.OpenRead(scorePath);
+               using var plan = File.OpenRead(routingPlanPath);
+               var blueprint = JsonSerializer.Deserialize(plan, BlueprintJsonContext.Default.ProductionBlueprint) ?? throw new JsonException("Missing blueprint.");
+               var registry = new ToolRegistry(midi, bridge);
+               var report = ProductionRouting.Inspect(MusicalDocument.Read(score), blueprint, expectedContext, (name, input) =>
+                  Task.FromResult(registry.Call(name, ServerIdentity.Modern, CancellationToken.None, input)["structuredContent"]!.AsObject())).GetAwaiter().GetResult();
+               Console.Error.WriteLine(report.ToJsonString());
+               return (string?)report["status"] == "prepared" ? 0 : 2;
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentException)
+            {
+               Console.Error.WriteLine(ex.Message);
+               return 1;
+            }
+         }
          if (args is ["--install-bridge"])
          {
             string documents = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments);
@@ -254,6 +273,7 @@ internal static class Program
          }
          if (args.Length != 0)
          {
+            Console.Error.WriteLine("Usage: CubaseMCP --check-production-routing <document.json> <blueprint.json> <observed-context>");
             Console.Error.WriteLine("Usage: CubaseMCP --preview-production <document.json> <blueprint.json> [--co-compose <original.json> | --autonomous neon-dreams | --revise neon-dreams-theme-b]");
             Console.Error.WriteLine("Usage: CubaseMCP --preflight-blueprint <arrangement.json> <blueprint.json> [approval.json]");
             Console.Error.WriteLine(BlueprintRunUsage);

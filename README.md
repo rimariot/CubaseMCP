@@ -4,7 +4,7 @@ CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 84 stru
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 2.0 · AI Music Intelligence & Production Engine, secondo incremento | Da Codex puoi rivedere il tema B di *Neon Dreams* con `production_revise_theme_b` e confrontare la r4 con la r3 per ID di nota. [Collaudo MCP su Native AOT](docs/PIANO_2.0.md#secondo-incremento--revisione-del-tema-b-via-mcp) |
+| In sviluppo su `main` | 2.0 · AI Music Intelligence & Production Engine, terzo incremento | Puoi verificare in sola lettura le destinazioni MIDI della r4 prima di preparare una presa. Sulla copia di Artist sono stati osservati i percorsi di pad e basso. Lead e arpeggiatore restano senza destinazione. [Riscontri per voce](docs/PIANO_2.0.md#terzo-incremento--destinazioni-midi-in-artist) |
 | Ultima milestone chiusa | 1.9 · Integrated Production Preview | Da Codex puoi invocare le tre modalità con `production_preview`. Su *Neon Dreams* la r3 copre 112 battute in otto sezioni e conserva i 366 eventi delle prime 32 battute della r2. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-19-nel-perimetro-offline) · [Collaudo MCP](docs/PIANO_1.9.md#quarto-incremento--anteprima-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -75,6 +75,21 @@ $report.blueprint | ConvertTo-Json -Depth 20 | Set-Content "$lab/r3-blueprint.js
 $revision = Get-Content -Raw "$lab/r4-report.json" | ConvertFrom-Json
 $revision.comparison.events | Select-Object -First 3 | ConvertTo-Json -Depth 6
 ```
+
+### Verificare le destinazioni della presa
+
+Controllare il titolo della copia di lavoro in Artist e leggere il valore corrente di `context` con `project_discover` o `transport_state`. Il bridge espone il contesto di attivazione, mentre il titolo identifica la copia nella finestra Progetto. Con la r4 ottenuta sopra, eseguire il preflight in sola lettura.
+
+```powershell
+$revision.document | ConvertTo-Json -Depth 20 | Set-Content "$lab/r4.json" -Encoding utf8
+$revision.blueprint | ConvertTo-Json -Depth 20 | Set-Content "$lab/r4-blueprint.json" -Encoding utf8
+$observedContext = Read-Host 'Contesto MCP appena osservato sulla copia'
+& $server --check-production-routing "$lab/r4.json" "$lab/r4-blueprint.json" $observedContext 2> "$lab/routing.json"
+$routing = Get-Content -Raw "$lab/routing.json" | ConvertFrom-Json
+$routing.voices | Format-Table voiceId, scoreChannel, expectedInput, sendPortStatus, status, reason
+```
+
+Il codice di uscita 2 indica una preparazione bloccata. Una sola destinazione mancante o ambigua rende `targets` nullo per l’intera presa. Il codice 0 indica che il rapporto contiene gli ID di routing osservati, ordinati per canale. L’eventuale registrazione richiede una conferma distinta e una nuova verifica delle tracce. [Copia collaudata, routing e limiti](docs/PIANO_2.0.md#terzo-incremento--destinazioni-midi-in-artist)
 
 ## Strumenti
 

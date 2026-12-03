@@ -83,3 +83,49 @@ $exe = "$lab/estratto/CubaseMCP.exe"
 & $runner $exe --production-revision-offline $lab --codex
 & $runner $exe --compare-catalog-1.9 'artifacts/1.9/collaudo/estratto/CubaseMCP.exe'
 ```
+
+## Terzo incremento · Destinazioni MIDI in Artist
+
+Il progetto aperto nella finestra di Artist è **Ascolto ripresa 1.6**, la copia di lavoro già documentata in `artifacts/1.6/ascolto/Progetto/Ascolto ripresa 1.6.cpr`. Il titolo è stato letto dalla finestra Progetto. Il bridge identifica l’attivazione della mappatura e la versione dell’host. Il percorso del CPR proviene dal verbale della copia. La partitura sottoposta al preflight è *Neon Dreams* r4, identificata dal suo Blueprint con SHA-256 `DB6524F7EC04D39F38513620CAFF84128F6AFDD7A9E0FE3E09F67D5F3E3BDA4C`. [Provenienza della copia di lavoro](VERIFICA_1.6_ASCOLTO.md)
+
+### Cosa controlla la preparazione
+
+Il preflight legge la fase di registrazione del Blueprint e le voci delle parti che essa comprende. Due letture di `midi_record_targets` racchiudono l’inventario, la scansione delle porte WinMM e la lettura del trasporto. Il banco dei target deve essere completo e stabile nel contesto osservato. Per ciascuna voce serve una sola traccia MIDI con ingresso dedicato, canale e uscita di ritorno corrispondenti. L’ID runtime identifica la traccia anche in presenza di nomi uguali. Le porte sono enumerate senza aprirle per trasmettere note. [Preflight di routing](../src/CubaseMCP/Studio/ProductionRouting.cs)
+
+Il rapporto indica tutti i candidati osservati per ogni voce e raccoglie i motivi di blocco. Quando anche una sola destinazione resta incerta, l’elenco `targets` da passare alla fase successiva è nullo. La preparazione verifica inoltre isolamento delle altre tracce, ritorno MIDI, trasporto fermo, ciclo spento e corrispondenza del tempo fisso. Un esito `prepared` riguarda il routing in quel contesto e in quell’istante. L’armamento, il controllo dei target al momento della presa e l’autorizzazione alla registrazione appartengono alla fase successiva.
+
+### Destinazioni osservate il 4 dicembre 2026
+
+Alle 00:26 CET il client ha chiamato su STDIO `project_discover`, `midi_record_targets`, `project_track_inventory`, `midi_list_devices`, `transport_state` e di nuovo `midi_record_targets`. Artist 16.0.5 con bridge 0.8.0 ha restituito il contesto `1796311312896-03655846563310439`. L’identità persistente del progetto è indisponibile e l’associazione MCP era `unbound`. Il titolo della finestra Progetto coincideva prima e dopo il collaudo.
+
+| Voce r4 | Canale previsto | Traccia e canale riletti | Ingresso → uscita | Esito |
+| --- | ---: | --- | --- | --- |
+| Pad | 1 | MIDI 01 · canale 1 | `CubaseMCP Notes 1` → `CubaseMCP Playback` | Unica corrispondenza. ID runtime `2855FA8F79626956F0397C34F168` |
+| Basso | 2 | MIDI 02 · canale 2 | `CubaseMCP Notes 2` → `CubaseMCP Playback` | Unica corrispondenza. ID runtime `2FE449295CE42327901762F46AB987F9` |
+| Lead | 3 | Nessuna traccia corrispondente | Ingresso atteso `CubaseMCP Notes 3` | Nessun candidato nel banco completo dei target e porta di invio assente in WinMM |
+| Arpeggiatore | 4 | Nessuna traccia corrispondente | Ingresso atteso `CubaseMCP Notes 4` | Nessun candidato nel banco completo dei target e porta di invio assente in WinMM |
+
+L’inventario generale esponeva gli otto canali del banco corrente (`partial/current_bank_only`). Il banco dedicato dei target registrabili era completo in entrambe le letture, con sette tracce disarmate e monitor spenti. Le due uscite verificate portano al ritorno MIDI. Le tracce strumento «House Piano Chords» e «Basic Saw Bass» figuravano nell’inventario, ma il bridge non ha esposto un collegamento tra queste tracce e le voci di *Neon Dreams*. L’assegnazione sonora resta da verificare.
+
+La preparazione ha restituito **`blocked`**, con `targets: null`. Oltre alle due destinazioni mancanti, Artist era a **120 BPM** contro i **110 BPM** della partitura. Il trasporto era fermo, con registrazione e ciclo disattivati. Il comando locale e il client MCP in processi distinti hanno riletto gli stessi target, porte e stato di trasporto. Il collaudo ha usato esclusivamente letture.
+
+### Prove e riproduzione
+
+La build Release ha generato la documentazione XML con zero avvisi ed errori. Sono passati **417 test xUnit**. I 13 nuovi casi comprendono quattro destinazioni univoche, traccia mancante, doppio candidato, porta assente o duplicata, banco parziale, cambio di contesto e modifica del routing durante la lettura. Nei casi mancanti o ambigui il test richiede `targets: null` per l’intera presa. Sull’EXE Native AOT estratto sono passati anche **22 controlli** di regressione del confronto r3/r4 su STDIO. [Test del preflight](../tests/CubaseMCP.UnitTests/ProductionRoutingTests.cs)
+
+L’EXE del preflight ha SHA-256 `C791680B5165F1907BFB4BEC1EE68F0A5D5167887BA564F4122D21D4FEE0CDAE`. In `artifacts/2.0/routing-artist` sono archiviati `mcp.json` con le risposte degli strumenti, `mcp.log`, il rapporto CLI `preflight.json`, `suite.trx` e `regressione.log`. Il comando locale ha restituito codice 2 con STDOUT vuoto. Il runner restituisce zero quando ha raccolto il rapporto, anche se la preparazione descritta nel JSON è bloccata.
+
+Per ripetere il collaudo su un’altra copia, verificare il titolo nella finestra Progetto e leggere da MCP un contesto corrente. Usare il documento e il Blueprint r4 prodotti nel primo incremento e l’eseguibile appena pubblicato.
+
+```powershell
+$lab = 'artifacts/2.0/ripetizione-routing'
+dotnet build CubaseMCP.slnx -c Release -m:1
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o "$lab/native"
+$runner = 'tests/CubaseMCP.Tests/bin/Release/net10.0/win-x64/CubaseMCP.Tests.exe'
+$exe = "$lab/native/CubaseMCP.exe"
+$score = 'artifacts/2.0/revisione/r4-document.json'
+$plan = 'artifacts/2.0/revisione/r4-blueprint.json'
+$observedContext = Read-Host 'Contesto MCP appena osservato sulla copia'
+& $runner $exe --production-routing-lab $score $plan $observedContext "$lab/mcp.json"
+& $exe --check-production-routing $score $plan $observedContext 2> "$lab/preflight.json"
+```
