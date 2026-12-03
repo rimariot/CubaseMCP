@@ -29,6 +29,22 @@ internal static class Program
       {
          if (args is ["--preflight-blueprint", ..]) return RunBlueprintCommand(args, CancellationToken.None);
          if (args is ["--run-blueprint-offline", ..]) return RunCancellableBlueprint(args);
+         if (args is ["--compare-harmonizations", var reportPath])
+         {
+            try
+            {
+               var json = MusicJsonContext.Default;
+               using var source = File.OpenRead(reportPath);
+               var proposals = JsonSerializer.Deserialize(source, json.HarmonizationResult) ?? throw new JsonException("Missing harmonizations.");
+               Console.Error.WriteLine(JsonSerializer.Serialize(HarmonyRubric.Compare(proposals), json.HarmonyRubricReport));
+               return 0;
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentException)
+            {
+               Console.Error.WriteLine(ex.Message);
+               return 1;
+            }
+         }
          if (args is ["--revise-harmony", var proposalsPath, var editPath])
          {
             try
@@ -212,6 +228,7 @@ internal static class Program
             Console.Error.WriteLine(BlueprintRunUsage);
             Console.Error.WriteLine("Usage: CubaseMCP --harmonize-brief <melody-brief.json> <harmony-brief.json>");
             Console.Error.WriteLine("Usage: CubaseMCP --revise-harmony <harmonizations.json> <edit.json>");
+            Console.Error.WriteLine("Usage: CubaseMCP --compare-harmonizations <harmonizations.json>");
             Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --vary-rhythm <file.json> <query.json> | --assemble-phrase <motif.json> <variant.json> | --compose-brief <brief.json> | --arrange-theme <motif.json> <variation.json> [velocity-edit.json] [--transition] | --revise-density <arrangement.json> <density-edit.json> | --analyze-harmony <file.json> <startTick> <endTick> | --voice-leading <file.json> <query.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
             return 1;
          }

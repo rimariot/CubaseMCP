@@ -58,7 +58,8 @@ internal static partial class BriefHarmonizer
       return new(source, harmony, proposals);
    }
 
-   private static MusicalScale ReferenceScale(CompositionBrief melody)
+   /// <summary>Ricostruisce la scala del brief in un registro di riferimento per le triadi diatoniche.</summary>
+   internal static MusicalScale ReferenceScale(CompositionBrief melody)
    {
       var tonic = SpelledPitch.Parse(melody.Tonic);
       // Calcola le triadi in un'ottava centrale. Il registro effettivo viene scelto per battuta.

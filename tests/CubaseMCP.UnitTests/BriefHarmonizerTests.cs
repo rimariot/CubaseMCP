@@ -27,6 +27,10 @@ public sealed class BriefHarmonizerTests
 
    private static HarmonyEdit Edit() => Read("harmony-edit", MusicJsonContext.Default.HarmonyEdit);
 
+   /// <summary>Recreates the tonic r1 and open r2 pair from the versioned melody, harmony and edit fixtures.</summary>
+   internal static HarmonizationResult RevisedCurvaInRe(CancellationToken token) =>
+      BriefHarmonizer.Revise(BriefHarmonizer.Compose(Melody(), Harmony(), token), Edit());
+
    /// <summary>Checks every sounding triad against a reference score, including attacks, length, velocity and channel.</summary>
    [Theory]
    [InlineData(0, "tonica", new[] { 1, 2, 1, 1 }, new[] { 1200, 1080, 1200, 1200 },
@@ -196,7 +200,7 @@ public sealed class BriefHarmonizerTests
    public void SubsequentEditsUseTheSelectedCurrentScore()
    {
       var token = TestContext.Current.CancellationToken;
-      var first = BriefHarmonizer.Revise(BriefHarmonizer.Compose(Melody(), Harmony(), token), Edit());
+      var first = RevisedCurvaInRe(token);
       Assert.Throws<ArgumentException>(() => BriefHarmonizer.Revise(first, Edit()));
       var current = Edit() with { BaseRevision = 2 };
       Assert.Same(first, BriefHarmonizer.Revise(first, current));
