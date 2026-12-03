@@ -1,5 +1,11 @@
 # Decisioni architetturali
 
+## Chiusura della milestone 1.6 nel perimetro collaudato
+
+Il 3 dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.6 Advanced Audio Intelligence** sul commit `22cc697`. Il confronto offline misura picco, RMS, cresta e correlazione di finestre stereo. Le letture archiviate di SuperVision su Stereo Out, insert 15 post-fader, danno per Ring05 −3,5 LU e −3,60 dB di differenza B − A. La prova in Artist comprende le 42 note della ripresa di r4 e due ascolti A/B. Il musicista ha riferito «non ho sentito grandi differenze». Il fader del basso è stato riportato a 0,00 dB e riletto dopo la riapertura. [Piano e fonti di misura](PIANO_1.6.md) · [Verbale di ascolto](VERIFICA_1.6_ASCOLTO.md)
+
+Il client Codex ha ripetuto il caso della sinusoide sull’eseguibile Native AOT estratto. Sono passati 282 test xUnit e 64 verifiche del rapporto audio. Entrambi i protocolli MCP conservano le 76 definizioni della 1.5 nello stesso ordine e aggiungono `audio_compare_samples` in posizione 77. [Collaudo e impronte degli artefatti](VERIFICA_1.6_MCP.md)
+
 ## Chiusura della milestone 1.5 a Cubase chiuso
 
 Il 2 dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.5 Arrangement & Orchestration** nel perimetro collaudato a Cubase Artist chiuso. Il codice collaudato è il commit `bb12e77` su `codex/milestone-1.5`. L’approvazione comprende la forma di 32 battute su tre voci, la revisione delle sei velocity del pad, la transizione alla ripresa al tick 46080 e la revisione di densità del basso con blocchi per voce e sezione, origini per ID e ripetibilità. [Piano e partiture](PIANO_1.5.md) · [Matrice delle capacità](CAPABILITIES.md)
