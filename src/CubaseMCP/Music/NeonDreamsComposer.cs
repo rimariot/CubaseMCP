@@ -18,9 +18,9 @@ internal static class NeonDreamsComposer
    private sealed record Phrase(int[] Bars, string[] Voices, int VelocityDelta, int LeadSemitones = 0);
 
    /// <summary>Restituisce la partitura r3 e le sezioni in battute inclusive, conservando integralmente le parti della r2.</summary>
-   internal static (MusicalDocument Document, ImmutableArray<ArrangementSection> Sections) Compose(MusicalDocument original)
+   internal static (MusicalDocument Document, ImmutableArray<ArrangementSection> Sections) Compose(MusicalDocument original, CancellationToken token)
    {
-      var source = DocumentReview.Preview(original, default);
+      var source = DocumentReview.Preview(original, token);
       if (original.DocumentId != "neon-dreams-intro" || original.Revision != 2 ||
          original.TempoMap is not [{ Tick: 0, Bpm: 110 }] || original.MeterMap is not [{ Tick: 0, Numerator: 4, Denominator: 4 }] ||
          original.KeyMap is not [{ Tick: 0, Tonic: "A", Mode: "natural_minor" }] ||
@@ -66,6 +66,7 @@ internal static class NeonDreamsComposer
       {
          foreach (var phrase in phrases)
          {
+            token.ThrowIfCancellationRequested();
             int startTick = (nextBar - 1) * Composition.Bar;
             int endTick = startTick + phrase.Bars.Length * Composition.Bar;
             foreach (string voice in phrase.Voices)

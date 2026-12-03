@@ -25,7 +25,7 @@ internal static partial class Program
       "snapshot_capture", "snapshot_list", "snapshot_get", "snapshot_compare", "snapshot_restore", "workflow_plan", "workflow_list", "workflow_status", "workflow_validate", "workflow_run", "workflow_recover", "mixing_analyze", "mixing_balance_plan", "supervision_read", "mastering_capture", "mastering_compare", "mastering_chain_plan",
       "project_discover", "project_associate", "project_track_inventory", "midi_capture_playback",
       "music_analyze_harmony", "music_compare_voicings", .. CompositionNames, AudioReportCheck.Name, BlueprintCheck.Validate, BlueprintCheck.Run,
-      .. CreativeWorkflowCheck.Names];
+      .. CreativeWorkflowCheck.Names, ProductionPreviewCheck.Name];
    private const string Legacy = "2025-11-25";
    private const string Modern = "2026-07-28";
    private static int checks;
@@ -61,6 +61,7 @@ internal static partial class Program
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --audio-offline <evidence-dir> [--codex] | --compare-catalog-1.5 <1.5.exe>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --blueprint-offline <r4.json> <evidence-dir> [--codex] | --compare-catalog-1.6 <1.6.exe>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --creative-offline <evidence-dir> [--codex] | --compare-catalog-1.7 <1.7.exe>");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --production-preview-offline <evidence-dir> [--codex] | --compare-catalog-1.8 <1.8.exe>");
          return 2;
       }
       try
@@ -72,13 +73,13 @@ internal static partial class Program
             return 0;
          }
          if (args.Contains("--return-take")) throw new ArgumentException("Expected r4.json, active context and --confirmed.");
-         if (args.ElementAtOrDefault(1) == "--creative-offline")
+         if (args.ElementAtOrDefault(1) is "--creative-offline" or "--production-preview-offline")
          {
-            if (args is not [_, _, var creativeDirectory, .. var creativeFlags] || creativeFlags is not ([] or ["--codex"]))
+            if (args is not [_, _, var evidenceDir, .. var clientFlags] || clientFlags is not ([] or ["--codex"]))
                throw new ArgumentException("Expected an evidence directory and optional --codex.");
-            var workflow = new CreativeWorkflowCheck(creativeDirectory);
-            await RunOffline(exe, workflow.Verify);
-            if (creativeFlags.Length != 0) await CodexIntegration.Run(exe, false, offlineOnly: true, verify: workflow.Verify);
+            OfflineCheck verify = args[1] == "--creative-offline" ? new CreativeWorkflowCheck(evidenceDir).Verify : new ProductionPreviewCheck(evidenceDir).Verify;
+            await RunOffline(exe, verify);
+            if (clientFlags.Length != 0) await CodexIntegration.Run(exe, false, offlineOnly: true, verify: verify);
             Console.WriteLine($"{checks} checks passed.");
             return 0;
          }
@@ -146,10 +147,11 @@ internal static partial class Program
             await ProjectAssociationCheck.PassivePlayback(exe, args.Length == 3);
             return 0;
          }
-         if (args is [_, "--compare-catalog" or "--compare-catalog-1.1" or "--compare-catalog-1.2" or "--compare-catalog-1.3" or "--compare-catalog-1.4" or "--compare-catalog-1.5" or "--compare-catalog-1.6" or "--compare-catalog-1.7", var stable])
+         if (args is [_, "--compare-catalog" or "--compare-catalog-1.1" or "--compare-catalog-1.2" or "--compare-catalog-1.3" or "--compare-catalog-1.4" or "--compare-catalog-1.5" or "--compare-catalog-1.6" or "--compare-catalog-1.7" or "--compare-catalog-1.8", var stable])
          {
             int count = args[1] switch { "--compare-catalog" => 66, "--compare-catalog-1.1" => 69, "--compare-catalog-1.2" => 70,
-               "--compare-catalog-1.3" => 72, "--compare-catalog-1.4" => 75, "--compare-catalog-1.5" => 76, "--compare-catalog-1.6" => 77, _ => 79 };
+               "--compare-catalog-1.3" => 72, "--compare-catalog-1.4" => 75, "--compare-catalog-1.5" => 76, "--compare-catalog-1.6" => 77,
+               "--compare-catalog-1.7" => 79, _ => 82 };
             await ProjectAssociationCheck.CompareCatalog(exe, Path.GetFullPath(stable), count);
             return 0;
          }
@@ -232,7 +234,7 @@ internal static partial class Program
       Check(list.Select(t => (string?)t!["name"]).SequenceEqual(Names), "Expected tool catalog in deterministic order");
       Check(list.All(t => (bool?)t!["inputSchema"]!["additionalProperties"] == false &&
          (bool?)t["annotations"]!["readOnlyHint"] == (ReadOnlyNames.Contains((string?)t["name"]) || CompositionNames.Contains((string?)t["name"]) ||
-            CreativeWorkflowCheck.Names.Contains((string?)t["name"]) || (string?)t["name"] is
+            CreativeWorkflowCheck.Names.Contains((string?)t["name"]) || (string?)t["name"] is ProductionPreviewCheck.Name or
             AudioReportCheck.Name or BlueprintCheck.Validate or "music_analyze_harmony" or "music_compare_voicings" or "midi_capture_playback" or "project_track_inventory" or "track_create_verify" or "mixconsole_read" or "mixconsole_meters" or "vst_slots" or "vst_parameters" or "vst_parameter_read" or "midi_compose" or "automation_state" or "automation_vst_bindings" or "automation_read_curve" or "arrangement_chain_observe" or "snapshot_get" or "snapshot_compare" or "workflow_status" or "mixing_analyze" or "supervision_read" or "mastering_compare")),
          "Closed schemas and accurate write annotations");
       foreach (var name in Names)

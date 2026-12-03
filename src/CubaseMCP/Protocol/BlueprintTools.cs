@@ -2,7 +2,7 @@
 // Author: Riccardo Mariotti
 // Created: 2026-12-03
 // Last-Modified: 2026-12-03
-// Espone il preflight e la simulazione riprendibile del Production Blueprint tramite MCP.
+// Espone preflight, simulazione riprendibile e modalità di anteprima del Production Blueprint tramite MCP.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
@@ -19,6 +19,7 @@ internal static class BlueprintTools
 {
    internal const string Validate = "production_validate";
    internal const string Run = "production_run_offline";
+   internal const string Preview = "production_preview";
 
    /// <summary>Descrive piano, partitura e approvazione in linea e le coordinate di ripresa del run.</summary>
    internal static JsonObject Definition(string name)
@@ -51,15 +52,30 @@ internal static class BlueprintTools
          properties["maxStages"] = JsonNode.Parse("""{"type":"integer","minimum":1,"maximum":2147483647}""");
          foreach (string key in new[] { "action", "runId", "maxStages" }) required.Add((JsonNode?)key);
       }
+      var schema = new JsonObject { ["type"] = "object", ["additionalProperties"] = false,
+         ["properties"] = properties, ["required"] = required, ["$defs"] = definitions };
+      if (name == Preview)
+      {
+         properties.Remove("approval");
+         properties["mode"] = JsonNode.Parse("""{"enum":["assistant","co_composer","autonomous_composer"]}""");
+         properties["original"] = JsonNode.Parse("""{"$ref":"#/properties/document"}""");
+         required.Add((JsonNode?)"mode");
+         schema["if"] = JsonNode.Parse("""{"properties":{"mode":{"const":"co_composer"}}}""");
+         schema["then"] = JsonNode.Parse("""{"required":["original"]}""");
+         schema["else"] = JsonNode.Parse("""{"not":{"required":["original"]}}""");
+      }
       return new()
       {
          ["name"] = name,
-         ["description"] = name == Validate
-            ? "Preflight an inline production blueprint against a v1 musical document. Return the plan hash, stage order and missing simulation approvals."
-            : "Simulate production stages offline and persist receipts locally. Start with a new runId or resume with the same ID, blueprint and document. maxStages limits new stages per call. Approval applies only to simulation. No DAW or MIDI access.",
-         ["inputSchema"] = new JsonObject { ["type"] = "object", ["additionalProperties"] = false,
-            ["properties"] = properties, ["required"] = required, ["$defs"] = definitions },
-         ["annotations"] = new JsonObject { ["readOnlyHint"] = name == Validate, ["destructiveHint"] = false, ["openWorldHint"] = false }
+         ["description"] = name switch
+         {
+            Validate => "Preflight an inline production blueprint against a v1 musical document. Return the plan hash, stage order and missing simulation approvals.",
+            Run => "Simulate production stages offline and persist receipts locally. Start with a new runId or resume with the same ID, blueprint and document. maxStages limits new stages per call. Approval applies only to simulation. No DAW or MIDI access.",
+            Preview => "Preview a musical document and its blueprint offline. assistant previews the supplied score. co_composer checks that the proposed extension preserves the supplied original. autonomous_composer extends Neon Dreams r2 from 32 to 112 bars and returns the r3 score, blueprint and previews.",
+            _ => throw new ArgumentOutOfRangeException(nameof(name))
+         },
+         ["inputSchema"] = schema,
+         ["annotations"] = new JsonObject { ["readOnlyHint"] = name != Run, ["destructiveHint"] = false, ["openWorldHint"] = false }
       };
    }
 
@@ -73,6 +89,19 @@ internal static class BlueprintTools
          {
             var input = arguments.Deserialize(BlueprintToolJsonContext.Default.BlueprintPreflightArguments)!;
             return ToolRegistry.Wrap(input.Blueprint.Preflight(input.Document, input.Approval), false);
+         }
+         if (name == Preview)
+         {
+            var input = arguments.Deserialize(BlueprintToolJsonContext.Default.ProductionPreviewArguments)!;
+            var report = input.Mode switch
+            {
+               "assistant" when !arguments.ContainsKey("original") => ProductionPreview.Create(input.Document, input.Blueprint, null, token),
+               "co_composer" when input.Original is not null => ProductionPreview.Create(input.Document, input.Blueprint, input.Original, token),
+               "autonomous_composer" when !arguments.ContainsKey("original") => ProductionPreview.CompleteNeonDreams(input.Document, input.Blueprint, token),
+               _ => throw new ArgumentException("Expected assistant, co_composer or autonomous_composer. Supply original only for co_composer, where it is required.")
+            };
+            token.ThrowIfCancellationRequested();
+            return ToolRegistry.Wrap(report, false);
          }
          var run = arguments.Deserialize(BlueprintToolJsonContext.Default.BlueprintRunArguments)!;
          if (run.Action is not ("start" or "resume") || run.RunId.Length != 32 || !Guid.TryParseExact(run.RunId, "N", out var id))
@@ -98,6 +127,9 @@ internal static class BlueprintTools
 /// <summary>Ingressi in linea del preflight senza accesso all'archivio.</summary>
 internal sealed record BlueprintPreflightArguments(ProductionBlueprint Blueprint, MusicalDocument Document, BlueprintApproval? Approval = null);
 
+/// <summary>Seleziona la modalità di anteprima e identifica la partitura protetta nella proposta Co-Composer.</summary>
+internal sealed record ProductionPreviewArguments(ProductionBlueprint Blueprint, MusicalDocument Document, string Mode, MusicalDocument? Original = null);
+
 /// <summary>Identifica una simulazione e il limite delle nuove fasi consentite per chiamata.</summary>
 internal sealed record BlueprintRunArguments(ProductionBlueprint Blueprint, MusicalDocument Document, string Action, string RunId,
    int MaxStages, BlueprintApproval? Approval = null);
@@ -108,4 +140,5 @@ internal sealed record BlueprintRunArguments(ProductionBlueprint Blueprint, Musi
    AllowDuplicateProperties = false)]
 [JsonSerializable(typeof(BlueprintPreflightArguments))]
 [JsonSerializable(typeof(BlueprintRunArguments))]
+[JsonSerializable(typeof(ProductionPreviewArguments))]
 internal partial class BlueprintToolJsonContext : JsonSerializerContext;

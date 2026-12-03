@@ -18,14 +18,15 @@ namespace CubaseMCP.Studio;
 internal static class ProductionPreview
 {
    /// <summary>Calcola eventi e durata di ogni finestra di anteprima convalidata senza aprire MIDI o DAW.</summary>
-   internal static JsonObject Create(MusicalDocument document, ProductionBlueprint blueprint, MusicalDocument? original = null) =>
-      Preview(document, blueprint, original, original is null ? "assistant_offline" : "co_composer_offline");
+   internal static JsonObject Create(MusicalDocument document, ProductionBlueprint blueprint, MusicalDocument? original = null, CancellationToken token = default) =>
+      Preview(document, blueprint, original, original is null ? "assistant_offline" : "co_composer_offline", token);
 
    /// <summary>Convalida la r2, compone la forma completa e consegna partitura, piano e anteprima della r3.</summary>
-   internal static JsonObject CompleteNeonDreams(MusicalDocument original, ProductionBlueprint originalPlan)
+   internal static JsonObject CompleteNeonDreams(MusicalDocument original, ProductionBlueprint originalPlan, CancellationToken token = default)
    {
+      token.ThrowIfCancellationRequested();
       originalPlan.Preflight(original);
-      var (document, sections) = NeonDreamsComposer.Compose(original);
+      var (document, sections) = NeonDreamsComposer.Compose(original, token);
       string[] parts = [.. document.Parts.Select(p => p.Id)];
       int notes = document.Notes.Length;
       var plan = new ProductionBlueprint(1, "neon-dreams-112-autonomous", "Preparare le 112 battute di Neon Dreams conservando la r2.",
@@ -35,7 +36,7 @@ internal static class ProductionPreview
             new("record", ["preview"], ComposerSession.Record, parts, notes, "Richiedere conferma della presa sulle destinazioni verificate in Artist.", 1, "verify_before_retry"),
             new("verify", ["record"], ComposerSession.Passive, parts, notes, "Confrontare la presa con il ritorno MIDI indipendente.", 1, "pause")
          ]);
-      var report = Preview(document, plan, original, "autonomous_composer_offline");
+      var report = Preview(document, plan, original, "autonomous_composer_offline", token);
       report["protectedPrefix"]!["sha256"] = originalPlan.MusicalDocument.Sha256;
       var json = MusicJsonContext.Default;
       report["sections"] = JsonSerializer.SerializeToNode(sections, json.ImmutableArrayArrangementSection);
@@ -44,15 +45,16 @@ internal static class ProductionPreview
       return report;
    }
 
-   private static JsonObject Preview(MusicalDocument document, ProductionBlueprint blueprint, MusicalDocument? original, string mode)
+   private static JsonObject Preview(MusicalDocument document, ProductionBlueprint blueprint, MusicalDocument? original, string mode, CancellationToken token)
    {
-      var midi = DocumentReview.Preview(document, CancellationToken.None);
-      var protectedIntro = original is null ? null : VerifyIntro(original, document, midi);
+      var midi = DocumentReview.Preview(document, token);
+      var protectedIntro = original is null ? null : VerifyIntro(original, document, midi, token);
       var preflight = blueprint.Preflight(document);
       var json = MusicJsonContext.Default;
       var previews = new JsonArray();
       foreach (var stage in preflight["stages"]!.AsArray())
       {
+         token.ThrowIfCancellationRequested();
          if ((string?)stage!["capability"] != CompositionTools.Preview || (string?)stage["preflightStatus"] != "validated") continue;
          var parts = stage["partIds"]!.AsArray().Select(id => (string)id!).ToHashSet(StringComparer.Ordinal);
          int start = (int)stage["startTick"]!, end = (int)stage["endTickExclusive"]!;
@@ -81,9 +83,9 @@ internal static class ProductionPreview
    }
 
    /// <summary>Confronta l'intera partitura di partenza con la stessa finestra della revisione proposta.</summary>
-   private static JsonObject VerifyIntro(MusicalDocument original, MusicalDocument proposal, DocumentPreview midi)
+   private static JsonObject VerifyIntro(MusicalDocument original, MusicalDocument proposal, DocumentPreview midi, CancellationToken token)
    {
-      var before = DocumentReview.Preview(original, CancellationToken.None);
+      var before = DocumentReview.Preview(original, token);
       if (original.DocumentId != proposal.DocumentId || proposal.Revision <= original.Revision || original.Parts.IsEmpty)
          throw new ArgumentException("expected_extension_of_original_revision");
 

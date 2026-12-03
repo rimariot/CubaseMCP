@@ -121,3 +121,49 @@ Il 3 dicembre 2026 la build Release ha generato la documentazione XML con zero a
 Due esecuzioni Native AOT Windows x64 hanno prodotto rapporti identici byte per byte con STDOUT vuoto. La rilettura della partitura r3 con il Blueprint generato ha restituito gli stessi 1.462 eventi. Modificando la velocity dell’ultima nota della r2, il comando ha restituito codice 1 e `musical_document_mismatch`. I rapporti Assistant e Co-Composer coincidono byte per byte con quelli dei primi due incrementi.
 
 Il digest canonico della partitura r3 nel Blueprint è `0C0AD9205DBC6ABB1F27C638800E9CF405C4D815E9436FF1A5F6394CB7E7E642`. L’eseguibile collaudato ha SHA-256 `3AD6C631D811E2BF166A2907951F4998CA7ABEF8ABA3F3C4E2EB02928D6EBC2B`. Partitura, Blueprint, rapporti e risultato xUnit sono in `artifacts/1.9/autonomous`.
+
+## Quarto incremento · Anteprima via MCP
+
+`production_preview` espone le tre modalità del comando locale in un solo strumento di lettura. Il client passa la partitura in `document` e il suo piano in `blueprint`. Con `mode: "assistant"` ottiene le anteprime delle fasi convalidate. Con `co_composer` passa anche la revisione precedente in `original` per verificare le battute protette. Con `autonomous_composer` fornisce la r2 di *Neon Dreams* e riceve la partitura e il piano della r3. Gli argomenti viaggiano come oggetti JSON nella richiesta MCP. [Contratto e gestione delle modalità](../src/CubaseMCP/Protocol/BlueprintTools.cs)
+
+### Neon Dreams da Codex su Native AOT
+
+Codex ha registrato l’EXE Windows x64 estratto in un profilo temporaneo, ha scoperto 83 strumenti e ha negoziato `2026-07-28`. La chiamata a `server_info` ha confermato `NativeAOT`. Il collaudo ha poi invocato `production_preview` quattro volte. [Verifiche sugli eventi e sulle sezioni](../tests/CubaseMCP.Tests/ProductionPreviewCheck.cs)
+
+| Chiamata | Battute | Eventi MIDI | Riscontro |
+| --- | ---: | ---: | --- |
+| Assistant sulla r1 | 8 | 62 | Intro su tre canali |
+| Co-Composer sulla r2 con originale r1 | 32 | 366 | Tutti i 62 eventi delle battute 1–8 coincidono con l’anteprima r1 |
+| Autonomous Composer sulla r2 | 112 | 1.462 | Otto sezioni, fine esclusa a 215.040 tick e durata prevista di 244,364 s. I 366 eventi prima del tick 61.440 coincidono con la r2 |
+| Assistant sulla partitura e sul Blueprint restituiti | 112 | 1.462 | Identici eventi e preflight. La fase di registrazione attende autorizzazione e la verifica della presa dipende dalla registrazione |
+
+I rapporti delle prime tre chiamate coincidono campo per campo con quelli archiviati dal comando locale nel terzo incremento. Per ciascuna modalità i JSON salvati da Codex e dai due client STDIO sono identici byte per byte. Il campo `hostEvidence` indica routing e playback non osservati e audio non misurato.
+
+### Catalogo rispetto alla 1.8
+
+| Protocollo | Confronto di `tools/list` fra gli eseguibili 1.8 e 1.9 |
+| --- | --- |
+| `2025-11-25` con handshake | 82 definizioni complete identiche e nello stesso ordine, inclusi schemi e annotazioni |
+| `2026-07-28` con metadati per richiesta | Tutte le 82 definizioni coincidono anche su questo protocollo |
+
+In entrambi i cataloghi `production_preview` occupa la posizione 83. L’EXE di riferimento 1.8 ha SHA-256 `E4ADB3AD4A9982B5F0CE90671D6D3F0A8E0EEBC525E1ED95A7ECFC7B0877803B`. L’EXE della 1.9 estratto per questo collaudo ha SHA-256 `35AE38187F5B18A860793EFC4DC29824A0203579530E50176186078CF1659F74`. [Provenienza del binario 1.8](PIANO_1.8.md#catalogo-rispetto-alla-17)
+
+La build Release ha generato la documentazione XML con zero avvisi ed errori. Sono passati **392 test xUnit**, **34 controlli** del percorso Neon Dreams fra STDIO e Codex, e **24 controlli di regressione** del workflow creativo 1.8 su STDIO. Le evidenze locali sono in `artifacts/1.9/collaudo`. I rapporti si trovano nelle sottocartelle `codex`, `2025-11-25` e `2026-07-28`, insieme ai log di collaudo nella cartella principale.
+
+### Ripetere il collaudo
+
+Eseguire i comandi dalla radice del repository con una nuova cartella di uscita. Il runner include le partiture r1 e r2 e i rispettivi Blueprint nelle risorse di test.
+
+```powershell
+$lab = 'artifacts/1.9/ripetizione-mcp'
+$baseline = 'artifacts/1.8/collaudo/estratto/CubaseMCP.exe'
+dotnet build CubaseMCP.slnx -c Release -m:1
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --no-build
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o "$lab/native"
+Compress-Archive -LiteralPath "$lab/native/CubaseMCP.exe", 'LICENSE' -DestinationPath "$lab/candidata.zip"
+Expand-Archive -LiteralPath "$lab/candidata.zip" -DestinationPath "$lab/estratto"
+$runner = 'tests/CubaseMCP.Tests/bin/Release/net10.0/win-x64/CubaseMCP.Tests.exe'
+$exe = "$lab/estratto/CubaseMCP.exe"
+& $runner $exe --production-preview-offline $lab --codex
+& $runner $exe --compare-catalog-1.8 $baseline
+```

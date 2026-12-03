@@ -26,7 +26,7 @@ public sealed class NeonDreamsComposerTests
    {
       var (original, plan) = R2();
       Assert.Equal("479461D92EE0956CC3266D7F5FA3D5C481B19924FD6A4026D16DF04FDE2445AF", plan.MusicalDocument.Sha256);
-      var report = ProductionPreview.CompleteNeonDreams(original, plan);
+      var report = ProductionPreview.CompleteNeonDreams(original, plan, token: TestContext.Current.CancellationToken);
       var score = report["document"]!.Deserialize(MusicJsonContext.Default.MusicalDocument)!;
       Assert.Equal((original.DocumentId, 3, original.TicksPerQuarter), (score.DocumentId, score.Revision, score.TicksPerQuarter));
       var prefix = score.Parts.Where(p => p.StartTick < 61440).ToArray();
@@ -61,7 +61,7 @@ public sealed class NeonDreamsComposerTests
    [InlineData(7, "outro", 105, 112, 54, "pad,bass,lead")]
    public void EightSectionsCoverTheScore(int index, string id, int first, int last, int count, string voiceList)
    {
-      var (score, sections) = NeonDreamsComposer.Compose(R2().Score);
+      var (score, sections) = NeonDreamsComposer.Compose(R2().Score, TestContext.Current.CancellationToken);
       Assert.Equal(8, sections.Length);
       var section = sections[index];
       Assert.Equal((id, first, last), (section.Id, section.FirstBar, section.LastBar));
@@ -83,7 +83,7 @@ public sealed class NeonDreamsComposerTests
    [Fact]
    public void DevelopsTheThemesAndResolvesTheOutro()
    {
-      var (score, _) = NeonDreamsComposer.Compose(R2().Score);
+      var (score, _) = NeonDreamsComposer.Compose(R2().Score, TestContext.Current.CancellationToken);
       var bars = DocumentReview.Preview(score, TestContext.Current.CancellationToken).Events.ToLookup(n => (n.Tick / 1920 + 1, n.VoiceId));
       Assert.Equal(bars[(29, "lead")].Select(n => n.Pitch - 12), bars[(33, "lead")].Select(n => n.Pitch));
       Assert.Equal(bars[(29, "lead")].Select(n => n.Pitch + 12), bars[(65, "lead")].Select(n => n.Pitch));
@@ -100,7 +100,7 @@ public sealed class NeonDreamsComposerTests
    public void DeliversTheCompleteOfflineScoreAndBlueprint()
    {
       var (original, originalPlan) = R2();
-      var report = ProductionPreview.CompleteNeonDreams(original, originalPlan);
+      var report = ProductionPreview.CompleteNeonDreams(original, originalPlan, token: TestContext.Current.CancellationToken);
       Assert.Equal("autonomous_composer_offline", (string?)report["mode"]);
       Assert.Equal(8, report["sections"]!.AsArray().Count);
       var score = report["document"]!.Deserialize(MusicJsonContext.Default.MusicalDocument)!;
@@ -116,7 +116,7 @@ public sealed class NeonDreamsComposerTests
       Assert.Equal(448 * 60_000.0 / 110, (double)preview["plannedDurationMs"]!, 8);
       Assert.Equal("not_observed", (string?)report["hostEvidence"]!["midiPlayback"]);
       Assert.Equal("not_measured", (string?)report["hostEvidence"]!["audio"]);
-      Assert.Equal(report.ToJsonString(), ProductionPreview.CompleteNeonDreams(original, originalPlan).ToJsonString());
+      Assert.Equal(report.ToJsonString(), ProductionPreview.CompleteNeonDreams(original, originalPlan, token: TestContext.Current.CancellationToken).ToJsonString());
    }
 
    /// <summary>Rejects a changed last note in r2 and a valid blueprint for the earlier eight-bar revision.</summary>
@@ -125,8 +125,8 @@ public sealed class NeonDreamsComposerTests
    {
       var (original, plan) = R2();
       var changed = original with { Notes = original.Notes.SetItem(original.Notes.Length - 1, original.Notes[^1] with { Velocity = 1 }) };
-      Assert.Equal("musical_document_mismatch", Assert.Throws<ArgumentException>(() => ProductionPreview.CompleteNeonDreams(changed, plan)).Message);
+      Assert.Equal("musical_document_mismatch", Assert.Throws<ArgumentException>(() => ProductionPreview.CompleteNeonDreams(changed, plan, token: TestContext.Current.CancellationToken)).Message);
       var (intro, introPlan) = ProductionPreviewTests.ReadProduction("neon-dreams-intro");
-      Assert.Equal("expected_neon_dreams_32_bar_r2", Assert.Throws<ArgumentException>(() => ProductionPreview.CompleteNeonDreams(intro, introPlan)).Message);
+      Assert.Equal("expected_neon_dreams_32_bar_r2", Assert.Throws<ArgumentException>(() => ProductionPreview.CompleteNeonDreams(intro, introPlan, token: TestContext.Current.CancellationToken)).Message);
    }
 }

@@ -1,10 +1,10 @@
 # CubaseMCP 1.9 · In sviluppo su main
 
-CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 82 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
+CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 83 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 1.9 · Integrated Production Preview, terzo incremento | In modalità Autonomous Composer puoi completare *Neon Dreams* a 112 battute partendo dalla r2. Il rapporto contiene la partitura r3, le otto sezioni, il Blueprint e la verifica delle prime 32 battute. [Forma completa e collaudo](docs/PIANO_1.9.md#terzo-incremento--neon-dreams-a-112-battute) |
+| In sviluppo su `main` | 1.9 · Integrated Production Preview, quarto incremento | Da Codex puoi invocare le tre modalità con `production_preview`. Su *Neon Dreams* la r3 copre 112 battute in otto sezioni e conserva i 366 eventi delle prime 32 battute della r2. [Collaudo MCP su Native AOT](docs/PIANO_1.9.md#quarto-incremento--anteprima-via-mcp) |
 | Ultima milestone chiusa | 1.8 · AI Creative Composer | Da Codex puoi armonizzare un brief, rivedere l’accordo di una battuta e confrontare le proposte. Su *Curva in Re* la rubrica confronta «tonica» r1 e «aperta» r2. La preferenza musicale resta all’ascolto. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-18-nel-perimetro-offline) · [Collaudo](docs/PIANO_1.8.md#quarto-incremento--workflow-creativo-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -52,6 +52,14 @@ Per comporre le successive 80 battute in modalità Autonomous Composer, usare la
 $report = Get-Content -Raw artifacts/1.9/neon-dreams-112.json | ConvertFrom-Json
 $report.sections | Format-Table id, firstBar, lastBar
 ```
+
+Da Codex, invocare `production_preview` passando `document` e `blueprint` come oggetti JSON. Per ripetere il percorso di *Neon Dreams* usare le partiture e i Blueprint del corpus. [Partiture e piani](tests/CubaseMCP.UnitTests/Fixtures/Music)
+
+| Valore di `mode` | Dati da passare | Risultato |
+| --- | --- | --- |
+| `assistant` | Intro r1 e relativo Blueprint | Anteprima delle 8 battute, con eventi per canale e durata prevista |
+| `co_composer` | Proposta r2 e relativo Blueprint, più l’intro r1 in `original` | Anteprima di 32 battute con verifica delle 8 originali |
+| `autonomous_composer` | *Neon Dreams* r2 e relativo Blueprint | Partitura r3 di 112 battute, forma, nuovo Blueprint e anteprima. I campi `document` e `blueprint` restituiti si possono rileggere in modalità `assistant` |
 
 ## Strumenti
 
@@ -109,6 +117,7 @@ Gli strumenti diagnostici e le letture di trasporto e banco accettano un oggetto
 | `music_harmonize_brief` | Genera due armonizzazioni dai brief in linea `melody` e `harmony`. Restituisce il tema, le partiture e le evidenze per battuta |
 | `music_revise_harmony` | Riceve il risultato precedente in `proposals` e la modifica in `edit`. Restituisce le due proposte con la revisione applicata al documento e alla battuta richiesti |
 | `music_compare_harmonizations` | Legge le revisioni in `proposals` e calcola la rubrica tecnica dagli eventi. La scelta musicale spetta al musicista |
+| `production_preview` | Prepara l’anteprima offline nella modalità richiesta e indica le evidenze di routing, playback e audio ancora da raccogliere in Artist |
 
 Per confrontare un mix con la DAW, acquisire uno snapshot A, effettuare le modifiche e acquisire B con gli stessi target. Passare i due ID a `snapshot_compare`. Per applicare solo alcune differenze, passare le relative chiavi di A a `snapshot_restore` con il contesto corrente e la conferma. Gli snapshot e i giornali sono salvati in `%LOCALAPPDATA%\CubaseMCP\studio`. La variabile `CUBASEMCP_STATE_DIR` permette di scegliere un archivio diverso. [Esempi e limiti operativi](docs/VERIFICA_0.8.md)
 

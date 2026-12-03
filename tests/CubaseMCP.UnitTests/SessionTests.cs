@@ -46,6 +46,40 @@ public sealed class SessionTests
 
    private static JsonObject CreativeBriefs() => new() { ["melody"] = Read("curva-in-re-brief"), ["harmony"] = Read("curva-in-re-harmony") };
 
+   /// <summary>Checks that the preview schema requires the original score exclusively for Co-Composer.</summary>
+   [Fact]
+   public void ProductionPreviewPublishesThreeModes()
+   {
+      var registry = new ToolRegistry(new OfflineCatalog());
+      var tool = registry.List()["tools"]!.AsArray().Single(t => (string?)t!["name"] == BlueprintTools.Preview)!;
+      var schema = tool["inputSchema"]!;
+      Assert.Equal(["blueprint", "document", "mode"], schema["required"]!.AsArray().Select(n => (string?)n));
+      Assert.Equal(["assistant", "co_composer", "autonomous_composer"], schema["properties"]!["mode"]!["enum"]!.AsArray().Select(n => (string?)n));
+      Assert.Equal("co_composer", (string?)schema["if"]!["properties"]!["mode"]!["const"]);
+      Assert.Equal("original", (string?)schema["then"]!["required"]![0]);
+      Assert.Equal("original", (string?)schema["else"]!["not"]!["required"]![0]);
+   }
+
+   /// <summary>Checks that unknown modes, misplaced scores and simulation approvals produce tool errors offline.</summary>
+   [Theory]
+   [InlineData("unknown", null)]
+   [InlineData("co_composer", null)]
+   [InlineData("co_composer", "nullOriginal")]
+   [InlineData("assistant", "nullOriginal")]
+   [InlineData("assistant", "original")]
+   [InlineData("autonomous_composer", "original")]
+   [InlineData("assistant", "approval")]
+   public void ProductionPreviewRejectsInvalidModeInputs(string mode, string? extra)
+   {
+      var args = new JsonObject { ["mode"] = mode, ["blueprint"] = Read("neon-dreams-32-r2-blueprint"), ["document"] = Read("neon-dreams-32-r2") };
+      if (extra == "original") args["original"] = Read("neon-dreams-intro");
+      if (extra == "nullOriginal") args["original"] = null;
+      if (extra == "approval") args["approval"] = null;
+      var rejected = new ToolRegistry(new OfflineCatalog()).Call(BlueprintTools.Preview, ServerIdentity.Modern, TestContext.Current.CancellationToken, args);
+      Assert.True((bool?)rejected["isError"]);
+      Assert.Equal("invalid_arguments", (string?)rejected["structuredContent"]!["reason"]);
+   }
+
    /// <summary>Checks discovery, required inline inputs, read-only effects and cancellation without a MIDI device.</summary>
    [Theory]
    [InlineData("music_harmonize_brief", "melody", "harmony")]
@@ -111,6 +145,7 @@ public sealed class SessionTests
    /// <summary>Checks that simulation approvals and workflow controls have distinct MCP contracts.</summary>
    [Theory]
    [InlineData("production_validate", true)]
+   [InlineData("production_preview", true)]
    [InlineData("production_run_offline", false)]
    public void BlueprintCatalogDescribesItsOfflineEffects(string name, bool readOnly)
    {

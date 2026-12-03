@@ -37,7 +37,7 @@ public sealed class ProductionPreviewTests
    public void ProjectsEightBarsOfNeonDreams()
    {
       var (score, plan) = Intro();
-      var report = ProductionPreview.Create(score, plan);
+      var report = ProductionPreview.Create(score, plan, token: TestContext.Current.CancellationToken);
       Assert.Equal(110m, (decimal)report["tempoMap"]![0]!["bpm"]!);
       Assert.Equal((4, 4), ((int)report["meterMap"]![0]!["numerator"]!, (int)report["meterMap"]![0]!["denominator"]!));
       Assert.Equal(("A", "natural_minor"), ((string?)report["keyMap"]![0]!["tonic"], (string?)report["keyMap"]![0]!["mode"]));
@@ -54,7 +54,7 @@ public sealed class ProductionPreviewTests
       int[][] chords = [[57, 60, 64], [57, 60, 65], [55, 60, 64], [55, 59, 62]];
       for (int bar = 0; bar < 8; bar++)
          Assert.Equal(chords[bar % 4], voices[("pad", 1)].Where(note => note.Tick == bar * 1920).Select(note => note.Pitch));
-      Assert.Equal(report.ToJsonString(), ProductionPreview.Create(score, plan).ToJsonString());
+      Assert.Equal(report.ToJsonString(), ProductionPreview.Create(score, plan, token: TestContext.Current.CancellationToken).ToJsonString());
    }
 
    /// <summary>Separates the symbolic result from both recording consent and observations in Artist.</summary>
@@ -62,7 +62,7 @@ public sealed class ProductionPreviewTests
    public void ReportsRecordingAndReadbackAsPending()
    {
       var (score, plan) = Intro();
-      var report = ProductionPreview.Create(score, plan);
+      var report = ProductionPreview.Create(score, plan, token: TestContext.Current.CancellationToken);
       Assert.Equal("assistant_offline", (string?)report["mode"]);
       Assert.Equal("awaiting_authorization", (string?)report["preflight"]!["status"]);
       var stages = report["preflight"]!["stages"]!.AsArray();
@@ -79,7 +79,7 @@ public sealed class ProductionPreviewTests
    {
       var (score, plan) = Intro();
       var lead = plan.Stages[0] with { Id = "lead-only", PartIds = ["intro.lead"], ExpectedNotes = 14 };
-      var report = ProductionPreview.Create(score, plan with { Stages = [.. plan.Stages, lead] });
+      var report = ProductionPreview.Create(score, plan with { Stages = [.. plan.Stages, lead] }, token: TestContext.Current.CancellationToken);
       var previews = report["previews"]!.AsArray();
       Assert.Equal(2, previews.Count);
       var scoped = Assert.Single(previews, preview => (string?)preview!["stageId"] == lead.Id)!;
@@ -96,7 +96,7 @@ public sealed class ProductionPreviewTests
    {
       var (score, plan) = Intro();
       var later = plan.Stages[0] with { Id = "after-record", DependsOn = ["record"] };
-      var report = ProductionPreview.Create(score, plan with { Stages = [.. plan.Stages, later] });
+      var report = ProductionPreview.Create(score, plan with { Stages = [.. plan.Stages, later] }, token: TestContext.Current.CancellationToken);
       Assert.Equal("preview", (string?)Assert.Single(report["previews"]!.AsArray())!["stageId"]);
       var blocked = Assert.Single(report["preflight"]!["stages"]!.AsArray(), stage => (string?)stage!["id"] == later.Id);
       Assert.Equal("blocked_by_dependency", (string?)blocked!["preflightStatus"]);
@@ -108,7 +108,7 @@ public sealed class ProductionPreviewTests
    {
       var (score, plan) = Intro();
       var changed = score with { Notes = score.Notes.SetItem(0, score.Notes[0] with { Pitch = 58 }) };
-      Assert.Equal("musical_document_mismatch", Assert.Throws<ArgumentException>(() => ProductionPreview.Create(changed, plan)).Message);
+      Assert.Equal("musical_document_mismatch", Assert.Throws<ArgumentException>(() => ProductionPreview.Create(changed, plan, token: TestContext.Current.CancellationToken)).Message);
    }
 
    /// <summary>Compares every note and part before bar nine with the independently pinned Assistant score.</summary>
@@ -117,8 +117,8 @@ public sealed class ProductionPreviewTests
    {
       var (original, introPlan) = Intro();
       var (proposal, plan) = ReadProduction("neon-dreams-32-r2");
-      var assistant = ProductionPreview.Create(original, introPlan);
-      var report = ProductionPreview.Create(proposal, plan, original);
+      var assistant = ProductionPreview.Create(original, introPlan, token: TestContext.Current.CancellationToken);
+      var report = ProductionPreview.Create(proposal, plan, original, token: TestContext.Current.CancellationToken);
       var before = Events(Assert.Single(assistant["previews"]!.AsArray())!);
       var after = Events(Assert.Single(report["previews"]!.AsArray())!);
       Assert.Equal(62, before.Length);
@@ -141,7 +141,7 @@ public sealed class ProductionPreviewTests
    public void DevelopsThemeAAndOpensThemeBOnBarTwentyFive()
    {
       var (proposal, plan) = ReadProduction("neon-dreams-32-r2");
-      var report = ProductionPreview.Create(proposal, plan, Intro().Score);
+      var report = ProductionPreview.Create(proposal, plan, Intro().Score, token: TestContext.Current.CancellationToken);
       Assert.Equal("co_composer_offline", (string?)report["mode"]);
       Assert.Equal(2, (int)report["preflight"]!["musicalDocument"]!["revision"]!);
       Assert.Equal("awaiting_authorization", (string?)report["preflight"]!["status"]);
@@ -201,7 +201,7 @@ public sealed class ProductionPreviewTests
          "key" => original with { KeyMap = original.KeyMap.Add(new(15359, "C", "major")) },
          _ => throw new ArgumentOutOfRangeException(nameof(field))
       };
-      Assert.Equal("protected_intro_changed", Assert.Throws<ArgumentException>(() => ProductionPreview.Create(proposal, plan, original)).Message);
+      Assert.Equal("protected_intro_changed", Assert.Throws<ArgumentException>(() => ProductionPreview.Create(proposal, plan, original, token: TestContext.Current.CancellationToken)).Message);
    }
 
    /// <summary>Requires a real extension of the specified revision and a blueprint pinned to the proposal.</summary>
@@ -211,10 +211,10 @@ public sealed class ProductionPreviewTests
       var (original, introPlan) = Intro();
       var (proposal, plan) = ReadProduction("neon-dreams-32-r2");
       foreach (var other in new[] { original with { DocumentId = "other" }, original with { Revision = 2 } })
-         Assert.Equal("expected_extension_of_original_revision", Assert.Throws<ArgumentException>(() => ProductionPreview.Create(proposal, plan, other)).Message);
+         Assert.Equal("expected_extension_of_original_revision", Assert.Throws<ArgumentException>(() => ProductionPreview.Create(proposal, plan, other, token: TestContext.Current.CancellationToken)).Message);
       Assert.Equal("missing_continuation_events", Assert.Throws<ArgumentException>(() =>
-         ProductionPreview.Create(original with { Revision = 2 }, plan, original)).Message);
-      Assert.Equal("musical_document_mismatch", Assert.Throws<ArgumentException>(() => ProductionPreview.Create(proposal, introPlan, original)).Message);
+         ProductionPreview.Create(original with { Revision = 2 }, plan, original, token: TestContext.Current.CancellationToken)).Message);
+      Assert.Equal("musical_document_mismatch", Assert.Throws<ArgumentException>(() => ProductionPreview.Create(proposal, introPlan, original, token: TestContext.Current.CancellationToken)).Message);
    }
 
    /// <summary>A later edit to theme B can still be checked directly against the original eight bars.</summary>
@@ -227,7 +227,7 @@ public sealed class ProductionPreviewTests
       var revised = proposal with { Revision = 3, Notes = proposal.Notes.SetItem(proposal.Notes.Length - 1, last with { Velocity = 99 }) };
       string hash = Convert.ToHexString(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(revised, MusicJsonContext.Default.MusicalDocument)));
       var revisedPlan = plan with { MusicalDocument = plan.MusicalDocument with { Revision = 3, Sha256 = hash } };
-      var report = ProductionPreview.Create(revised, revisedPlan, original);
+      var report = ProductionPreview.Create(revised, revisedPlan, original, token: TestContext.Current.CancellationToken);
       Assert.Equal(62, (int)report["protectedIntro"]!["matchingEvents"]!);
       var events = Events(Assert.Single(report["previews"]!.AsArray())!);
       Assert.Equal(99, Assert.Single(events, note => note.EventId == last.Id).Velocity);
