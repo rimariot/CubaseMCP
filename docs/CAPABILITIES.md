@@ -204,7 +204,7 @@ Il responsabile del progetto ha approvato le capacità verificate nel collaudo o
 | Riprendere dopo conflitto, disconnessione o cancellazione | Ricevute di r4 su disco, confronto degli eventi attesi, pipe locale e token di cancellazione del comando | Cinque casi xUnit verificano le fasi eseguite e le ricevute conservate, anche quando il client perde la risposta di una presa già salvata. Provata la cancellazione via Ctrl+Break sull’EXE Native AOT. [Casi di recupero](PIANO_1.7.md#terzo-incremento--recupero-dopo-uninterruzione) |
 | Validare e riprendere il Blueprint da Codex | `production_validate` e `production_run_offline`, partitura r4 in linea e archivio locale condiviso tra due processi Native AOT | Il secondo client ha ripreso dalla sola `verify`. Una chiamata successiva ha eseguito zero fasi. Le 77 definizioni della 1.6 coincidono sui due protocolli, con i due nuovi strumenti in coda. [Collaudo MCP](PIANO_1.7.md#quarto-incremento--workflow-via-mcp) |
 
-## Sviluppo 1.8 · AI Creative Composer · 3 dicembre 2026
+## Milestone 1.8 · AI Creative Composer · 3 dicembre 2026
 
 | Capacità | Fonte e modalità di accesso | Prova offline |
 | --- | --- | --- |

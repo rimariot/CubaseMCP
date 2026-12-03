@@ -1,5 +1,11 @@
 # Decisioni architetturali
 
+## Chiusura della milestone 1.8 nel perimetro offline
+
+Il 3 dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.8 AI Creative Composer** nel perimetro offline collaudato sul commit `1198aad` di `main`. Su *Curva in Re* Codex ha generato due armonizzazioni, rivisto il solo accordo della battuta 2 di «aperta» e confrontato «tonica» r1 e «aperta» r2 sull’eseguibile Native AOT. Le 16 note della melodia coincidono in entrambe le versioni. La scelta musicale resta affidata all’ascolto. La chiusura riguarda la composizione e la verifica simbolica.
+
+Il collaudo comprende 350 test xUnit, 40 controlli del workflow creativo e 20 di regressione del Blueprint r4. Su entrambi i protocolli MCP sono presenti 82 strumenti, con le 79 definizioni della 1.7 nello stesso ordine. [Perimetro, risultati e impronte](PIANO_1.8.md#quarto-incremento--workflow-creativo-via-mcp)
+
 ## Chiusura della milestone 1.7 nel perimetro offline
 
 Il 3 dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.7 Production Workflow Engine** nel perimetro offline collaudato sul commit `76bfdf1` di `main`. Il Blueprint identifica piano e partitura, controlla dipendenze e approvazioni e conserva una ricevuta per ogni fase completata. Su r4 sono stati verificati pausa, conflitto, disconnessione e cancellazione. La registrazione e la verifica delle 42 note delle battute 25–32 sono simulate sulla partitura. L’esecuzione di un Blueprint in Artist richiederà un collaudo dedicato.

@@ -1,11 +1,10 @@
-# CubaseMCP 1.8 · In sviluppo su main
+# CubaseMCP 1.8 · Milestone chiusa su main
 
 CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 82 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 1.8 · AI Creative Composer, quarto incremento | Da Codex puoi armonizzare un brief, rivedere l’accordo di una battuta e confrontare le proposte. Su *Curva in Re* la rubrica confronta «tonica» r1 e «aperta» r2. La preferenza musicale resta all’ascolto. [Workflow MCP su Native AOT](docs/PIANO_1.8.md#quarto-incremento--workflow-creativo-via-mcp) |
-| Ultima milestone chiusa | 1.7 · Production Workflow Engine | Da Codex puoi validare il Blueprint e riprendere la simulazione offline. Sulle 42 note di r4, dopo il riavvio del server, il workflow legge le ricevute di `preview` e `record` ed esegue solo `verify`. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-17-nel-perimetro-offline) · [Collaudo](docs/PIANO_1.7.md#quarto-incremento--workflow-via-mcp) |
+| Ultima milestone chiusa | 1.8 · AI Creative Composer | Da Codex puoi armonizzare un brief, rivedere l’accordo di una battuta e confrontare le proposte. Su *Curva in Re* la rubrica confronta «tonica» r1 e «aperta» r2. La preferenza musicale resta all’ascolto. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-18-nel-perimetro-offline) · [Collaudo](docs/PIANO_1.8.md#quarto-incremento--workflow-creativo-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
 Il [manuale d’uso di CubaseMCP 1.0](docs/MANUALE_1.0.md) segue la composizione e l’arrangiamento di una canzone di 64 battute e di un brano strumentale di 40. Contiene spartiti MIDI da provare, istruzioni per registrare e riascoltare le parti e una tabella dei limiti della versione.
