@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-12-03
+// Last-Modified: 2026-12-04
 // Tests MCP request cancellation and partial MIDI scans with controlled catalogs.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -45,6 +45,35 @@ public sealed class SessionTests
    };
 
    private static JsonObject CreativeBriefs() => new() { ["melody"] = Read("curva-in-re-brief"), ["harmony"] = Read("curva-in-re-harmony") };
+
+   /// <summary>Checks that the symbolic revision requires exactly the score and its blueprint.</summary>
+   [Fact]
+   public void ThemeBRevisionPublishesItsTwoInputs()
+   {
+      var registry = new ToolRegistry(new OfflineCatalog());
+      var tool = registry.List()["tools"]!.AsArray().Single(t => (string?)t!["name"] == BlueprintTools.ReviseThemeB)!;
+      var schema = tool["inputSchema"]!;
+      Assert.Equal(["blueprint", "document"], schema["required"]!.AsArray().Select(n => (string?)n));
+      Assert.Equal(["blueprint", "document"], schema["properties"]!.AsObject().Select(p => p.Key).Order(StringComparer.Ordinal));
+   }
+
+   /// <summary>Rejects missing, null and unknown arguments before processing the score.</summary>
+   [Theory]
+   [InlineData("missing", "document")]
+   [InlineData("missing", "blueprint")]
+   [InlineData("null", "document")]
+   [InlineData("extra", "approval")]
+   [InlineData("extra", "mode")]
+   public void ThemeBRevisionRejectsInvalidInputs(string kind, string field)
+   {
+      var args = new JsonObject { ["document"] = Read("neon-dreams-32-r2"), ["blueprint"] = Read("neon-dreams-32-r2-blueprint") };
+      if (kind == "missing") args.Remove(field);
+      else args[field] = null;
+      var rejected = new ToolRegistry(new OfflineCatalog()).Call(BlueprintTools.ReviseThemeB, ServerIdentity.Modern, TestContext.Current.CancellationToken, args);
+      Assert.True((bool?)rejected["isError"]);
+      Assert.Equal("invalid_arguments", (string?)rejected["structuredContent"]!["reason"]);
+      Assert.Contains(field, (string)rejected["structuredContent"]!["message"]!, StringComparison.OrdinalIgnoreCase);
+   }
 
    /// <summary>Checks that the preview schema requires the original score exclusively for Co-Composer.</summary>
    [Fact]
@@ -146,6 +175,7 @@ public sealed class SessionTests
    [Theory]
    [InlineData("production_validate", true)]
    [InlineData("production_preview", true)]
+   [InlineData("production_revise_theme_b", true)]
    [InlineData("production_run_offline", false)]
    public void BlueprintCatalogDescribesItsOfflineEffects(string name, bool readOnly)
    {

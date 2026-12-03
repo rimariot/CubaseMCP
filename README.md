@@ -1,10 +1,10 @@
 # CubaseMCP 2.0 · In sviluppo su main
 
-CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 83 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
+CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 84 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 2.0 · AI Music Intelligence & Production Engine, primo incremento | Il comando locale rivede il lead del tema B di *Neon Dreams*. Restituisce la partitura r4 di 112 battute, il Blueprint e le differenze per nota rispetto alla r3. [Revisione e collaudo](docs/PIANO_2.0.md) |
+| In sviluppo su `main` | 2.0 · AI Music Intelligence & Production Engine, secondo incremento | Da Codex puoi rivedere il tema B di *Neon Dreams* con `production_revise_theme_b` e confrontare la r4 con la r3 per ID di nota. [Collaudo MCP su Native AOT](docs/PIANO_2.0.md#secondo-incremento--revisione-del-tema-b-via-mcp) |
 | Ultima milestone chiusa | 1.9 · Integrated Production Preview | Da Codex puoi invocare le tre modalità con `production_preview`. Su *Neon Dreams* la r3 copre 112 battute in otto sezioni e conserva i 366 eventi delle prime 32 battute della r2. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-19-nel-perimetro-offline) · [Collaudo MCP](docs/PIANO_1.9.md#quarto-incremento--anteprima-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -63,7 +63,9 @@ Da Codex, invocare `production_preview` passando `document` e `blueprint` come o
 
 ### Revisione del tema B nella 2.0
 
-Per ottenere la r4, usare la r3 appena prodotta. Il comando accentua le 48 note del lead nelle battute 25–40 e alza di un’ottava la risposta nelle battute 33–40. Le 1.414 note identiche alla r3 comprendono tutte le 366 note del basso. [Prova di conservazione](docs/PIANO_2.0.md)
+Da Codex, passare i campi `document` e `blueprint` della r3 restituita da `production_preview` a `production_revise_theme_b`. Il risultato contiene la partitura r4, il suo Blueprint e le differenze in `comparison.events`. Per ricalcolare il confronto chiamare `music_compare_revisions` con il documento r3 in `before` e quello r4 in `after`. [Prova su Native AOT](docs/PIANO_2.0.md#secondo-incremento--revisione-del-tema-b-via-mcp)
+
+La revisione accentua le 48 note del lead nelle battute 25–40 e alza di un’ottava la risposta nelle battute 33–40. Le 1.414 note identiche alla r3 comprendono tutte le 366 note del basso. Per ottenere lo stesso risultato dalla riga di comando, usare la r3 prodotta nell’esempio precedente.
 
 ```powershell
 $lab = 'artifacts/2.0'
@@ -131,6 +133,7 @@ Gli strumenti diagnostici e le letture di trasporto e banco accettano un oggetto
 | `music_revise_harmony` | Riceve il risultato precedente in `proposals` e la modifica in `edit`. Restituisce le due proposte con la revisione applicata al documento e alla battuta richiesti |
 | `music_compare_harmonizations` | Legge le revisioni in `proposals` e calcola la rubrica tecnica dagli eventi. La scelta musicale spetta al musicista |
 | `production_preview` | Prepara l’anteprima offline nella modalità richiesta e indica le evidenze di routing, playback e audio ancora da raccogliere in Artist |
+| `production_revise_theme_b` | Riceve la r3 di *Neon Dreams* e il suo Blueprint e restituisce la r4, l’anteprima e il confronto per nota |
 
 Per confrontare un mix con la DAW, acquisire uno snapshot A, effettuare le modifiche e acquisire B con gli stessi target. Passare i due ID a `snapshot_compare`. Per applicare solo alcune differenze, passare le relative chiavi di A a `snapshot_restore` con il contesto corrente e la conferma. Gli snapshot e i giornali sono salvati in `%LOCALAPPDATA%\CubaseMCP\studio`. La variabile `CUBASEMCP_STATE_DIR` permette di scegliere un archivio diverso. [Esempi e limiti operativi](docs/VERIFICA_0.8.md)
 

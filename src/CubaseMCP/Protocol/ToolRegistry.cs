@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-12-03
+// Last-Modified: 2026-12-04
 // Descrive gli strumenti MCP di consultazione e ne prepara i risultati.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -82,6 +82,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
       list.Add((JsonNode)BlueprintTools.Definition(BlueprintTools.Run));
       foreach (string name in HarmonizationTools.Names) list.Add((JsonNode)HarmonizationTools.Definition(name));
       list.Add((JsonNode)BlueprintTools.Definition(BlueprintTools.Preview));
+      list.Add((JsonNode)BlueprintTools.Definition(BlueprintTools.ReviseThemeB));
       return new JsonObject { ["tools"] = list };
    }
 
@@ -89,7 +90,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
    internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name) ||
       Array.Exists(ProjectTool.All, t => t.Name == name) || ComposerSession.Names.Contains(name) || StudioSchema.Names.Contains(name) ||
       AudioSchema.Names.Contains(name) || name is ProjectDiscovery.Discover or ProjectDiscovery.Associate or TrackInventory.Name or
-         ComposerSession.Passive or AudioReportTool.Name or BlueprintTools.Validate or BlueprintTools.Run or BlueprintTools.Preview ||
+         ComposerSession.Passive or AudioReportTool.Name or BlueprintTools.Validate or BlueprintTools.Run or BlueprintTools.Preview or BlueprintTools.ReviseThemeB ||
       MusicTools.Names.Contains(name) || HarmonizationTools.Names.Contains(name);
 
    /// <summary>Esegue uno strumento già validato e prepara il risultato MCP.</summary>
@@ -120,7 +121,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
 
    private JsonObject Dispatch(string name, string version, CancellationToken cancellation, JsonObject? arguments, ProjectTool? operation)
    {
-      if (name is BlueprintTools.Validate or BlueprintTools.Run or BlueprintTools.Preview)
+      if (name is BlueprintTools.Validate or BlueprintTools.Run or BlueprintTools.Preview or BlueprintTools.ReviseThemeB)
          return BlueprintTools.Call(name, arguments ?? new(), cancellation);
       if (name == AudioReportTool.Name)
          return AudioReportTool.Call(arguments ?? new(), cancellation);

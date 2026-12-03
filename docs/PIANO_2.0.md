@@ -48,3 +48,38 @@ $r3.blueprint | ConvertTo-Json -Depth 20 | Set-Content "$lab/blueprint-r3.json" 
 $r4 = Get-Content -Raw "$lab/revisione.json" | ConvertFrom-Json
 $r4.comparison.events | Select-Object -First 3 | ConvertTo-Json -Depth 6
 ```
+
+## Secondo incremento · Revisione del tema B via MCP
+
+`production_revise_theme_b` applica in memoria la stessa revisione del comando locale. Accetta due oggetti JSON obbligatori, `document` e `blueprint`, ottenuti da `production_preview` in modalità `autonomous_composer` sulla r2. L’impronta del Blueprint identifica la partitura r3 a cui si applica la revisione. Il risultato contiene il documento r4, il relativo piano, le anteprime e il confronto per ID in `comparison`. [Contratto MCP](../src/CubaseMCP/Protocol/BlueprintTools.cs)
+
+### Confronto r3 e r4 da Codex
+
+Il runner chiede a Codex di generare la r3 dal corpus, passa la coppia restituita al nuovo strumento e richiama `music_compare_revisions` con i due documenti completi. Rilegge quindi la r4 con il suo Blueprint in modalità Assistant. Per ogni ID verifica l’evento MIDI riletto rispetto alla r3, inclusi canale, altezza, velocity, attacco e durata. [Collaudo del client](../tests/CubaseMCP.Tests/ProductionRevisionCheck.cs)
+
+Il 4 dicembre 2026 Codex ha negoziato `2026-07-28` con l’EXE Native AOT estratto. Il confronto ricalcolato coincide con `comparison` nel rapporto di revisione. Cambiano le velocity di 48 note del lead e, per le 24 note delle battute 33–40, anche l’altezza. Per esempio, `b25.lead.1` passa da velocity 98 a 106. In `b33.lead.1` l’altezza MIDI sale da 69 a 81 e la velocity da 95 a 103. Gli altri 1.414 eventi comprendono tutte le 366 note del basso e coincidono in ogni campo. La rilettura arriva al tick 215.040. Il server ha rifiutato la r3 con il Blueprint r4 e una seconda applicazione della revisione alla r4.
+
+I rapporti `r3.json`, `r4.json` e `confronto.json` ottenuti da Codex sono identici byte per byte ai rispettivi rapporti STDIO sui due protocolli. Il rapporto r4 coincide campo per campo anche con quello archiviato dal comando locale nel primo incremento. Le prove sono offline. Il rapporto indica playback non osservato e audio non misurato.
+
+### Catalogo e regressioni
+
+Su `2025-11-25` e `2026-07-28`, le 83 definizioni della 1.9 coincidono integralmente e nello stesso ordine. `production_revise_theme_b` occupa la posizione 84. La build Release ha generato la documentazione XML con zero avvisi ed errori. Sono passati **404 test xUnit**, **37 controlli** della revisione tra STDIO e Codex e **20 controlli di regressione** delle tre modalità della 1.9 su STDIO.
+
+L’eseguibile estratto ha SHA-256 `FAF047E99114362FAEAC152F53A44B88E123D52797860A5776A03174FDF58522`. Le evidenze locali sono in `artifacts/2.0/revisione-mcp`. Le sottocartelle `codex`, `2025-11-25` e `2026-07-28` contengono i rapporti. Nella radice si trovano `suite.trx`, `client-codex.log`, `catalogo.log` e `regressione-1.9.log`.
+
+### Ripetere il collaudo MCP
+
+Dalla radice del repository, usare una nuova cartella di uscita. Per il confronto del catalogo serve l’EXE di riferimento archiviato alla chiusura della 1.9. [Impronta della 1.9](PIANO_1.9.md#catalogo-rispetto-alla-18)
+
+```powershell
+$lab = 'artifacts/2.0/ripetizione-revisione-mcp'
+dotnet build CubaseMCP.slnx -c Release -m:1
+dotnet test --project tests/CubaseMCP.UnitTests/CubaseMCP.UnitTests.csproj -c Release --no-build
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o "$lab/native"
+Compress-Archive -LiteralPath "$lab/native/CubaseMCP.exe", 'LICENSE' -DestinationPath "$lab/candidata.zip"
+Expand-Archive -LiteralPath "$lab/candidata.zip" -DestinationPath "$lab/estratto"
+$runner = 'tests/CubaseMCP.Tests/bin/Release/net10.0/win-x64/CubaseMCP.Tests.exe'
+$exe = "$lab/estratto/CubaseMCP.exe"
+& $runner $exe --production-revision-offline $lab --codex
+& $runner $exe --compare-catalog-1.9 'artifacts/1.9/collaudo/estratto/CubaseMCP.exe'
+```
