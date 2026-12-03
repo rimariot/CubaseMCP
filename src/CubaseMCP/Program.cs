@@ -29,6 +29,24 @@ internal static class Program
       {
          if (args is ["--preflight-blueprint", ..]) return RunBlueprintCommand(args, CancellationToken.None);
          if (args is ["--run-blueprint-offline", ..]) return RunCancellableBlueprint(args);
+         if (args is ["--harmonize-brief", var melodyPath, var harmonyPath])
+         {
+            try
+            {
+               var json = MusicJsonContext.Default;
+               using var melodyFile = File.OpenRead(melodyPath);
+               using var harmonyFile = File.OpenRead(harmonyPath);
+               var melody = JsonSerializer.Deserialize(melodyFile, json.CompositionBrief) ?? throw new JsonException("Missing melody brief.");
+               var harmony = JsonSerializer.Deserialize(harmonyFile, json.HarmonizationBrief) ?? throw new JsonException("Missing harmony brief.");
+               Console.Error.WriteLine(JsonSerializer.Serialize(BriefHarmonizer.Compose(melody, harmony), json.HarmonizationResult));
+               return 0;
+            }
+            catch (Exception ex) when (ex is JsonException or ArgumentException)
+            {
+               Console.Error.WriteLine(ex.Message);
+               return 1;
+            }
+         }
          if (args is ["--chord", ..] && args.Length is 6 or 7) return DescribeChord(args);
          if (args is ["--revise-density", var arrangementPath, var densityPath])
          {
@@ -174,6 +192,7 @@ internal static class Program
          {
             Console.Error.WriteLine("Usage: CubaseMCP --preflight-blueprint <arrangement.json> <blueprint.json> [approval.json]");
             Console.Error.WriteLine(BlueprintRunUsage);
+            Console.Error.WriteLine("Usage: CubaseMCP --harmonize-brief <melody-brief.json> <harmony-brief.json>");
             Console.Error.WriteLine("Usage: CubaseMCP [--probe | --install-bridge | --validate-document <file.json> | --vary-rhythm <file.json> <query.json> | --assemble-phrase <motif.json> <variant.json> | --compose-brief <brief.json> | --arrange-theme <motif.json> <variation.json> [velocity-edit.json] [--transition] | --revise-density <arrangement.json> <density-edit.json> | --analyze-harmony <file.json> <startTick> <endTick> | --voice-leading <file.json> <query.json> | --chord <tonic> <mode> <degree> <3|4> <inversion> [target-tonic]]");
             return 1;
          }

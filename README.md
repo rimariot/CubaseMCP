@@ -1,10 +1,11 @@
-# CubaseMCP 1.7 · Milestone chiusa su main
+# CubaseMCP 1.8 · In sviluppo su main
 
 CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 79 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| Ultima milestone chiusa su `main` | 1.7 · Production Workflow Engine | Da Codex puoi validare il Blueprint e riprendere la simulazione offline. Sulle 42 note di r4, dopo il riavvio del server, il workflow legge le ricevute di `preview` e `record` ed esegue solo `verify`. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-17-nel-perimetro-offline) · [Collaudo](docs/PIANO_1.7.md#quarto-incremento--workflow-via-mcp) |
+| In sviluppo su `main` | 1.8 · AI Creative Composer, primo incremento | Il comando locale `--harmonize-brief` propone due accompagnamenti per la stessa melodia. In *Curva in Re* il Re finale è la fondamentale di Re minore nella prima partitura e la quinta di Sol maggiore nella seconda. [Brief, partiture e prova](docs/PIANO_1.8.md) |
+| Ultima milestone chiusa | 1.7 · Production Workflow Engine | Da Codex puoi validare il Blueprint e riprendere la simulazione offline. Sulle 42 note di r4, dopo il riavvio del server, il workflow legge le ricevute di `preview` e `record` ed esegue solo `verify`. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-17-nel-perimetro-offline) · [Collaudo](docs/PIANO_1.7.md#quarto-incremento--workflow-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
 Il [manuale d’uso di CubaseMCP 1.0](docs/MANUALE_1.0.md) segue la composizione e l’arrangiamento di una canzone di 64 battute e di un brano strumentale di 40. Contiene spartiti MIDI da provare, istruzioni per registrare e riascoltare le parti e una tabella dei limiti della versione.
@@ -14,8 +15,8 @@ Il [manuale d’uso di CubaseMCP 1.0](docs/MANUALE_1.0.md) segue la composizione
 Per usare la release distribuita, estrarre `CubaseMCP-1.0.0-win-x64.zip` in una cartella stabile e seguire `LEGGIMI.md`. Per provare la versione in sviluppo, compilare da `main` con PowerShell dalla radice del repository.
 
 ```powershell
-dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts/1.7/native
-$server = (Resolve-Path '.\artifacts\1.7\native\CubaseMCP.exe').Path
+dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts/1.8/native
+$server = (Resolve-Path '.\artifacts\1.8\native\CubaseMCP.exe').Path
 ```
 
 Il runtime .NET e il bridge sono incorporati nell’EXE. Il PDB generato dal linker resta nella cartella di pubblicazione per il debug. La guida della 1.0 documenta la produzione dello ZIP e dei checksum dai sorgenti della release. [Guida della release](docs/GUIDA_1.0.md) · [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)

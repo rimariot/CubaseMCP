@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-30
-// Last-Modified: 2026-12-01
+// Last-Modified: 2026-12-03
 // Rappresenta e valida le revisioni di un documento musicale e le loro coordinate MIDI.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -182,6 +182,8 @@ internal sealed record PreviewArguments(MusicalDocument Document);
 [JsonSerializable(typeof(AssembledPhrase))]
 [JsonSerializable(typeof(CompositionBrief))]
 [JsonSerializable(typeof(BriefComposition))]
+[JsonSerializable(typeof(HarmonizationBrief))]
+[JsonSerializable(typeof(HarmonizationResult))]
 [JsonSerializable(typeof(BriefArguments))]
 [JsonSerializable(typeof(MotifArguments))]
 [JsonSerializable(typeof(ArrangementArguments))]

@@ -1,0 +1,11 @@
+{
+   "schemaVersion": 1,
+   "request": "Accompagna Curva in Re con triadi tenute, una per battuta. Conserva la melodia. Per la prima proposta usa i e ii e chiudi su Re minore. Per la seconda usa IV, III e VII e chiudi con il Re della melodia come quinta di Sol maggiore. In caso di parità preferisci il primo grado elencato.",
+   "minPitch": 36,
+   "maxPitch": 55,
+   "velocity": 58,
+   "alternatives": [
+      { "id": "tonica", "degrees": [1, 2], "finalDegree": 1 },
+      { "id": "aperta", "degrees": [4, 3, 7], "finalDegree": 4 }
+   ]
+}
