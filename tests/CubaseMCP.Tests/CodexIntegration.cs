@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-12-01
+// Last-Modified: 2026-12-03
 // Verifica discovery e invocazioni attraverso un profilo temporaneo di Codex.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -17,9 +17,9 @@ internal static class CodexIntegration
    /// <summary>Esegue il collaudo del client in un profilo temporaneo eliminato al termine.</summary>
    /// <param name="serverExe">Percorso assoluto dell’eseguibile da registrare nel profilo di prova.</param>
    /// <param name="requireBridge">Richiede una risposta correlata da una mapping page attiva su Cubase 16.</param>
-   /// <param name="musicOnly">Limita le invocazioni al server_info e al percorso musicale offline.</param>
-   /// <param name="arrangement">Collaudo sulle revisioni di riferimento della 1.5, quando richiesto.</param>
-   internal static async Task Run(string serverExe, bool requireBridge, bool musicOnly = false, ArrangementCheck? arrangement = null)
+   /// <param name="offlineOnly">Limita le invocazioni a server_info e al percorso offline.</param>
+   /// <param name="verify">Collaudo offline specifico da eseguire sul binario nativo.</param>
+   internal static async Task Run(string serverExe, bool requireBridge, bool offlineOnly = false, Program.OfflineCheck? verify = null)
    {
       string profile = Directory.CreateTempSubdirectory("CubaseMCP-Codex-").FullName;
       string cli = Environment.GetEnvironmentVariable("CODEX_APP_RUNTIME_CLI_PATH") ?? "codex.exe";
@@ -73,7 +73,7 @@ internal static class CodexIntegration
          Program.Check(Program.Names.All(tools.ContainsKey), "Codex discovers all tool names");
          foreach (string name in Program.Names)
          {
-            if (Program.CompositionNames.Contains(name) || (musicOnly && name != "server_info")) continue;
+            if (Program.CompositionNames.Contains(name) || (offlineOnly && name != "server_info")) continue;
             bool musicAnalysis = name is "music_analyze_harmony" or "music_compare_voicings";
             var result = await Call("mcpServer/tool/call", new JsonObject
             {
@@ -89,10 +89,10 @@ internal static class CodexIntegration
             if (name == "server_info")
             {
                Console.WriteLine($"Codex negotiated {data!["protocolVersion"]} with {data["compilation"]}.");
-               if (arrangement is not null) Program.Check((string?)data["compilation"] == "NativeAOT", "Codex is connected to the native executable");
+               if (verify is not null) Program.Check((string?)data["compilation"] == "NativeAOT", "Codex is connected to the native executable");
             }
          }
-         async Task<JsonNode> MusicCall(string name, JsonObject args, bool expectError)
+         async Task<JsonNode> OfflineCall(string name, JsonObject args, bool expectError)
          {
             var result = await Call("mcpServer/tool/call", new JsonObject
             {
@@ -104,9 +104,9 @@ internal static class CodexIntegration
                "Codex invokes " + name + (expectError ? " (expected rejection)" : ""));
             return data;
          }
-         if (arrangement is not null) await arrangement.Verify(MusicCall, "codex");
-         else await Program.CheckCompositionWorkflow(MusicCall);
-         if (musicOnly) return;
+         if (verify is not null) await verify(OfflineCall, "codex");
+         else await Program.CheckCompositionWorkflow(OfflineCall);
+         if (offlineOnly) return;
          if (requireBridge)
          {
             var channels = await Call("mcpServer/tool/call", new JsonObject { ["threadId"] = thread,

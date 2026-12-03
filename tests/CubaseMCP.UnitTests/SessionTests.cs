@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-12-01
+// Last-Modified: 2026-12-03
 // Tests MCP request cancellation and partial MIDI scans with controlled catalogs.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -28,6 +28,57 @@ public sealed class SessionTests
    {
       using var stream = typeof(SessionTests).Assembly.GetManifestResourceStream("Music." + name + ".json")!;
       return JsonNode.Parse(stream)!;
+   }
+
+   private static JsonObject AudioArguments()
+   {
+      var window = JsonNode.Parse("""{"source":"test","sampleRateHz":48000,"startFrame":17,"left":[-1,1],"right":[1,-1]}""")!;
+      return new() { ["before"] = window, ["after"] = window.DeepClone() };
+   }
+
+   /// <summary>Checks equivalent periodic and explicit PCM with opposite stereo polarity and no MIDI access.</summary>
+   [Fact]
+   public void AudioReportMeasuresSubmittedPcmOffline()
+   {
+      var registry = new ToolRegistry(new OfflineCatalog());
+      var args = AudioArguments();
+      args["before"]!["repeat"] = 2;
+      args["after"]!["left"] = new JsonArray(-1, 1, -1, 1);
+      args["after"]!["right"] = new JsonArray(1, -1, 1, -1);
+      Assert.True(registry.Contains(AudioReportTool.Name));
+      var result = registry.Call(AudioReportTool.Name, ServerIdentity.Modern, TestContext.Current.CancellationToken, args);
+      Assert.False((bool?)result["isError"]);
+      var report = result["structuredContent"]!;
+      Assert.True(JsonNode.DeepEquals(report, JsonNode.Parse((string)result["content"]![0]!["text"]!)));
+      Assert.True(JsonNode.DeepEquals(report["before"], report["after"]));
+      var pass = report["before"]!;
+      Assert.Equal(-1, (double)pass["stereoCorrelation"]!["value"]!, 12);
+      Assert.Equal(21L, (long)pass["endFrameExclusive"]!);
+      Assert.Equal(4d, (double)pass["channels"]!["left"]!["fullScaleSamples"]!["value"]!);
+      Assert.Throws<OperationCanceledException>(() => registry.Call(AudioReportTool.Name, ServerIdentity.Modern, new CancellationToken(true), args));
+   }
+
+   /// <summary>Rejects malformed or oversized windows before returning a comparison.</summary>
+   [Theory]
+   [InlineData("repeat", "0")]
+   [InlineData("repeat", "96001")]
+   [InlineData("repeat", "2147483647")]
+   [InlineData("left", "[]")]
+   [InlineData("right", "[1]")]
+   [InlineData("right", "null")]
+   [InlineData("sampleRateHz", "0")]
+   [InlineData("startFrame", "9223372036854775807")]
+   [InlineData("source", "\" \"")]
+   [InlineData("unknown", "1")]
+   public void InvalidAudioWindowIsAToolError(string key, string json)
+   {
+      var registry = new ToolRegistry(new OfflineCatalog());
+      var args = AudioArguments();
+      args["after"]![key] = JsonNode.Parse(json);
+      var result = registry.Call(AudioReportTool.Name, ServerIdentity.Legacy, TestContext.Current.CancellationToken, args);
+      Assert.True((bool?)result["isError"]);
+      Assert.Equal("invalid_arguments", (string?)result["structuredContent"]!["reason"]);
+      Assert.False(result["structuredContent"]!.AsObject().ContainsKey("deltas"));
    }
 
    /// <summary>Runs both analyses through the registry while MIDI is inaccessible.</summary>

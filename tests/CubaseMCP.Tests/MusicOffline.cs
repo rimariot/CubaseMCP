@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-12-01
-// Last-Modified: 2026-12-01
+// Last-Modified: 2026-12-03
 // Collauda le analisi della frase e delle disposizioni sulle due revisioni MCP via STDIO.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -49,8 +49,11 @@ internal static partial class Program
       Check(seen.Count == 40 && seen.SetEquals(notes.Select(n => (string)n!["id"]!)), "Evidence resolves to all 40 source IDs");
    }
 
-   /// <summary>Esegue soltanto richieste locali di teoria sul processo indicato.</summary>
-   private static async Task RunMusicOffline(string exe, ArrangementCheck? arrangement = null)
+   /// <summary>Esegue le verifiche di un caso offline attraverso un client MCP.</summary>
+   internal delegate Task OfflineCheck(Func<string, JsonObject, bool, Task<JsonNode>> call, string client);
+
+   /// <summary>Ripete il caso offline sui due protocolli del processo indicato.</summary>
+   private static async Task RunOffline(string exe, OfflineCheck? verify = null)
    {
       foreach (bool modern in new[] { false, true })
       {
@@ -79,9 +82,9 @@ internal static partial class Program
             return data;
          }
          const string harmony = "music_analyze_harmony", voices = "music_compare_voicings";
-         if (arrangement is not null)
+         if (verify is not null)
          {
-            await arrangement.Verify(Analyze, modern ? Modern : Legacy);
+            await verify(Analyze, modern ? Modern : Legacy);
             await peer.Finish();
             continue;
          }

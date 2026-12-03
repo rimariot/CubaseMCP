@@ -65,10 +65,8 @@ Nella prova su Windows x64, il server Native AOT ha riletto le due copie annotat
 
 Il 3 dicembre 2026, su una copia dedicata in Artist 16.0.5, sono state registrate e rilette le 42 note della ripresa di r4. Il confronto ha riguardato il fader di Basic Saw Bass a 0,00 e −3,62 dB, con House Piano Chords sulla melodia. Dopo due ascolti A/B il musicista ha riferito «non ho sentito grandi differenze». Il valore A è stato ripristinato e verificato anche dopo la riapertura del CPR. [Partitura, ascolto e misure](VERIFICA_1.6_ASCOLTO.md)
 
-## Incrementi successivi
+## Quarto incremento · Consegna MCP
 
-| Incremento | Consegna prevista | Prova di accettazione |
-| --- | --- | --- |
-| 4 · Consegna MCP | Esporre a Codex il rapporto con fonti, finestre, unità, differenze e motivi delle indisponibilità. | Sul binario Native AOT estratto, ripetere il caso offline dal client e confrontare il catalogo con le 76 definizioni della 1.5 su entrambi i protocolli. Collegare i risultati al verbale separato dell’ascolto in Artist. |
+Il 3 dicembre 2026 Codex ha richiamato `audio_compare_samples` sull’EXE Native AOT estratto e verificato fonti, finestre, unità, delta B − A e motivi delle indisponibilità. Il client ha ripetuto la sinusoide, misurato il silenzio e verificato il rifiuto del confronto a frequenze diverse. I protocolli `2025-11-25` e `2026-07-28` espongono le 76 definizioni complete della 1.5 nello stesso ordine, con il nuovo strumento in posizione 77. [Collaudo MCP e comandi di riproduzione](VERIFICA_1.6_MCP.md)
 
 Per le misure dal progetto, le fonti già qualificate sono i meter MixConsole e il modulo Loudness di SuperVision nelle condizioni del collaudo 0.9. Se una misura richiede telemetria continua al campione, documentare la lacuna. L’eventuale proposta di Audio Probe VST3 segue la decisione già registrata e richiede un’approvazione dedicata. [Decisione sulle fonti di misura](DECISIONS.md#misure-audio-e-audio-probe-nella-09)

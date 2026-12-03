@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-12-01
+// Last-Modified: 2026-12-03
 // Descrive gli strumenti MCP di consultazione e ne prepara i risultati.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -77,6 +77,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
       list.Add((JsonNode)TrackInventory.Definition());
       list.Add((JsonNode)ComposerSchema.Definition(ComposerSession.Passive));
       foreach (string name in MusicTools.Names) list.Add((JsonNode)MusicTools.Definition(name));
+      list.Add((JsonNode)AudioReportTool.Definition());
       return new JsonObject { ["tools"] = list };
    }
 
@@ -84,7 +85,7 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
    internal bool Contains(string name) => Array.Exists(tools, t => t.Name == name) ||
       Array.Exists(ProjectTool.All, t => t.Name == name) || ComposerSession.Names.Contains(name) || StudioSchema.Names.Contains(name) ||
       AudioSchema.Names.Contains(name) || name is ProjectDiscovery.Discover or ProjectDiscovery.Associate or TrackInventory.Name or
-         ComposerSession.Passive || MusicTools.Names.Contains(name);
+         ComposerSession.Passive or AudioReportTool.Name || MusicTools.Names.Contains(name);
 
    /// <summary>Esegue uno strumento già validato e prepara il risultato MCP.</summary>
    /// <param name="name">Nome dello strumento presente nel registro.</param>
@@ -114,6 +115,8 @@ internal sealed class ToolRegistry(IMidiDeviceCatalog midi, BridgeProbe bridge)
 
    private JsonObject Dispatch(string name, string version, CancellationToken cancellation, JsonObject? arguments, ProjectTool? operation)
    {
+      if (name == AudioReportTool.Name)
+         return AudioReportTool.Call(arguments ?? new(), cancellation);
       if (MusicTools.Names.Contains(name))
          return MusicTools.Call(name, arguments ?? new(), cancellation);
       if (name == TrackInventory.Name)
