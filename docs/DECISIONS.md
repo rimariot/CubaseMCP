@@ -1,5 +1,11 @@
 # Decisioni architetturali
 
+## Chiusura della milestone 1.7 nel perimetro offline
+
+Il 3 dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.7 Production Workflow Engine** nel perimetro offline collaudato sul commit `76bfdf1` di `main`. Il Blueprint identifica piano e partitura, controlla dipendenze e approvazioni e conserva una ricevuta per ogni fase completata. Su r4 sono stati verificati pausa, conflitto, disconnessione e cancellazione. La registrazione e la verifica delle 42 note delle battute 25–32 sono simulate sulla partitura. L’esecuzione di un Blueprint in Artist richiederà un collaudo dedicato.
+
+Da un nuovo processo Native AOT, Codex ha ripreso dalle ricevute di `preview` e `record` ed eseguito solo `verify`. La ripresa successiva ha eseguito zero fasi. Il collaudo comprende 314 test xUnit e 38 verifiche del workflow su STDIO e Codex. Entrambi i protocolli espongono 79 strumenti e conservano le 77 definizioni della 1.6 nello stesso ordine. [Perimetro, prove e impronte](PIANO_1.7.md#quarto-incremento--workflow-via-mcp)
+
 ## Chiusura della milestone 1.6 nel perimetro collaudato
 
 Il 3 dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.6 Advanced Audio Intelligence** sul commit `22cc697`. Il confronto offline misura picco, RMS, cresta e correlazione di finestre stereo. Le letture archiviate di SuperVision su Stereo Out, insert 15 post-fader, danno per Ring05 −3,5 LU e −3,60 dB di differenza B − A. La prova in Artist comprende le 42 note della ripresa di r4 e due ascolti A/B. Il musicista ha riferito «non ho sentito grandi differenze». Il fader del basso è stato riportato a 0,00 dB e riletto dopo la riapertura. [Piano e fonti di misura](PIANO_1.6.md) · [Verbale di ascolto](VERIFICA_1.6_ASCOLTO.md)

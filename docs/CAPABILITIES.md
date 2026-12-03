@@ -195,7 +195,7 @@ Il responsabile del progetto ha approvato le capacità verificate nel collaudo o
 | --- | --- | --- |
 | Realizzare la ripresa di r4 e valutare una modifica reversibile del mix | 42 note dal documento r4, registrazione MIDI confermata e ritorno indipendente. Preset nell’Inspector, strumenti via DirectAccess, fader del basso e meter di Stereo Out via MixConsole | Verificate 42/42 note. Due ascolti delle battute 25–32 a 0,00 e −3,62 dB sul basso. Il musicista riferisce una differenza poco evidente. Rollback e rilettura di 0,00 dB anche dopo la riapertura del CPR. [Verbale](VERIFICA_1.6_ASCOLTO.md) |
 
-## Sviluppo 1.7 · Production Blueprint · 3 dicembre 2026
+## Milestone 1.7 · Production Blueprint offline · 3 dicembre 2026
 
 | Capacità | Fonte e modalità di accesso | Prova offline |
 | --- | --- | --- |
