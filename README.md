@@ -1,11 +1,10 @@
-# CubaseMCP 1.9 · In sviluppo su main
+# CubaseMCP 1.9 · Milestone chiusa su main
 
 CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 83 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 1.9 · Integrated Production Preview, quarto incremento | Da Codex puoi invocare le tre modalità con `production_preview`. Su *Neon Dreams* la r3 copre 112 battute in otto sezioni e conserva i 366 eventi delle prime 32 battute della r2. [Collaudo MCP su Native AOT](docs/PIANO_1.9.md#quarto-incremento--anteprima-via-mcp) |
-| Ultima milestone chiusa | 1.8 · AI Creative Composer | Da Codex puoi armonizzare un brief, rivedere l’accordo di una battuta e confrontare le proposte. Su *Curva in Re* la rubrica confronta «tonica» r1 e «aperta» r2. La preferenza musicale resta all’ascolto. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-18-nel-perimetro-offline) · [Collaudo](docs/PIANO_1.8.md#quarto-incremento--workflow-creativo-via-mcp) |
+| Ultima milestone chiusa | 1.9 · Integrated Production Preview | Da Codex puoi invocare le tre modalità con `production_preview`. Su *Neon Dreams* la r3 copre 112 battute in otto sezioni e conserva i 366 eventi delle prime 32 battute della r2. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-19-nel-perimetro-offline) · [Collaudo MCP](docs/PIANO_1.9.md#quarto-incremento--anteprima-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
 Il [manuale d’uso di CubaseMCP 1.0](docs/MANUALE_1.0.md) segue la composizione e l’arrangiamento di una canzone di 64 battute e di un brano strumentale di 40. Contiene spartiti MIDI da provare, istruzioni per registrare e riascoltare le parti e una tabella dei limiti della versione.

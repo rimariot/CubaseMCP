@@ -1,5 +1,11 @@
 # Decisioni architetturali
 
+## Chiusura della milestone 1.9 nel perimetro offline
+
+Il 3 dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.9 Integrated Production Preview** nel perimetro offline collaudato sul commit `af87b83` di `main`. Su Native AOT, Codex ha verificato l’intro di *Neon Dreams* in Assistant, la proposta di 32 battute in Co-Composer e la forma di 112 battute in Autonomous Composer. La rilettura della partitura r3 con il suo Blueprint restituisce gli stessi 1.462 eventi, inclusi i 366 della r2 nelle prime 32 battute. Registrazione, playback e misure audio in Artist restano da qualificare per questo brano.
+
+Il collaudo comprende 392 test xUnit, 34 controlli d’integrazione su *Neon Dreams* e 24 controlli di regressione del workflow creativo. Entrambi i protocolli MCP espongono 83 strumenti e conservano le 82 definizioni della 1.8 nello stesso ordine. [Perimetro, risultati e impronte](PIANO_1.9.md#quarto-incremento--anteprima-via-mcp)
+
 ## Chiusura della milestone 1.8 nel perimetro offline
 
 Il 3 dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.8 AI Creative Composer** nel perimetro offline collaudato sul commit `1198aad` di `main`. Su *Curva in Re* Codex ha generato due armonizzazioni, rivisto il solo accordo della battuta 2 di «aperta» e confrontato «tonica» r1 e «aperta» r2 sull’eseguibile Native AOT. Le 16 note della melodia coincidono in entrambe le versioni. La scelta musicale resta affidata all’ascolto. La chiusura riguarda la composizione e la verifica simbolica.

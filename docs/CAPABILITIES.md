@@ -213,7 +213,7 @@ Il responsabile del progetto ha approvato le capacità verificate nel collaudo o
 | Confrontare due armonizzazioni con una rubrica tecnica | `--compare-harmonizations` misura gli eventi delle due partiture e li confronta con la melodia e i vincoli del brief | Su «tonica» r1 e «aperta» r2 xUnit verifica 16 note melodiche identiche per proposta, copertura dell’81,25% e del 43,75% e movimento di 12 e 48 semitoni. La preferenza resta all’ascolto. [Criteri e risultati](PIANO_1.8.md#terzo-incremento--rubrica-tecnica) |
 | Comporre, rivedere e confrontare le proposte da Codex | `music_harmonize_brief`, `music_revise_harmony` e `music_compare_harmonizations` scambiano brief, partiture e revisione in linea | Sul binario Native AOT Codex ottiene per «tonica» r1 e «aperta» r2 la rubrica dei comandi locali. Verificate tutte le 79 definizioni MCP precedenti su entrambi i protocolli, con i tre strumenti in coda. [Collaudo del workflow](PIANO_1.8.md#quarto-incremento--workflow-creativo-via-mcp) |
 
-## Sviluppo 1.9 · Integrated Production Preview · 3 dicembre 2026
+## Milestone 1.9 · Integrated Production Preview · 3 dicembre 2026
 
 | Capacità | Fonte e modalità di accesso | Prova offline |
 | --- | --- | --- |
