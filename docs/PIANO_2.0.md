@@ -184,3 +184,24 @@ $observedContext = Read-Host 'Contesto MCP appena osservato su Neon Dreams r4'
 ```
 
 Il runner usa il server su STDIO per le letture del bridge, l’armamento e il ripristino del cursore. Per la partitura compilata usa il sequencer C# del progetto con MIDI Remote e WinMM. La suite xUnit confronta ogni nota compilata con l’anteprima della r4 e rifiuta i Blueprint che restringono la presa o la verifica a un sottoinsieme delle parti. La build Release ha generato la documentazione XML con zero avvisi ed errori. Tutti i 420 test xUnit sono passati. Le evidenze locali comprendono `preflight-quattro-voci.json`, `quattro-voci.log`, `secondo-playback.log`, `playback-finale.log`, `presa-originale.cpr` e `suite.trx`. [Runner di presa e playback](../tests/CubaseMCP.Tests/ProductionTake.cs) · [Test del Blueprint e del routing](../tests/CubaseMCP.UnitTests/ProductionRoutingTests.cs)
+
+## Sesto incremento · Ascolto synthwave di Neon Dreams r4
+
+Il 4 dicembre 2026 la presa verificata è stata aperta in Cubase Artist 16 e salvata come `Neon Dreams r4 - Synthwave.cpr` nella stessa cartella. Dal pannello Media di Artist sono stati caricati quattro preset di fabbrica di Retrologue. Ogni parte MIDI è stata spostata verticalmente sulla propria traccia strumento. La linea info di Artist ha mostrato per tutte e quattro inizio `1.1.1.0`, fine `115.1.1.0` e scostamento zero. Le note occupano le battute 2–113. Nel progetto di ascolto le quattro corsie MIDI rimaste vuote sono nascoste.
+
+| Parte | Preset Retrologue | Fader riletto in MixConsole | VU durante il controllo delle voci |
+| --- | --- | ---: | ---: |
+| Pad | Breezy Flange Pad | −5,64 dB | −19,1 |
+| Basso | Basic Saw Bass | −3,32 dB | −17,2 |
+| Lead | Brassy Lead | −4,24 dB | −14,9 |
+| Arpeggiatore | Bell Foundry | −7,63 dB | −16,3 |
+
+I nomi dei preset provengono dal browser Media e dalle tracce create in Artist. `vst_slots` ha identificato quattro istanze distinte di Retrologue 2.5.0.1062, ciascuna con 420 parametri. Il controllo iniziale ha campionato i singoli canali tra le battute 60 e 62 e Stereo Out alla battuta 59.3, dove il VU indicava −7,4. I valori VU sono letture del display di MixConsole.
+
+Durante il primo ascolto l’utente ha chiesto il basso un’ottava più in alto. Alla sola parte *Basic Saw Bass* è stata applicata la trasposizione di **+12 semitoni**, confermata e riletta nella linea info di Artist. Il fader del basso è rimasto a −3,32 dB. La presa MIDI con le altezze originali è disponibile in `Neon Dreams r4.cpr`.
+
+### Audio su Stereo Out dopo la trasposizione
+
+Il secondo ascolto è partito da `2.1.1.0` con ciclo spento a 110 BPM. Il trasporto si è fermato a `44.1.4.33`. Nella finestra osservata, da `3.1.1.34` a `43.3.2.6`, il client ha raccolto **40 letture VU aggiornate** su entrambi i lati di Stereo Out. I timestamp dei callback avanzavano rispetto alla lettura a riposo. I massimi VU campionati sul display sono stati **−5,3 a sinistra e −6,7 a destra**. Il display di picco trattenuto ha raggiunto **−4,5** e il flag Clip era spento in tutte le letture. Il bridge ha restituito questi valori sulla scala del mixer, con il campo unità vuoto. La porzione successiva del brano è disponibile nel CPR per proseguire l’ascolto.
+
+Il progetto sonoro è `artifacts/2.0/neon-dreams-presa/Progetto/Neon Dreams r4 - Synthwave.cpr`, SHA-256 `CBBF5249EB447E17B29CE1B340DB6DA26C5D741D3B548F787B639558C0C1706D`. I locatori sono a 2 e 116 per comprendere la coda dopo le 112 battute musicali. Le letture dei quattro strumenti e del bus sono in `artifacts/2.0/neon-dreams-audio/suoni-e-meter.json`. Le letture del riascolto con il basso trasposto sono in `ascolto-basso-ottava.json` nella stessa cartella. La build Release si è conclusa con zero avvisi ed errori e sono passati tutti i **420 test xUnit**.
