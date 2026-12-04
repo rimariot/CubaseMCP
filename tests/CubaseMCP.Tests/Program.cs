@@ -65,11 +65,19 @@ internal static partial class Program
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --production-revision-offline <evidence-dir> [--codex] | --compare-catalog-1.9 <1.9.exe>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --production-routing-lab <document.json> <blueprint.json> <observed-context> <report.json>");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --neon-dreams-take <r4.json> <blueprint.json> <observed-context> <start-bar> --confirmed|--playback-only");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --neon-dreams-theme-b-take <r6.json> <blueprint.json> <observed-context> --confirmed|--playback-only");
          return 2;
       }
       try
       {
          string exe = Path.GetFullPath(args[0]);
+         if (args.ElementAtOrDefault(1) == "--neon-dreams-theme-b-take")
+         {
+            if (args is not [_, _, var doc, var plan, var context, var mode] || string.IsNullOrWhiteSpace(context) ||
+               mode is not ("--confirmed" or "--playback-only")) throw new ArgumentException("Expected r6, blueprint, context and explicit take or playback mode.");
+            await ProductionTake.NeonDreamsPhrase(exe, doc, plan, context, mode == "--playback-only");
+            return 0;
+         }
          if (args.ElementAtOrDefault(1) == "--neon-dreams-take")
          {
             if (args is not [_, _, var doc, var plan, var context, var start, var mode] ||

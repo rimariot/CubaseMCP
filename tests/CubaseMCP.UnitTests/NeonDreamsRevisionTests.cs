@@ -74,6 +74,53 @@ public sealed class NeonDreamsRevisionTests
       Assert.Equal(new[] { 57, 57, 53, 53, 48, 48, 55, 55 }, bass.Take(8).Select(n => n.Pitch));
    }
 
+   /// <summary>Checks the motif, harmonic turning point, cadence and all protected r5 notes.</summary>
+   [Fact]
+   public void R6RewritesOnlyLeadAndPadInTheFirstEightBarsOfThemeB()
+   {
+      var token = TestContext.Current.CancellationToken;
+      var (r5, _) = ProductionPreviewTests.ReadProduction("neon-dreams-112-r5");
+      var (r6, plan) = ProductionPreviewTests.ReadProduction("neon-dreams-112-r6");
+      Assert.Equal(BlueprintDocument.From(r5 with { Revision = 6, Source = r6.Source, Notes = r6.Notes }), BlueprintDocument.From(r6));
+      var preview = Assert.Single(ProductionPreview.Create(r6, plan, token: token)["previews"]!.AsArray())!;
+      var events = preview["events"]!.Deserialize(MusicJsonContext.Default.MidiPreviewNoteArray)!;
+      var after = events.ToDictionary(n => n.EventId);
+      var before = DocumentReview.Preview(r5, token).Events;
+      Assert.Equal(before.Length, after.Count);
+      var protectedCount = 0;
+      foreach (var note in before)
+      {
+         var revised = after[note.EventId];
+         if (note.Tick is >= 46080 and < 61440 && note.VoiceId is "lead" or "pad")
+         {
+            Assert.Equal(note.PartId, revised.PartId);
+            Assert.Equal(note.Channel, revised.Channel);
+            Assert.InRange(revised.Tick, 46080, 61439);
+            Assert.True(revised.Tick + revised.DurationTicks <= 61440);
+         }
+         else
+         {
+            Assert.Equal(note, revised);
+            protectedCount++;
+         }
+      }
+      Assert.Equal(1414, protectedCount);
+      var changed = before.Where(note => note != after[note.EventId]).ToArray();
+      Assert.Equal(24, changed.Count(n => n.VoiceId == "lead"));
+      Assert.Equal(19, changed.Count(n => n.VoiceId == "pad"));
+      Assert.Equal(366, events.Count(n => n.VoiceId == "bass"));
+      var lead = events.Where(n => n.PartId == "theme-b.lead").ToArray();
+      Assert.Equal(24, lead.Length);
+      Assert.Equal(new[] { 76, 81, 79 }, lead.Take(3).Select(n => n.Pitch));
+      Assert.Equal(new[] { 76, 81, 79 }, lead.Skip(12).Take(3).Select(n => n.Pitch));
+      Assert.Equal(46080 + 4 * 1920 + 240, lead[12].Tick);
+      Assert.Equal(new[] { 84, 83, 81 }, lead.TakeLast(3).Select(n => n.Pitch));
+      var pad = events.Where(n => n.PartId == "theme-b.pad").ToArray();
+      Assert.Equal(24, pad.Length);
+      Assert.Equal(new[] { 56, 62, 65 }, pad.Where(n => n.Tick == 46080 + 3 * 1920).Select(n => n.Pitch).Order());
+      Assert.Equal(new[] { 60, 64, 71 }, pad.TakeLast(3).Select(n => n.Pitch).Order());
+   }
+
    /// <summary>Revalidates the delivered score and plan, the note-level diff and the absence of live evidence.</summary>
    [Fact]
    public void ReportCanBeReplayedAndComparedWithR3()

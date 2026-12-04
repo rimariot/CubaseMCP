@@ -4,7 +4,7 @@ CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 84 stru
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 2.0 · AI Music Intelligence & Production Engine, sesto incremento | In *Neon Dreams* r5 il basso è scritto nel registro scelto all’ascolto. In Artist le quattro voci usano Retrologue e la parte di basso ha trasposizione zero. [Partitura e verifica in Artist](docs/PIANO_2.0.md#registro-scritto-del-basso-nella-r5) |
+| In sviluppo su `main` | 2.0 · AI Music Intelligence & Production Engine, settimo incremento | Le otto battute del tema B di *Neon Dreams* sono disponibili in due ascolti da Stereo Out. La r6 riscrive melodia e accordi sul basso della r5. [Ascolta il confronto](#ascoltare-le-due-versioni-del-tema-b) |
 | Ultima milestone chiusa | 1.9 · Integrated Production Preview | Da Codex puoi invocare le tre modalità con `production_preview`. Su *Neon Dreams* la r3 copre 112 battute in otto sezioni e conserva i 366 eventi delle prime 32 battute della r2. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-19-nel-perimetro-offline) · [Collaudo MCP](docs/PIANO_1.9.md#quarto-incremento--anteprima-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -96,6 +96,12 @@ Il codice di uscita 2 indica una preparazione bloccata. Una sola destinazione ma
 Sulla workstation apri `artifacts/2.0/neon-dreams-presa/Progetto/Neon Dreams r5 - Synthwave.cpr`. Porta il cursore al locatore sinistro (battuta 2) e premi Play. La musica occupa le battute 2–113 a 110 BPM. Il pad usa *Breezy Flange Pad*, il basso *Basic Saw Bass*, il lead *Brassy Lead* e l’arpeggio *Bell Foundry*. Le 366 note del basso coprono Do2–La3 nella convenzione di Artist (MIDI 48–69). [Partitura r5](tests/CubaseMCP.UnitTests/Fixtures/Music/neon-dreams-112-r5.json) · [Blueprint r5](tests/CubaseMCP.UnitTests/Fixtures/Music/neon-dreams-112-r5-blueprint.json) · [Verifica in Artist](docs/PIANO_2.0.md#registro-scritto-del-basso-nella-r5)
 
 Per ripetere il confronto sulle 1.462 note originali, apri `Neon Dreams r4.cpr` nella stessa cartella. Le quattro tracce della presa inviano a `CubaseMCP Playback`. [Risultati e comando per il confronto MIDI](docs/PIANO_2.0.md#quinto-incremento--presa-midi-di-neon-dreams-r4)
+
+### Ascoltare le due versioni del tema B
+
+I due WAV riproducono le battute 25–32 della partitura, ciascuno per 17,45 secondi, con gli stessi timbri e fader in Artist. Nella r6 il motivo Mi–La–Sol torna dopo una pausa di croma alla battuta 29. La risposta arriva a Do e si posa su La. [A · r5](docs/ascolti/neon-dreams-tema-b-r5.wav) · [B · r6](docs/ascolti/neon-dreams-tema-b-r6.wav)
+
+Sulla workstation il progetto `Neon Dreams r6 - Tema B.cpr` è nella stessa cartella della r5. I locatori racchiudono le battute 26–33 di Artist. Il ritorno MIDI ha verificato tutte le 48 note della nuova presa di pad e lead. [Partitura r6](tests/CubaseMCP.UnitTests/Fixtures/Music/neon-dreams-112-r6.json) · [Blueprint r6](tests/CubaseMCP.UnitTests/Fixtures/Music/neon-dreams-112-r6-blueprint.json) · [Timing e prova di ascolto](docs/PIANO_2.0.md#settimo-incremento--otto-battute-del-tema-b)
 
 ## Strumenti
 

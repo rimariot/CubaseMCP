@@ -127,6 +127,24 @@ internal static class ProductionTake
       await Run(exe, bar, score, context, (double)document.TempoMap[0].Bpm, playbackOnly);
    }
 
+   /// <summary>Collauda sul ritorno MIDI solo pad e lead delle otto battute autorizzate della r6.</summary>
+   internal static async Task NeonDreamsPhrase(string exe, string documentPath, string planPath, string context, bool playbackOnly)
+   {
+      using var file = File.OpenRead(documentPath);
+      using var planFile = File.OpenRead(planPath);
+      var document = MusicalDocument.Read(file);
+      var plan = JsonSerializer.Deserialize(planFile, BlueprintJsonContext.Default.ProductionBlueprint) ?? throw new JsonException();
+      var full = ProductionRouting.CompileFullTake(document, plan);
+      const int start = 24 * Composition.Bar, end = 32 * Composition.Bar;
+      Program.Check(plan.MusicalDocument.Sha256 == "61EFD41DD62043B3E477A30E2BFB0F9B6D1CA88654226C34609B43033CAD8ECE",
+         "Archived Neon Dreams r6 and matching blueprint");
+      var notes = full.Notes.Where(n => n.Channel is 1 or 3 && n.Tick >= start && n.Tick < end)
+         .Select(n => n with { Tick = n.Tick - start }).ToArray();
+      Program.Check(notes.Length == 48 && notes.Count(n => n.Channel == 1) == 24 &&
+         notes.All(n => n.Tick + n.Duration <= end - start), "24 pad and 24 lead notes within the eight-bar take");
+      await Run(exe, 26, new Composition(8, [1, 3], notes), context, (double)document.TempoMap[0].Bpm, playbackOnly);
+   }
+
    /// <summary>Estrae dalla r4 le sole note della ripresa, con gli attacchi relativi alla misura 25.</summary>
    internal static Composition ReturnScore(string path)
    {
