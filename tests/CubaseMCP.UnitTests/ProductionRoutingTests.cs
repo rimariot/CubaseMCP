@@ -8,6 +8,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using CubaseMCP.Midi;
 using CubaseMCP.Music;
 using CubaseMCP.Studio;
 using Xunit;
@@ -23,13 +24,48 @@ public sealed class ProductionRoutingTests
       ["routing"] = new JsonObject { ["input"] = $"CubaseMCP Notes {channel}", ["output"] = "CubaseMCP Playback", ["channel"] = channel.ToString() }
    };
 
-   private static async Task<JsonObject> Inspect(string scenario)
+   private static (MusicalDocument Document, ProductionBlueprint Blueprint) NeonDreamsR4()
    {
       var token = TestContext.Current.CancellationToken;
       var (source, plan) = ProductionPreviewTests.ReadProduction("neon-dreams-32-r2");
       var r3 = ProductionPreview.CompleteNeonDreams(source, plan, token);
       var r4 = ProductionPreview.ReviseNeonDreams(r3["document"]!.Deserialize(MusicJsonContext.Default.MusicalDocument)!,
          r3["blueprint"]!.Deserialize(BlueprintJsonContext.Default.ProductionBlueprint)!, token);
+      return (r4["document"]!.Deserialize(MusicJsonContext.Default.MusicalDocument)!,
+         r4["blueprint"]!.Deserialize(BlueprintJsonContext.Default.ProductionBlueprint)!);
+   }
+
+   /// <summary>Checks every note scheduled for recording against the four voices of the archived revision.</summary>
+   [Fact]
+   public void FullTakePreservesAllFourVoicesAndTheirAbsoluteTicks()
+   {
+      var (document, plan) = NeonDreamsR4();
+      var take = ProductionRouting.CompileFullTake(document, plan);
+      Assert.Equal(112, take.Bars);
+      Assert.Equal([1, 2, 3, 4], take.Channels);
+      Assert.Equal([336, 366, 312, 448], take.Channels.Select(c => take.Notes.Count(n => n.Channel == c)));
+      var preview = DocumentReview.Preview(document, TestContext.Current.CancellationToken);
+      var expected = preview.Events.Select(n => new ScoreNote(n.Tick, n.DurationTicks, n.Channel, n.Pitch, n.Velocity));
+      Assert.Equal(expected.OrderBy(n => n.Tick).ThenBy(n => n.Channel).ThenBy(n => n.Pitch), take.Notes);
+   }
+
+   /// <summary>Rejects a scoped recording or verification stage before the whole song can reach the sequencer.</summary>
+   [Theory]
+   [InlineData("record")]
+   [InlineData("verify")]
+   public void PartialBlueprintCannotAuthorizeFullTake(string stageId)
+   {
+      var (document, plan) = NeonDreamsR4();
+      var stages = plan.Stages.Select(stage => stage.Id == stageId
+         ? stage with { PartIds = ["intro.pad"], ExpectedNotes = document.Notes.Count(n => n.PartId == "intro.pad") }
+         : stage).ToArray();
+      Assert.Equal("full_take_scope_required", Assert.Throws<ArgumentException>(() =>
+         ProductionRouting.CompileFullTake(document, plan with { Stages = stages })).Message);
+   }
+
+   private static async Task<JsonObject> Inspect(string scenario)
+   {
+      var (document, plan) = NeonDreamsR4();
       var tracks = new JsonArray(Track(2), Track(1), Track(4), Track(3));
       var target = tracks[3]!;
       switch (scenario)
@@ -79,8 +115,7 @@ public sealed class ProductionRoutingTests
          }
          return Task.FromResult(reply);
       }
-      var result = await ProductionRouting.Inspect(r4["document"]!.Deserialize(MusicJsonContext.Default.MusicalDocument)!,
-         r4["blueprint"]!.Deserialize(BlueprintJsonContext.Default.ProductionBlueprint)!, "mapping", Read);
+      var result = await ProductionRouting.Inspect(document, plan, "mapping", Read);
       Assert.Equal(["project_discover", "midi_record_targets", "project_track_inventory", "midi_list_devices", "transport_state", "midi_record_targets"], calls);
       return result;
    }

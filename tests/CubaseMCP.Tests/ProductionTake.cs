@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-12-03
+// Last-Modified: 2026-12-04
 // Verifica la presa multitraccia e la riproduzione indipendente nella sessione Artist predisposta.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -11,19 +11,22 @@ using System.Text.Json.Nodes;
 using CubaseMCP.Cubase;
 using CubaseMCP.Midi;
 using CubaseMCP.Music;
+using CubaseMCP.Studio;
 
 namespace CubaseMCP.Tests;
 
-/// <summary>Collauda la composizione nel progetto di prova predisposto con due ingressi dedicati e un ritorno.</summary>
+/// <summary>Collauda una presa in Artist con un ingresso dedicato per voce e un ritorno MIDI comune.</summary>
 internal static class ProductionTake
 {
    /// <summary>Richiede trasporto fermo, banco disarmato e zona libera; ripristina armamento e cursore dopo la prova.</summary>
-   internal static async Task Run(string exe, int bar, Composition? section = null, string? expectedContext = null)
+   internal static async Task Run(string exe, int bar, Composition? section = null, string? expectedContext = null,
+      double expectedBpm = 120, bool playbackOnly = false)
    {
       await using var peer = new JsonProcess(exe);
       var catalog = new WinMmDeviceCatalog();
       var sequencer = new ComposerSession(catalog, new BridgeProbe(new WinMmBridgeTransport(catalog)));
-      using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(3));
+      double passSeconds = ((section?.Bars ?? 4) + 1) * 4 * 60 / expectedBpm;
+      using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90 + (playbackOnly ? 1 : 3) * passSeconds));
       int noteCount = section?.Notes.Length ?? 40;
       int sequence = 0;
       async Task<JsonObject> Call(string tool, JsonObject args, string? expected = "verified")
@@ -32,7 +35,7 @@ internal static class ProductionTake
             ["name"] = tool, ["arguments"] = args, ["_meta"] = new JsonObject { ["io.modelcontextprotocol/protocolVersion"] = ModernVersion,
                ["io.modelcontextprotocol/clientCapabilities"] = new JsonObject() } } };
          var result = section is not null && ComposerSession.Names.Contains(tool)
-            ? sequencer.Run(tool, args, timeout.Token, section)
+            ? sequencer.Run(tool, args, timeout.Token, section, expectedBpm)
             : (await peer.Exchange(request.ToJsonString()))["result"]!["structuredContent"]!.AsObject();
          Console.WriteLine(tool + " " + result.ToJsonString());
          if (expected != null && (string?)result["status"] != expected) throw new InvalidDataException(tool + ": " + result["reason"]);
@@ -44,14 +47,14 @@ internal static class ProductionTake
       if (expectedContext != null) Program.Check(context == expectedContext, "Active mapping matches the identified working copy");
       var initial = transport["observed"]!;
       Program.Check((bool?)initial["stopped"] == true && (bool?)initial["recording"] == false &&
-         (bool?)initial["cycle"] == false && (double?)initial["bpm"] == 120, "Fixture stopped at 120 BPM, cycle off");
+         (bool?)initial["cycle"] == false && (double?)initial["bpm"] == expectedBpm, $"Fixture stopped at {expectedBpm} BPM, cycle off");
       var bank = (await Call("midi_record_targets", new()))["observed"]!;
       var tracks = bank["tracks"]!.AsArray();
       Program.Check((bool?)bank["complete"] == true && tracks.All(t => (bool?)t?["armed"] == false && (bool?)t?["monitor"] == false),
          "Entire record bank disarmed, monitoring off");
       string Target(int channel) => (string)tracks.Single(t => (string?)t?["routing"]?["input"] == "CubaseMCP Notes " + channel &&
          (string?)t?["routing"]?["output"] == "CubaseMCP Playback" && (string?)t?["routing"]?["channel"] == channel.ToString())!["channelId"]!;
-      string[] ids = [Target(1), Target(2)];
+      string[] ids = [.. (section?.Channels ?? [1, 2]).Select(Target)];
       JsonObject ScoreArgs() => section is not null ? new() : new() { ["score"] = JsonNode.Parse("""
          {"root":62,"scale":"dorian","progression":[1,4,5,1],"tracks":[
          {"channel":1,"role":"chords","pattern":"X.......x.......","gateSteps":6,"velocity":78},
@@ -71,6 +74,28 @@ internal static class ProductionTake
       var changed = new List<string>();
       try
       {
+         if (!playbackOnly) await RecordInEmptyRange();
+         var heard = await Call("midi_readback", Args());
+         Program.Check((int?)heard["observedCount"] == noteCount && (int?)heard["comparison"]?["matchedCount"] == noteCount &&
+            (int?)heard["comparison"]?["differenceCount"] == 0 && (int?)heard["unmatchedOn"] == 0 && (int?)heard["unmatchedOff"] == 0 &&
+            (bool?)heard["transportStopped"] == true, $"{noteCount} independent playback notes verified on {ids.Length} channels");
+      }
+      finally
+      {
+         var failures = new List<string>();
+         foreach (string id in changed)
+         {
+            var disarm = await Call("recording_set", Arm(id, false), null);
+            if ((string?)disarm["status"] != "verified") failures.Add(id);
+         }
+         await Call("project_locate", new() { ["context"] = context, ["target"] = "cursor", ["time"] = (string?)initial["cursor"]?["time"],
+            ["format"] = (string?)initial["cursor"]?["format"] });
+         if (failures.Count > 0) throw new InvalidDataException("Disarm unverified: " + string.Join(", ", failures));
+      }
+      await peer.Finish();
+
+      async Task RecordInEmptyRange()
+      {
          var empty = await Call("midi_readback", Args(), "failed");
          Program.Check((string?)empty["reason"] == "playback_mismatch" && (int?)empty["observedCount"] == 0 &&
             (int?)empty["unmatchedOn"] == 0 && (int?)empty["unmatchedOff"] == 0 && (bool?)empty["transportStopped"] == true,
@@ -86,23 +111,20 @@ internal static class ProductionTake
          Program.Check((bool?)take["transportStopped"] == true && (int?)take["sentNotes"] == noteCount, $"{noteCount} note attacks sent; stop verified");
          foreach (string id in ids) await Call("recording_set", Arm(id, false));
          changed.Clear();
-         var heard = await Call("midi_readback", Args());
-         Program.Check((int?)heard["observedCount"] == noteCount && (int?)heard["unmatchedOn"] == 0 && (int?)heard["unmatchedOff"] == 0 &&
-            (bool?)heard["transportStopped"] == true, $"{noteCount} independent playback notes verified on two channels");
       }
-      finally
-      {
-         var failures = new List<string>();
-         foreach (string id in changed)
-         {
-            var disarm = await Call("recording_set", Arm(id, false), null);
-            if ((string?)disarm["status"] != "verified") failures.Add(id);
-         }
-         await Call("project_locate", new() { ["context"] = context, ["target"] = "cursor", ["time"] = (string?)initial["cursor"]?["time"],
-            ["format"] = (string?)initial["cursor"]?["format"] });
-         if (failures.Count > 0) throw new InvalidDataException("Disarm unverified: " + string.Join(", ", failures));
-      }
-      await peer.Finish();
+   }
+
+   /// <summary>Rilegge partitura e Blueprint della r4 prima di una presa esplicita o della sola verifica successiva.</summary>
+   internal static async Task NeonDreams(string exe, string documentPath, string planPath, string context, int bar, bool playbackOnly)
+   {
+      using var file = File.OpenRead(documentPath);
+      using var planFile = File.OpenRead(planPath);
+      var document = MusicalDocument.Read(file);
+      var plan = JsonSerializer.Deserialize(planFile, BlueprintJsonContext.Default.ProductionBlueprint) ?? throw new JsonException();
+      var score = ProductionRouting.CompileFullTake(document, plan);
+      Program.Check(plan.MusicalDocument.Sha256 == "DB6524F7EC04D39F38513620CAFF84128F6AFDD7A9E0FE3E09F67D5F3E3BDA4C" &&
+         score.Bars == 112 && score.Channels is [1, 2, 3, 4] && score.Notes.Length == 1462, "Archived Neon Dreams r4, four voices, 112 bars");
+      await Run(exe, bar, score, context, (double)document.TempoMap[0].Bpm, playbackOnly);
    }
 
    /// <summary>Estrae dalla r4 le sole note della ripresa, con gli attacchi relativi alla misura 25.</summary>

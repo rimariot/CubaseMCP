@@ -150,3 +150,37 @@ Il client MCP ha restituito `prepared` dopo la configurazione. Il CPR è stato c
 Nel nuovo contesto il client MCP e, in un processo distinto, il comando Native AOT `--check-production-routing` hanno riletto quattro destinazioni univoche con gli stessi ID del primo controllo. Entrambi hanno restituito `prepared`, quattro `targets` ordinati per canale e zero blocchi. Il banco completo comprendeva nove tracce, tutte con armamento e monitor spenti. Il trasporto era fermo a 110 BPM con registrazione e ciclo disattivati. La CLI ha restituito codice 0 e STDOUT vuoto. Sono passati **417 test xUnit** in Release, inclusi i casi di destinazione assente e ambigua.
 
 Le evidenze locali sono in `artifacts/2.0/neon-dreams-routing`. `mcp.json` contiene la prima verifica, `riapertura.json` e `preflight.json` le letture successive, `suite.trx` i test. Il CPR finale ha SHA-256 `0DBDB8B077DF1D4D4FEDB5F505D7CF1A3532BE569A4C2A450FE5D90FCF068EC8`. Il CPR di origine ha conservato l’impronta `A5A9D7510231280A851198F3F7479797BD33FAE887EFAA90111AA009A6369B90`. Per ripetere la verifica si usano i comandi del terzo incremento con il contesto appena letto sulla copia aperta.
+
+## Quinto incremento · Presa MIDI di Neon Dreams r4
+
+Il 4 dicembre 2026 la finestra «Neon Dreams r4 - Routing» mostrava ancora le parti del laboratorio precedente. Il controllo è stato fermato prima della registrazione. Su indicazione dell’utente è stato creato dall’Hub di Artist un progetto vuoto, salvato in `artifacts/2.0/neon-dreams-presa/Progetto/Neon Dreams r4.cpr`. Il titolo della finestra e il contesto del bridge hanno identificato la nuova sessione. Il preflight ha riletto quattro tracce MIDI, ciascuna con ingresso dedicato e uscita `CubaseMCP Playback`.
+
+| Traccia | Ingresso | Canale | Note attese | Note ritornate |
+| --- | --- | ---: | ---: | ---: |
+| Pad | CubaseMCP Notes 1 | 1 | 336 | 336 |
+| Basso | CubaseMCP Notes 2 | 2 | 366 | 366 |
+| Lead | CubaseMCP Notes 3 | 3 | 312 | 312 |
+| Arpeggiatore | CubaseMCP Notes 4 | 4 | 448 | 448 |
+
+Il runner rilegge documento e Blueprint, controlla l’impronta della r4 e compila tutte le parti coperte dalle fasi di registrazione e verifica. In Artist le battute 2–113 corrispondono alle battute 1–112 della partitura in 4/4 a 110 BPM. Il primo passaggio ha verificato la zona vuota sul ritorno MIDI. Una sola presa autorizzata ha inviato 1.462 note. Il runner ha fermato il trasporto, disarmato le tracce e avviato il playback indipendente.
+
+Il confronto usa i timestamp del ritorno WinMM, con tolleranza di 60 ms su attacco e durata. Nel primo playback sono tornate tutte le note con canale, altezza e velocity attesi e zero messaggi spaiati. 1.461 note rientravano nella tolleranza. Il Si dell’arpeggiatore al tick 110.880, battuta 59.4 del progetto, durava 293 ms contro i 170,45 ms attesi. Lo scarto massimo sugli attacchi era 24,56 ms. Il rapporto ha restituito `failed/playback_mismatch`. La verifica riguarda gli eventi MIDI. L’assegnazione dei timbri e l’ascolto audio restano aperti.
+
+Il secondo playback, effettuato sulla presa salvata, ha rilevato lo stesso Si a 294 ms. Nell’Editor elenco di Artist la nota `b58.arp.7` della partitura corrispondeva al Si sul canale 4 con velocity 65 e attacco a `59.3.4.119`, un tick prima del quarto movimento. La durata scritta era `0.0.2.20` (260 tick). Dopo aver conservato il CPR della presa originale, è stata modificata la sola durata in `0.0.1.30` (150 tick), riletta nell’editor e salvata nel progetto. [Modifica numerica nell’Editor elenco di Artist](https://www.steinberg.help/r/cubase-artist/15.0/en/cubase_nuendo/topics/midi_editors/midi_editors_list_editor_in_event_list_editing_c.html)
+
+**Il playback finale ha verificato tutte le 1.462 note**, con zero differenze e zero messaggi spaiati. Gli scarti massimi sull’intera presa sono stati 24,70 ms sugli attacchi e 26,45 ms sulle durate, entro la tolleranza di 60 ms. Sul ritorno il Si corretto è durato 168 ms. Artist è rimasto fermo a `2.1.1.0`, a 110 BPM, con le quattro tracce disarmate e il monitor spento. Il CPR corretto ha SHA-256 `33B4D464E8AAF53D310D19CC561276DD75E342ACDEF1FBE4B9089BFB4669F045`.
+
+### Ripetere il confronto MIDI
+
+Aprire il CPR del quinto incremento, verificare il titolo della finestra e rileggere il contesto corrente con `transport_state`. Fermare il trasporto, disattivare il ciclo e verificare che le quattro tracce abbiano armamento e monitor spenti. Eseguire dal repository con il runner Release e l’eseguibile Native AOT. La modalità `--playback-only` legge il ritorno durante Play. La modalità distinta `--confirmed` serve alla presa autorizzata su una zona verificata vuota.
+
+```powershell
+$lab = 'artifacts/2.0/neon-dreams-presa'
+$runner = 'tests/CubaseMCP.Tests/bin/Release/net10.0/win-x64/CubaseMCP.Tests.exe'
+$score = 'artifacts/2.0/revisione/r4-document.json'
+$plan = 'artifacts/2.0/revisione/r4-blueprint.json'
+$observedContext = Read-Host 'Contesto MCP appena osservato su Neon Dreams r4'
+& $runner "$lab/native/CubaseMCP.exe" --neon-dreams-take $score $plan $observedContext 2 --playback-only
+```
+
+Il runner usa il server su STDIO per le letture del bridge, l’armamento e il ripristino del cursore. Per la partitura compilata usa il sequencer C# del progetto con MIDI Remote e WinMM. La suite xUnit confronta ogni nota compilata con l’anteprima della r4 e rifiuta i Blueprint che restringono la presa o la verifica a un sottoinsieme delle parti. La build Release ha generato la documentazione XML con zero avvisi ed errori. Tutti i 420 test xUnit sono passati. Le evidenze locali comprendono `preflight-quattro-voci.json`, `quattro-voci.log`, `secondo-playback.log`, `playback-finale.log`, `presa-originale.cpr` e `suite.trx`. [Runner di presa e playback](../tests/CubaseMCP.Tests/ProductionTake.cs) · [Test del Blueprint e del routing](../tests/CubaseMCP.UnitTests/ProductionRoutingTests.cs)

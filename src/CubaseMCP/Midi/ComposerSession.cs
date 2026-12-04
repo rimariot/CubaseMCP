@@ -23,7 +23,7 @@ internal sealed partial class ComposerSession(IMidiDeviceCatalog catalog, Bridge
    internal static readonly string[] Names = [Preview, Record, Readback];
 
    /// <summary>Usa lo spartito compilato dal documento di collaudo oppure compila la richiesta MCP e riserva il trasporto.</summary>
-   internal JsonObject Run(string name, JsonObject args, CancellationToken token, Composition? preparedScore = null)
+   internal JsonObject Run(string name, JsonObject args, CancellationToken token, Composition? preparedScore = null, double? expectedBpm = null)
    {
       try
       {
@@ -44,7 +44,7 @@ internal sealed partial class ComposerSession(IMidiDeviceCatalog catalog, Bridge
          using var lease = new Mutex(false, @"Local\CubaseMCP-Composer");
          try { if (!lease.WaitOne(0)) return Failure("composer_busy"); }
          catch (AbandonedMutexException) { /* La successiva verifica del trasporto precede qualsiasi invio. */ }
-         try { return name == Passive ? CapturePlayback(context, bar, ids, score, token) : Execute(context, bar, ids, score, record, token); }
+         try { return name == Passive ? CapturePlayback(context, bar, ids, score, token) : Execute(context, bar, ids, score, record, token, expectedBpm); }
          finally { lease.ReleaseMutex(); }
       }
       catch (ArgumentException ex) { return new() { ["status"] = "failed", ["reason"] = "invalid_arguments", ["detail"] = ex.Message }; }
@@ -63,7 +63,7 @@ internal sealed partial class ComposerSession(IMidiDeviceCatalog catalog, Bridge
       return state;
    }
 
-   private JsonObject Execute(string context, int bar, JsonArray ids, Composition score, bool record, CancellationToken token)
+   private JsonObject Execute(string context, int bar, JsonArray ids, Composition score, bool record, CancellationToken token, double? expectedBpm)
    {
       var state = Observed(Call("transport_state", new(), token), context);
       if ((bool?)state["stopped"] != true || (bool?)state["recording"] != false || (bool?)state["cycle"] != false)
@@ -71,6 +71,7 @@ internal sealed partial class ComposerSession(IMidiDeviceCatalog catalog, Bridge
       if ((double?)state["bpm"] is not double bpm || bpm is < 20 or > 360 ||
          state["cursor"]?["format"] is not JsonValue fmt || !fmt.TryGetValue<string>(out var format) ||
          !TryTicks((string?)state["cursor"]?["time"], out _)) return Failure("bars_beats_and_fixed_tempo_required");
+      if (expectedBpm.HasValue && bpm != expectedBpm.Value) return Failure("score_tempo_mismatch");
       var bank = Observed(Call("midi_record_targets", new(), token), context);
       if (!RoutesMatch(bank, ids, score.Channels, record)) return Failure("check_track_ids_routing_and_record_enable");
       var ports = NotePorts.Open(catalog.Scan(token), score.Channels, record);

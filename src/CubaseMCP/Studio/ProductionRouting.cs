@@ -17,6 +17,25 @@ namespace CubaseMCP.Studio;
 /// <summary>Prepara l'elenco delle tracce solo dopo aver verificato una destinazione univoca per ogni voce.</summary>
 internal static class ProductionRouting
 {
+   /// <summary>Proietta l'intera fase di presa sul clock del sequencer, conservando i silenzi fino alla fine delle parti.</summary>
+   internal static Composition CompileFullTake(MusicalDocument document, ProductionBlueprint plan)
+   {
+      plan.Preflight(document);
+      if (document.MeterMap is not [{ Numerator: 4, Denominator: 4 }] || document.TempoMap is not [var tempo] ||
+         tempo.Bpm is < 20 or > 360) throw new ArgumentException("fixed_4_4_and_tempo_required");
+      var recordings = plan.Stages.Where(s => s.Capability == ComposerSession.Record).ToArray();
+      var checks = plan.Stages.Where(s => s.Capability == ComposerSession.Passive).ToArray();
+      var parts = document.Parts.Select(p => p.Id).ToHashSet(StringComparer.Ordinal);
+      if (recordings is not [var record] || checks is not [var verify] ||
+         !parts.SetEquals(record.PartIds) || !parts.SetEquals(verify.PartIds)) throw new ArgumentException("full_take_scope_required");
+      var notes = document.ToScoreNotes().Values.OrderBy(n => n.Tick).ThenBy(n => n.Channel).ThenBy(n => n.Pitch).ToArray();
+      var voices = document.Parts.Select(p => p.VoiceId).ToHashSet(StringComparer.Ordinal);
+      int[] channels = [.. document.Voices.Where(v => voices.Contains(v.Id)).Select(v => v.Channel).Order()];
+      if (channels.Distinct().Count() != channels.Length || notes.Length == 0) throw new ArgumentException("distinct_voice_channels_and_notes_required");
+      int end = document.Parts.Max(p => p.EndTick);
+      return new(1 + (end - 1) / Composition.Bar, channels, notes);
+   }
+
    /// <summary>Rilegge il banco dei target dopo inventario e trasporto. Le sole operazioni richieste sono letture MCP.</summary>
    internal static async Task<JsonObject> Inspect(MusicalDocument document, ProductionBlueprint plan, string expectedContext,
       Func<string, JsonObject, Task<JsonObject>> read)

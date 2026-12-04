@@ -4,7 +4,7 @@ CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 84 stru
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 2.0 · AI Music Intelligence & Production Engine, quarto incremento | Sulla copia «Neon Dreams r4 - Routing» il preflight verifica le quattro tracce MIDI a 110 BPM. Pad, basso, lead e arpeggiatore hanno ingressi dedicati sui canali da 1 a 4 e un ritorno MIDI comune. [Routing per voce e collaudo](docs/PIANO_2.0.md#quarto-incremento--routing-delle-quattro-voci) |
+| In sviluppo su `main` | 2.0 · AI Music Intelligence & Production Engine, quinto incremento | In Artist il nuovo progetto «Neon Dreams r4» contiene le sole quattro voci a 110 BPM. Il playback MIDI ha verificato 1.462 note su 1.462 per canale, altezza, velocity, attacco e durata dopo la correzione di una nota dell’arpeggiatore. [Presa e risultati del playback](docs/PIANO_2.0.md#quinto-incremento--presa-midi-di-neon-dreams-r4) |
 | Ultima milestone chiusa | 1.9 · Integrated Production Preview | Da Codex puoi invocare le tre modalità con `production_preview`. Su *Neon Dreams* la r3 copre 112 battute in otto sezioni e conserva i 366 eventi delle prime 32 battute della r2. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-19-nel-perimetro-offline) · [Collaudo MCP](docs/PIANO_1.9.md#quarto-incremento--anteprima-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -90,6 +90,10 @@ $routing.voices | Format-Table voiceId, scoreChannel, expectedInput, sendPortSta
 ```
 
 Il codice di uscita 2 indica una preparazione bloccata. Una sola destinazione mancante o ambigua rende `targets` nullo per l’intera presa. Il codice 0 indica che il rapporto contiene gli ID di routing osservati, ordinati per canale. L’eventuale registrazione richiede una conferma distinta e una nuova verifica delle tracce. [Esempio bloccato](docs/PIANO_2.0.md#terzo-incremento--destinazioni-midi-in-artist) · [Copia con quattro destinazioni verificate](docs/PIANO_2.0.md#quarto-incremento--routing-delle-quattro-voci)
+
+### Aprire la presa di Neon Dreams r4
+
+Sulla workstation il progetto è `artifacts/2.0/neon-dreams-presa/Progetto/Neon Dreams r4.cpr`. Contiene solo Pad, Basso, Lead e Arpeggiatore. La battuta 1 serve al pre-roll. La musica occupa le battute 2–113. Le quattro tracce inviano a `CubaseMCP Playback` per il confronto MIDI. Per ascoltare i timbri occorre ancora assegnare gli strumenti virtuali. [Risultati e comando di sola riproduzione](docs/PIANO_2.0.md#quinto-incremento--presa-midi-di-neon-dreams-r4)
 
 ## Strumenti
 
