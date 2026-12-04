@@ -1,8 +1,8 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-12-03
-// Last-Modified: 2026-12-03
-// Verifies the selective Theme B revision of Neon Dreams and the protected material in the full score.
+// Last-Modified: 2026-12-04
+// Verifies the selective Theme B revision and the written bass register in successive Neon Dreams scores.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
@@ -14,7 +14,7 @@ using Xunit;
 
 namespace CubaseMCP.UnitTests;
 
-/// <summary>Checks the before/after evidence for the lead revision of bars 25–40 in the 112-bar production.</summary>
+/// <summary>Checks the lead and bass revisions against the preceding 112-bar score.</summary>
 public sealed class NeonDreamsRevisionTests
 {
    private static (MusicalDocument Score, ProductionBlueprint Plan) FullScore()
@@ -46,6 +46,32 @@ public sealed class NeonDreamsRevisionTests
       var locked = before.Where(n => !IsTarget(n)).ToArray();
       Assert.Equal(1414, locked.Length);
       Assert.All(locked, n => Assert.Equal(n, after[n.EventId]));
+   }
+
+   /// <summary>Checks that r5 writes the chosen bass octave directly into every affected note.</summary>
+   [Fact]
+   public void R5WritesOnlyTheBassOneOctaveHigher()
+   {
+      var token = TestContext.Current.CancellationToken;
+      var (original, _) = FullScore();
+      var r4 = NeonDreamsComposer.ReviseThemeB(original, token);
+      var (r5, plan) = ProductionPreviewTests.ReadProduction("neon-dreams-112-r5");
+      var bassParts = r4.Parts.Where(p => p.VoiceId == "bass").Select(p => p.Id).ToHashSet();
+      var expected = r4 with
+      {
+         Revision = 5, Source = r5.Source,
+         Notes = [.. r4.Notes.Select(n => bassParts.Contains(n.PartId) ? n with { Pitch = n.Pitch + 12 } : n)]
+      };
+      Assert.Equal(expected.Notes.AsEnumerable(), r5.Notes.AsEnumerable());
+      Assert.Equal(BlueprintDocument.From(expected), BlueprintDocument.From(r5));
+      var report = ProductionPreview.Create(r5, plan, token: token);
+      var preview = Assert.Single(report["previews"]!.AsArray())!;
+      var events = preview["events"]!.Deserialize(MusicJsonContext.Default.MidiPreviewNoteArray)!;
+      var bass = events.Where(n => n.VoiceId == "bass").ToArray();
+      Assert.Equal(366, bass.Length);
+      Assert.Equal(1096, events.Length - bass.Length);
+      Assert.Equal((48, 69), (bass.Min(n => n.Pitch), bass.Max(n => n.Pitch)));
+      Assert.Equal(new[] { 57, 57, 53, 53, 48, 48, 55, 55 }, bass.Take(8).Select(n => n.Pitch));
    }
 
    /// <summary>Revalidates the delivered score and plan, the note-level diff and the absence of live evidence.</summary>

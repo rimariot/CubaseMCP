@@ -4,7 +4,7 @@ CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 84 stru
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 2.0 · AI Music Intelligence & Production Engine, sesto incremento | In Artist puoi ascoltare *Neon Dreams* r4 con quattro timbri di Retrologue. La versione di ascolto porta il basso un’ottava sopra la presa MIDI. [Timbri e verifica su Stereo Out](docs/PIANO_2.0.md#sesto-incremento--ascolto-synthwave-di-neon-dreams-r4) |
+| In sviluppo su `main` | 2.0 · AI Music Intelligence & Production Engine, sesto incremento | In *Neon Dreams* r5 il basso è scritto nel registro scelto all’ascolto. In Artist le quattro voci usano Retrologue e la parte di basso ha trasposizione zero. [Partitura e verifica in Artist](docs/PIANO_2.0.md#registro-scritto-del-basso-nella-r5) |
 | Ultima milestone chiusa | 1.9 · Integrated Production Preview | Da Codex puoi invocare le tre modalità con `production_preview`. Su *Neon Dreams* la r3 copre 112 battute in otto sezioni e conserva i 366 eventi delle prime 32 battute della r2. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-19-nel-perimetro-offline) · [Collaudo MCP](docs/PIANO_1.9.md#quarto-incremento--anteprima-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -91,9 +91,9 @@ $routing.voices | Format-Table voiceId, scoreChannel, expectedInput, sendPortSta
 
 Il codice di uscita 2 indica una preparazione bloccata. Una sola destinazione mancante o ambigua rende `targets` nullo per l’intera presa. Il codice 0 indica che il rapporto contiene gli ID di routing osservati, ordinati per canale. L’eventuale registrazione richiede una conferma distinta e una nuova verifica delle tracce. [Esempio bloccato](docs/PIANO_2.0.md#terzo-incremento--destinazioni-midi-in-artist) · [Copia con quattro destinazioni verificate](docs/PIANO_2.0.md#quarto-incremento--routing-delle-quattro-voci)
 
-### Ascoltare Neon Dreams r4 in Artist
+### Ascoltare Neon Dreams r5 in Artist
 
-Sulla workstation apri `artifacts/2.0/neon-dreams-presa/Progetto/Neon Dreams r4 - Synthwave.cpr`. Porta il cursore al locatore sinistro (battuta 2) e premi Play. La musica occupa le battute 2–113 a 110 BPM. Il pad usa *Breezy Flange Pad*, il basso *Basic Saw Bass*, il lead *Brassy Lead* e l’arpeggio *Bell Foundry*. Nella copia sonora la parte di basso è trasposta di +12 semitoni. [Collaudo audio](docs/PIANO_2.0.md#sesto-incremento--ascolto-synthwave-di-neon-dreams-r4)
+Sulla workstation apri `artifacts/2.0/neon-dreams-presa/Progetto/Neon Dreams r5 - Synthwave.cpr`. Porta il cursore al locatore sinistro (battuta 2) e premi Play. La musica occupa le battute 2–113 a 110 BPM. Il pad usa *Breezy Flange Pad*, il basso *Basic Saw Bass*, il lead *Brassy Lead* e l’arpeggio *Bell Foundry*. Le 366 note del basso coprono Do2–La3 nella convenzione di Artist (MIDI 48–69). [Partitura r5](tests/CubaseMCP.UnitTests/Fixtures/Music/neon-dreams-112-r5.json) · [Blueprint r5](tests/CubaseMCP.UnitTests/Fixtures/Music/neon-dreams-112-r5-blueprint.json) · [Verifica in Artist](docs/PIANO_2.0.md#registro-scritto-del-basso-nella-r5)
 
 Per ripetere il confronto sulle 1.462 note originali, apri `Neon Dreams r4.cpr` nella stessa cartella. Le quattro tracce della presa inviano a `CubaseMCP Playback`. [Risultati e comando per il confronto MIDI](docs/PIANO_2.0.md#quinto-incremento--presa-midi-di-neon-dreams-r4)
 
