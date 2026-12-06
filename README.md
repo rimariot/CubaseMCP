@@ -1,10 +1,10 @@
-# CubaseMCP 2.0 · In sviluppo su main
+# CubaseMCP 2.0.0 · Candidata su main
 
 CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 84 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 2.0 · AI Music Intelligence & Production Engine, settimo incremento | Le otto battute del tema B di *Neon Dreams* sono disponibili in due ascolti da Stereo Out. La r6 riscrive melodia e accordi sul basso della r5. [Ascolta il confronto](#ascoltare-le-due-versioni-del-tema-b) |
+| In sviluppo su `main` | 2.0.0 · Candidata locale, ottavo incremento | Il pacchetto Windows x64 include il server con 84 strumenti e la guida 2.0. Su *Neon Dreams* sono disponibili la partitura r6, i due ascolti del tema B e le misure di prestazione sulle 112 battute. [Verbale della candidata](docs/VERIFICA_2.0.md) · [Ascolta il confronto](#ascoltare-le-due-versioni-del-tema-b) |
 | Ultima milestone chiusa | 1.9 · Integrated Production Preview | Da Codex puoi invocare le tre modalità con `production_preview`. Su *Neon Dreams* la r3 copre 112 battute in otto sezioni e conserva i 366 eventi delle prime 32 battute della r2. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-19-nel-perimetro-offline) · [Collaudo MCP](docs/PIANO_1.9.md#quarto-incremento--anteprima-via-mcp) |
 | Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
 
@@ -19,7 +19,7 @@ dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts
 $server = (Resolve-Path '.\artifacts\2.0\native\CubaseMCP.exe').Path
 ```
 
-Il runtime .NET e il bridge sono incorporati nell’EXE. Il PDB generato dal linker resta nella cartella di pubblicazione per il debug. La guida della 1.0 documenta la produzione dello ZIP e dei checksum dai sorgenti della release. [Guida della release](docs/GUIDA_1.0.md) · [Pubblicazione Native AOT](https://learn.microsoft.com/en-us/dotnet/core/deploying/native-aot/)
+Il runtime .NET e il bridge sono incorporati nell’EXE. Per ottenere lo ZIP della candidata con guida, licenza e manifesto SHA-256, eseguire `eng/Publish-Release.ps1`. Il verbale riporta il comando di verifica ed estrazione e le impronte del pacchetto collaudato. [Guida 2.0](docs/GUIDA_2.0.md) · [Ripetere il collaudo del pacchetto](docs/VERIFICA_2.0.md#ripetere-le-prove)
 
 Per registrare **in modo persistente** il server nel proprio profilo Codex, impostare `$server` sul percorso definitivo dell'EXE ed eseguire i seguenti comandi. Il primo scrive la configurazione del profilo. La forma con il doppio trattino è stata verificata con `codex mcp add --help` e con una registrazione temporanea sulla CLI installata.
 

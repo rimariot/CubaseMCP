@@ -1,7 +1,7 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-12-04
+// Last-Modified: 2026-12-06
 // Collauda il server eseguibile e confronta i conteggi MIDI con WinMM.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
@@ -47,6 +47,7 @@ internal static partial class Program
       if (args.Length < 1 || !File.Exists(args[0]))
       {
          Console.Error.WriteLine("Usage: CubaseMCP.Tests <server.exe> [--expect-aot] [--require-bridge] [--codex] [--stability]");
+         Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --score-performance [--playing <observed-context>]");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --production-take <free-start-bar> --confirmed");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --return-take <r4.json> <active-context> --confirmed");
          Console.Error.WriteLine("       CubaseMCP.Tests <server.exe> --interrupt-master <insert> --confirmed");
@@ -71,6 +72,13 @@ internal static partial class Program
       try
       {
          string exe = Path.GetFullPath(args[0]);
+         if (args.ElementAtOrDefault(1) == "--score-performance")
+         {
+            if (args is not [_, _] && args is not [_, _, "--playing", { Length: > 0 }])
+               throw new ArgumentException("Expected optional --playing <observed-context>.");
+            await Stability.LongScore(exe, args.ElementAtOrDefault(3));
+            return 0;
+         }
          if (args.ElementAtOrDefault(1) == "--neon-dreams-theme-b-take")
          {
             if (args is not [_, _, var doc, var plan, var context, var mode] || string.IsNullOrWhiteSpace(context) ||

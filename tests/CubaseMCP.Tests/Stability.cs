@@ -1,21 +1,23 @@
 // Product: CubaseMCP
 // Author: Riccardo Mariotti
 // Created: 2026-11-29
-// Last-Modified: 2026-11-29
+// Last-Modified: 2026-12-06
 // Misura avvio, latenza, carico concorrente e risorse del processo Native AOT sulle pipe reali.
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 Riccardo Mariotti. See LICENSE for terms and warranty disclaimer.
 
 using System.Diagnostics;
+using System.Text;
 using System.Text.Json.Nodes;
+using CubaseMCP.Midi;
 
 namespace CubaseMCP.Tests;
 
 /// <summary>Esercita processi indipendenti e una sessione persistente con misure end-to-end lato client.</summary>
 internal static class Stability
 {
-   private static string Request(int id, string name) => new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id,
-      ["method"] = "tools/call", ["params"] = new JsonObject { ["name"] = name, ["arguments"] = new JsonObject(),
+   private static string Request(int id, string name, JsonObject? arguments = null) => new JsonObject { ["jsonrpc"] = "2.0", ["id"] = id,
+      ["method"] = "tools/call", ["params"] = new JsonObject { ["name"] = name, ["arguments"] = arguments ?? new JsonObject(),
          ["_meta"] = new JsonObject { ["io.modelcontextprotocol/protocolVersion"] = "2026-07-28",
             ["io.modelcontextprotocol/clientCapabilities"] = new JsonObject() } } }.ToJsonString();
 
@@ -32,6 +34,55 @@ internal static class Stability
       double Percentile(double fraction) => Math.Round(times[(int)Math.Ceiling(times.Count * fraction) - 1], 3);
       return new() { ["count"] = times.Count, ["p50Ms"] = Percentile(.5), ["p95Ms"] = Percentile(.95),
          ["p99Ms"] = Percentile(.99), ["maxMs"] = Percentile(1) };
+   }
+
+   /// <summary>Misura l'anteprima completa della r6 sul binario nativo, con verifica facoltativa del playback in corso.</summary>
+   internal static async Task LongScore(string exe, string? context)
+   {
+      await using var peer = new JsonProcess(exe);
+      if ((string?)Data(await peer.Exchange(Request(1, "server_info")))["compilation"] != "NativeAOT")
+         throw new InvalidDataException("Expected Native AOT.");
+      int sequence = 1;
+      async Task<int?> CursorTick()
+      {
+         if (context is null) return null;
+         var state = Data(await peer.Exchange(Request(++sequence, "transport_state")));
+         var observed = state["observed"];
+         if ((string?)state["context"] != context || (string?)state["status"] != "verified" ||
+            (bool?)observed?["playing"] != true || (bool?)observed["recording"] != false ||
+            (bool?)observed["cycle"] != false || (double?)observed["bpm"] != 110)
+            throw new InvalidDataException("Playback no longer verified on the expected project.");
+         if (!ComposerSession.TryTicks((string?)observed["cursor"]?["time"], out int tick))
+            throw new InvalidDataException("Expected a cursor in bars and beats.");
+         return tick;
+      }
+
+      const string score = "neon-dreams-112-r6";
+      var document = Program.MusicFixture(score);
+      var blueprint = Program.MusicFixture(score + "-blueprint");
+      var args = new JsonObject { ["mode"] = "assistant", ["document"] = document, ["blueprint"] = blueprint };
+      var elapsed = new List<double>();
+      var startCursor = await CursorTick();
+      var before = peer.Counters();
+      for (int i = 0; i < 32; i++)
+      {
+         string request = Request(++sequence, ProductionPreviewCheck.Name, (JsonObject)args.DeepClone());
+         long start = Stopwatch.GetTimestamp();
+         var result = Data(await peer.Exchange(request));
+         elapsed.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+         var preview = result["previews"]?[0];
+         if (preview?["events"] is not JsonArray { Count: 1462 } || (int?)preview["endTickExclusive"] != 215040)
+            throw new InvalidDataException("Incomplete 112-bar score.");
+      }
+      var after = peer.Counters();
+      var endCursor = await CursorTick();
+      if (context is not null && endCursor <= startCursor) throw new InvalidDataException("Playback cursor did not advance.");
+      await peer.Finish();
+      Console.WriteLine(new JsonObject { ["score"] = score, ["scoreBytes"] = Encoding.UTF8.GetByteCount(document.ToJsonString()),
+         ["blueprintBytes"] = Encoding.UTF8.GetByteCount(blueprint.ToJsonString()), ["preview"] = Stats(elapsed),
+         ["privateBytesBefore"] = before.PrivateBytes, ["privateBytesAfter"] = after.PrivateBytes,
+         ["handlesBefore"] = before.Handles, ["handlesAfter"] = after.Handles, ["serverCpuMs"] = after.CpuMs - before.CpuMs,
+         ["playbackStartTick"] = startCursor, ["playbackEndTick"] = endCursor }.ToJsonString());
    }
 
    /// <summary>Misura i percentili sui campioni verificati e termina al primo errore di contenuto o correlazione.</summary>
