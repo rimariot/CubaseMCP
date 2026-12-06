@@ -1,25 +1,25 @@
-# CubaseMCP 2.0.0 · Candidata su main
+# CubaseMCP 2.0.0
 
 CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 84 strumenti MCP per il progetto, il trasporto, il mixer, gli strumenti virtuali, le partiture MIDI, l’automazione, i workflow e le misure audio. Cubase esegue registrazione, sintesi e DSP. [Matrice delle capacità](docs/CAPABILITIES.md)
 
 | Stato | Versione | Cosa puoi usare |
 | --- | --- | --- |
-| In sviluppo su `main` | 2.0.0 · Candidata locale, ottavo incremento | Il pacchetto Windows x64 include il server con 84 strumenti e la guida 2.0. Su *Neon Dreams* sono disponibili la partitura r6, i due ascolti del tema B e le misure di prestazione sulle 112 battute. [Verbale della candidata](docs/VERIFICA_2.0.md) · [Ascolta il confronto](#ascoltare-le-due-versioni-del-tema-b) |
-| Ultima milestone chiusa | 1.9 · Integrated Production Preview | Da Codex puoi invocare le tre modalità con `production_preview`. Su *Neon Dreams* la r3 copre 112 battute in otto sezioni e conserva i 366 eventi delle prime 32 battute della r2. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-milestone-19-nel-perimetro-offline) · [Collaudo MCP](docs/PIANO_1.9.md#quarto-incremento--anteprima-via-mcp) |
-| Release distribuita | `v1.0.0` | Pacchetto Native AOT con 66 strumenti. Il tag identifica sorgenti e README della release. [Guida alla distribuzione](docs/GUIDA_1.0.md) · [Collaudo integrato](docs/VERIFICA_1.0.md) |
+| Versione corrente su `main` | 2.0.0 | Composizione, revisione selettiva e anteprima di *Neon Dreams* su quattro voci e 112 battute. [Ascolti del tema B](#ascoltare-le-due-versioni-del-tema-b) |
+| Ultima milestone chiusa | 2.0 · Produzione assistita in Artist | Presa r4 verificata su 1.462 note. Il mixdown completo della r6 misura −16,09 LUFS integrati e −3,24 dBTP. Identificazione della copia, preset e montaggio restano assistiti. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-200-nel-perimetro-assistito) · [Verbale](docs/VERIFICA_2.0.md) |
+| Release distribuita | 2.0.0 · Windows x64 | Un eseguibile Native AOT con 84 strumenti MCP. [Scarica lo ZIP](dist/CubaseMCP-2.0.0-win-x64.zip) · [Checksum SHA-256](dist/CubaseMCP-2.0.0-win-x64.zip.sha256) · [Guida](docs/GUIDA_2.0.md) |
 
 Il [manuale d’uso di CubaseMCP 1.0](docs/MANUALE_1.0.md) segue la composizione e l’arrangiamento di una canzone di 64 battute e di un brano strumentale di 40. Contiene spartiti MIDI da provare, istruzioni per registrare e riascoltare le parti e una tabella dei limiti della versione.
 
 ## Avvio rapido con Codex
 
-Per usare la release distribuita, estrarre `CubaseMCP-1.0.0-win-x64.zip` in una cartella stabile e seguire `LEGGIMI.md`. Per provare la versione in sviluppo, compilare da `main` con PowerShell dalla radice del repository.
+Scaricare lo ZIP 2.0.0 e il checksum dalla tabella, verificare l’impronta ed estrarre il pacchetto in una cartella stabile. La guida `LEGGIMI.md` spiega come collegare l’EXE a Codex e provare la r6. Per compilare dai sorgenti eseguire questi comandi in PowerShell dalla radice del repository.
 
 ```powershell
 dotnet publish src/CubaseMCP/CubaseMCP.csproj -c Release -r win-x64 -o artifacts/2.0/native
 $server = (Resolve-Path '.\artifacts\2.0\native\CubaseMCP.exe').Path
 ```
 
-Il runtime .NET e il bridge sono incorporati nell’EXE. Per ottenere lo ZIP della candidata con guida, licenza e manifesto SHA-256, eseguire `eng/Publish-Release.ps1`. Il verbale riporta il comando di verifica ed estrazione e le impronte del pacchetto collaudato. [Guida 2.0](docs/GUIDA_2.0.md) · [Ripetere il collaudo del pacchetto](docs/VERIFICA_2.0.md#ripetere-le-prove)
+Il runtime .NET e il bridge sono incorporati nell’EXE. Per ricreare lo ZIP con guida, licenza e manifesto SHA-256, eseguire `eng/Publish-Release.ps1`. Il verbale riporta il comando di verifica ed estrazione e le impronte del pacchetto distribuito. [Guida 2.0](docs/GUIDA_2.0.md) · [Ripetere il collaudo del pacchetto](docs/VERIFICA_2.0.md#ripetere-le-prove)
 
 Per registrare **in modo persistente** il server nel proprio profilo Codex, impostare `$server` sul percorso definitivo dell'EXE ed eseguire i seguenti comandi. Il primo scrive la configurazione del profilo. La forma con il doppio trattino è stata verificata con `codex mcp add --help` e con una registrazione temporanea sulla CLI installata.
 

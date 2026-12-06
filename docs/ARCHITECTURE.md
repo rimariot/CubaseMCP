@@ -1,12 +1,16 @@
-# Architettura 1.0
+# Architettura di CubaseMCP 2.0
 
 Codex avvia CubaseMCP come processo figlio. Una pipe trasporta le richieste, una seconda le risposte e STDERR i log. L’EXE comprende la sessione MCP, il catalogo e il trasporto MIDI WinMM, la sonda di stato e la risorsa ES5 che Cubase carica tramite MIDI Remote.
+
+Lo stesso processo espone il documento musicale e le revisioni, il preflight del Production Blueprint, la simulazione con checkpoint e le tre modalità di anteprima. I rapporti mantengono la provenienza delle evidenze dalla partitura, dal ritorno MIDI o dalla DAW. Il misuratore del WAV esportato si esegue a parte nel laboratorio di rilascio, a mixdown concluso. [Workflow e strumenti](../README.md) · [Perimetro e prove della 2.0](VERIFICA_2.0.md)
 
 ```text
 Codex ⇄ STDIO ⇄ sessione JSON-RPC/MCP ⇄ registro strumenti
                                          ├─ diagnostica e inventario WinMM
                                          ├─ progetto, trasporto, mixer e VST
                                          ├─ composizione e lettura MIDI
+                                         ├─ partiture, armonia e revisioni
+                                         ├─ Blueprint, checkpoint e anteprime
                                          └─ snapshot, workflow, mixing e mastering
                                                     └─ archivio studio locale
 

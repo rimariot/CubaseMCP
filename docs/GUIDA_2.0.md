@@ -16,7 +16,7 @@ codex mcp add cubase-local -- "$server"
 codex mcp get cubase-local
 ```
 
-Il comando `mcp add` registra il percorso nel profilo Codex scelto. Dopo aver aperto una nuova sessione, chiedere «Usa server_info di cubase-local e leggi versione, tipo di compilazione e protocolli». La candidata si identifica come `2.0.0`, `NativeAOT`. Il catalogo comprende 84 strumenti. Per disattivare la registrazione usare `codex mcp remove cubase-local`.
+Il comando `mcp add` registra il percorso nel profilo Codex scelto. Dopo aver aperto una nuova sessione, chiedere «Usa server_info di cubase-local e leggi versione, tipo di compilazione e protocolli». Il server si identifica come `2.0.0`, `NativeAOT`. Il catalogo comprende 84 strumenti. Per disattivare la registrazione usare `codex mcp remove cubase-local`.
 
 ## Provare Neon Dreams
 

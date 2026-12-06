@@ -234,4 +234,8 @@ Entrambi i mixdown sono stati esportati da Stereo Out tra `26.1.1.0` e `34.1.1.0
 
 ## Ottavo incremento · Candidata Windows x64
 
-Il pacchetto di prova identifica il server come 2.0.0. Il collaudo del 6 dicembre copre integrità dello ZIP, regressioni dei cataloghi 1.0 e 1.9, client Codex, xUnit e prestazioni della partitura r6. Il musicista ha indicato di non avere preferenze tra i due ascolti e ha richiesto la sola misura dell’intero brano. [Verbale e criteri aperti](VERIFICA_2.0.md)
+Il pacchetto di prova identifica il server come 2.0.0. Il collaudo del 6 dicembre copre integrità dello ZIP, regressioni dei cataloghi 1.0 e 1.9, client Codex, xUnit e prestazioni della partitura r6. Il musicista ha indicato di non avere preferenze tra i due ascolti e ha richiesto la sola misura dell’intero brano. [Verbale](VERIFICA_2.0.md)
+
+## Chiusura della 2.0.0
+
+Il mixdown finale della r6 dura 4 min 08,727 s, coda inclusa. Si conclude così la prova richiesta per la chiusura della release nel perimetro assistito approvato. [Misura completa](VERIFICA_2.0.md#misura-di-stereo-out-sulla-r6) · [Decisione di chiusura](DECISIONS.md#chiusura-della-200-nel-perimetro-assistito)

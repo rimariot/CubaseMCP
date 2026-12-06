@@ -1,5 +1,11 @@
 # Decisioni architetturali
 
+## Chiusura della 2.0.0 nel perimetro assistito
+
+Il 6 dicembre 2026 il responsabile ha approvato la chiusura su `main` nel perimetro assistito, subordinata alla misura di *Neon Dreams* r6. Artist ha esportato tutte le 112 battute e la coda da Stereo Out. Sul WAV risultano −16,09 LUFS integrati e un massimo stimato di −3,24 dBTP. Per questa prova il responsabile ha richiesto la sola misura. La scelta tra le due frasi r5 e r6 resta aperta per il musicista.
+
+La composizione e la presa MIDI delle quattro voci sono state collaudate. In Artist l’identificazione della copia, il routing nell’Inspector, la correzione di una durata, il caricamento dei preset, il montaggio sulle tracce strumento e il salvataggio hanno richiesto interventi assistiti. Il commit di chiusura su `main` identifica la milestone. Su autorizzazione del responsabile lo ZIP collaudato e il suo checksum sono distribuiti direttamente in `dist/` su `main`. [Prove, limiti e impronte](VERIFICA_2.0.md)
+
 ## Chiusura della milestone 1.9 nel perimetro offline
 
 Il 3 dicembre 2026 il responsabile del progetto ha approvato la chiusura della **1.9 Integrated Production Preview** nel perimetro offline collaudato sul commit `af87b83` di `main`. Su Native AOT, Codex ha verificato l’intro di *Neon Dreams* in Assistant, la proposta di 32 battute in Co-Composer e la forma di 112 battute in Autonomous Composer. La rilettura della partitura r3 con il suo Blueprint restituisce gli stessi 1.462 eventi, inclusi i 366 della r2 nelle prime 32 battute. Registrazione, playback e misure audio in Artist restano da qualificare per questo brano.
