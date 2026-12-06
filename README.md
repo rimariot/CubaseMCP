@@ -6,9 +6,9 @@ CubaseMCP collega Codex a Cubase Artist su Windows x64. Il server espone 84 stru
 | --- | --- | --- |
 | Versione corrente su `main` | 2.0.0 | Composizione, revisione selettiva e anteprima di *Neon Dreams* su quattro voci e 112 battute. [Ascolti del tema B](#ascoltare-le-due-versioni-del-tema-b) |
 | Ultima milestone chiusa | 2.0 · Produzione assistita in Artist | Presa r4 verificata su 1.462 note. Il mixdown completo della r6 misura −16,09 LUFS integrati e −3,24 dBTP. Identificazione della copia, preset e montaggio restano assistiti. [Decisione di chiusura](docs/DECISIONS.md#chiusura-della-200-nel-perimetro-assistito) · [Verbale](docs/VERIFICA_2.0.md) |
-| Release distribuita | 2.0.0 · Windows x64 | Un eseguibile Native AOT con 84 strumenti MCP. [Scarica lo ZIP](dist/CubaseMCP-2.0.0-win-x64.zip) · [Checksum SHA-256](dist/CubaseMCP-2.0.0-win-x64.zip.sha256) · [Guida](docs/GUIDA_2.0.md) |
+| Release distribuita | 2.0.0 · Windows x64 | [Release su GitHub](https://github.com/rimariot/CubaseMCP/releases/tag/v2.0.0) · [Scarica lo ZIP](https://github.com/rimariot/CubaseMCP/releases/download/v2.0.0/CubaseMCP-2.0.0-win-x64.zip) · [Checksum SHA-256](https://github.com/rimariot/CubaseMCP/releases/download/v2.0.0/CubaseMCP-2.0.0-win-x64.zip.sha256) · [Manuale d’uso](docs/MANUALE_2.0.md) |
 
-Il [manuale d’uso di CubaseMCP 1.0](docs/MANUALE_1.0.md) segue la composizione e l’arrangiamento di una canzone di 64 battute e di un brano strumentale di 40. Contiene spartiti MIDI da provare, istruzioni per registrare e riascoltare le parti e una tabella dei limiti della versione.
+Il manuale della 2.0.0 segue *Neon Dreams* dall’intro di otto battute alla presa di quattro voci in Artist. Include un esercizio a Cubase chiuso, il recupero dal checkpoint, i due ascolti del tema B e la lettura delle misure di Stereo Out. [Leggi il manuale 2.0.0](docs/MANUALE_2.0.md) · [Scarica il manuale](https://github.com/rimariot/CubaseMCP/releases/download/v2.0.0/MANUALE_2.0.md) · [Manuale storico della 1.0](docs/MANUALE_1.0.md)
 
 ## Avvio rapido con Codex
 
